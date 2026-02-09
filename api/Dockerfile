@@ -2,11 +2,11 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app
 
-COPY ConnectitudeApp/*.csproj ./ConnectitudeApp/
-RUN dotnet restore ./ConnectitudeApp/ConnectitudeApp.csproj
+COPY api/*.csproj ./api/
+RUN dotnet restore ./api/api.csproj
 
-COPY ConnectitudeApp ./ConnectitudeApp
-WORKDIR /app/ConnectitudeApp
+COPY api ./api
+WORKDIR /app/api
 
 RUN dotnet publish -c Release -o /out
 
@@ -18,7 +18,7 @@ WORKDIR /app
 COPY --from=build /out ./
 
 # app reads .env directly from disk
-COPY ConnectitudeApp/.env .env
+COPY api/.env .env
 
 # Run the console app
-ENTRYPOINT ["dotnet", "ConnectitudeApp.dll"]
+ENTRYPOINT ["dotnet", "api.dll"]
