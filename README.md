@@ -21,3 +21,24 @@ Connectitude Boards is a digital visual management system for industrial teams f
 
 ## Deployment
 To be decided
+
+## Conventions
+
+### Commit Message Conventions
+
+Our commit message format follows a structured style (feat/fix/chore + optional body & footer).
+
+See the full template with examples and explanations in:
+`COMMIT_TEMPLATE.md`
+
+To automatically load this template every time you run `git commit` (without `-m`) in this repository:
+
+```bash
+git config commit.template COMMIT_TEMPLATE.md
+```
+
+### Branch Name Conventions
+
+Our branch names follow a defined format for easy tracking and collaboration (example: feature/dashboard-ui, bugfix/fix-footer-bug etc).
+
+See the full guidelines and examples in: `BRANCH_NAMING.md`
