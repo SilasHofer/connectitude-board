@@ -17,7 +17,7 @@ docker compose build
 
 Run app in development mode
 ```bash
-docker compose up dev
+docker compose up frontend-dev
 ```
 
 #### NPM
@@ -48,7 +48,7 @@ docker compose build
 
 Run app in production mode (serves website via **Nginx**)
 ```bash
-docker compose up prod
+docker compose up frontend-prod
 ```
 
 ## Running Tests
@@ -62,7 +62,7 @@ docker compose build
 
 Run testing image
 ```bash
-docker compose up test
+docker compose up frontend-test
 ```
 
 - might need to set `CHROME_BIN` env variable?
