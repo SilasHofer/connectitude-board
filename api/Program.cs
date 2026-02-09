@@ -34,19 +34,27 @@ class ConnectitudeApiClient
             var apiSecret = credentials["API_SECRET"];
 
             Console.WriteLine("=== Connectitude API Client ===");
-            Console.WriteLine("Press 1 to fetch machines, Ctrl+C to exit\n");
+            Console.WriteLine("Type '1' to fetch machines, 'Exit' to exit\n");
 
             // Interactive loop
             while (true)
             {
                 Console.Write("> ");
-                var input = Console.ReadLine();
-
-                if (input == "1")
+                var input = (Console.ReadLine() ?? "").ToLower();
+                
+                switch (input)
                 {
-                    await FetchMachines(apiKey, apiSecret);
-                    Console.WriteLine();
+                    case "1":
+                        await FetchMachines(apiKey, apiSecret);
+                        Console.WriteLine();
+                        break;
+                    case "exit":
+                        Console.WriteLine("Good Bye!");
+                        break;
                 }
+                
+                if (input == "exit")
+                    break;  
             }
         }
         catch (Exception ex)
