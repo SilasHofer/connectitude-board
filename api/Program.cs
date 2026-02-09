@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
@@ -24,14 +24,14 @@ class ConnectitudeApiClient
 
             var credentials = ReadEnvFile(envPath);
 
-            if (!credentials.ContainsKey("API-KEY") || !credentials.ContainsKey("API-SECRET"))
+            if (!credentials.ContainsKey("API_KEY") || !credentials.ContainsKey("API_SECRET"))
             {
-                Console.WriteLine("Error: API-KEY or API-SECRET not found in .env file");
+                Console.WriteLine("Error: API_KEY or API_SECRET not found in .env file");
                 return;
             }
 
-            var apiKey = credentials["API-KEY"];
-            var apiSecret = credentials["API-SECRET"];
+            var apiKey = credentials["API_KEY"];
+            var apiSecret = credentials["API_SECRET"];
 
             Console.WriteLine("=== Connectitude API Client ===");
             Console.WriteLine("Press 1 to fetch machines, Ctrl+C to exit\n");
