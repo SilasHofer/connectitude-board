@@ -27,7 +27,7 @@ C# .NET application that interfaces with the Connectitude IIoT Platform API to r
 See [backendSetup.md](backendSetup.md) for installation instructions.
 
 ```powershell
-cd ConnectitudeApp
+cd api
 dotnet run
 ```
 
@@ -35,10 +35,10 @@ dotnet run
 
 ```
 backend/
-├── ConnectitudeApp/
+├── api/
 │   ├── Program.cs          # Main application code
 │   ├── .env                # API credentials (not in git)
-│   └── ConnectitudeApp.csproj
+│   └── api.csproj
 ├── backendSetup.md         # Setup instructions
 └── README.md               # This file
 ```
@@ -61,11 +61,11 @@ To add more API endpoints, create new methods in `Program.cs`:
 ```csharp
 static async Task FetchTags(string apiKey, string apiSecret, int nodeId)
 {
-    var request = new HttpRequestMessage(HttpMethod.Get, 
+    var request = new HttpRequestMessage(HttpMethod.Get,
         $"{BaseUrl}/tags?nodeId={nodeId}");
     request.Headers.Add("apikey", apiKey);
     request.Headers.Add("apisecret", apiSecret);
-    
+
     var response = await client.SendAsync(request);
     var content = await response.Content.ReadAsStringAsync();
     Console.WriteLine(content);

@@ -19,15 +19,15 @@ services:
     restart: unless-stopped
     healthcheck:
       test: /opt/mssql-tools/bin/sqlcmd -S localhost -U ${DB_USER} -P ${DB_PASSWORD} -Q "SELECT 1" || exit 1
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      interval: 15s
+      timeout: 30s
+      retries: 30
 
   # .NET Backend API
-  backend:
+  api:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: api/Dockerfile
       target: build
     container_name: connectitude-board-api
     environment:
@@ -50,17 +50,17 @@ services:
     restart: unless-stopped
 
   # Angular Frontend
-  frontend:
+  app:
     build:
-      context: ./frontend
+      context: ./app
       target: build
       args:
         API_BASE_URL: ${API_BASE_URL}
-    container_name: connectitude-board-frontend
+    container_name: connectitude-board-app
     ports:
       - "80:80"
     depends_on:
-      - backend
+      - api
     networks:
       - connectitude-board-network
     restart: unless-stopped
