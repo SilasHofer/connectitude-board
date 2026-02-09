@@ -36,3 +36,9 @@ To automatically load this template every time you run `git commit` (without `-m
 ```bash
 git config commit.template COMMIT_TEMPLATE.md
 ```
+
+### Branch Name Conventions
+
+Our branch names follow a defined format for easy tracking and collaboration (example: feature/dashboard-ui, bugfix/fix-footer-bug etc).
+
+See the full guidelines and examples in: `BRANCH_NAMING.md`
