@@ -11,15 +11,15 @@ dotnet run
 ```
 
 
-# Backend Setup Instructions
+# API Setup Instructions
 
-Quick setup guide to get the Connectitude backend running.
+Quick setup guide to get the Connectitude API running.
 
 ---
 
 ## Prerequisites
 
-Install .NET SDK 6.0 or later:
+Install .NET SDK 10.0 or later:
 - Download: https://dotnet.microsoft.com/download
 - Or via Chocolatey: `choco install dotnet-sdk`
 
@@ -32,17 +32,17 @@ dotnet --version
 
 ## Installation Steps
 
-### 1. Navigate to the backend folder
+### 1. Navigate to the api folder
 ```powershell
-cd C:\Users\felix\Desktop\C-BTH\connectitude-board\backend\ConnectitudeApp
+cd api
 ```
 
 ### 2. Configure your API credentials
 
-Create or edit `.env` file in the `ConnectitudeApp` folder:
+Create or edit `.env` file in the `api` folder:
 ```env
-API-KEY: your-api-key-here
-API-SECRET: your-api-secret-here
+API_KEY: your-api-key-here
+API_SECRET: your-api-secret-here
 ```
 
 ### 3. Restore dependencies (if needed)
@@ -64,18 +64,18 @@ dotnet run
 dotnet build
 
 # Run
-.\bin\Debug\net6.0\ConnectitudeApp.exe
+.\bin\Debug\net10.0\api.exe
 ```
 
 ---
 
 ## Troubleshooting
 
-**Issue:** `.env` file not found  
-**Fix:** Ensure `.env` is in the `ConnectitudeApp` folder
+**Issue:** `.env` file not found
+**Fix:** Ensure `.env` is in the `api` folder
 
-**Issue:** HTTP 401 Unauthorized  
+**Issue:** HTTP 401 Unauthorized
 **Fix:** Verify your API credentials are correct in `.env`
 
-**Issue:** `dotnet` command not found  
+**Issue:** `dotnet` command not found
 **Fix:** Install .NET SDK from the link above and restart your terminal
