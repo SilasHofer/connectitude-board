@@ -1,6 +1,6 @@
 <h2>Dashboard</h2>
 
-<button (click)="fetchMachines()">Fetch Machines from API</button>
+<p-button label="Fetch Machines" (onClick)="fetchMachines()"></p-button>
 
 @if (loading()) {
   <p>Loading machines...</p>

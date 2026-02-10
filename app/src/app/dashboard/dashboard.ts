@@ -1,10 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../services/api.service';
-
+import { ButtonModule } from 'primeng/button';
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule],
+  imports: [CommonModule, ButtonModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
