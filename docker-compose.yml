@@ -1,24 +1,71 @@
 services:
 
-  # Single container: Angular SPA + .NET API
-  # ASP.NET serves the SPA from wwwroot/ and exposes /api/* endpoints
-  app:
+  # SQL Server Database
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: connectitude-board-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+      MSSQL_DB: ${DB_NAME}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - connectitude-board-network
+    restart: unless-stopped
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ${DB_PASSWORD} -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # .NET Backend API
+  backend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: api/Dockerfile
       target: final
-      args:
-        VERSION: "0.0.1-local"
-      additional_contexts:
-        frontend: ./app
-        backend: ./api
-    container_name: connectitude-board
+    container_name: connectitude-board-api
     environment:
-      ASPNETCORE_URLS: http://+:80
-      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+      ASPNETCORE_ENVIRONMENT: ${ENVIRONMENT:-production}
+      DB_HOST: database
+      DB_PORT: 1433
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
       API_KEY: ${API_KEY}
       API_SECRET: ${API_SECRET}
-      ConnectionStrings__DatabaseConnection: ${DATABASE_CONNECTION:-}
+    ports:
+      - "5000:5000"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - connectitude-board-network
+    restart: unless-stopped
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./app
+      target: production
+      args:
+        API_BASE_URL: ${API_BASE_URL}
+    container_name: connectitude-board-frontend
     ports:
       - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - connectitude-board-network
     restart: unless-stopped
+
+networks:
+  connectitude-board-network:
+    driver: bridge
+
+volumes:
+  sqlserver-data:

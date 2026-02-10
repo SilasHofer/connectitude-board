@@ -1,50 +1,37 @@
-# syntax=docker/dockerfile:1
-
-# ======================== Stage 1: Build Angular frontend ========================
-FROM node:20-alpine AS frontend-build
-WORKDIR /src
-
-# Cache npm install by copying package files first
-COPY --from=frontend package.json package-lock.json ./
-RUN npm install
-
-# Copy source and build
-COPY --from=frontend src ./src
-COPY --from=frontend angular.json tsconfig.json tsconfig.app.json tsconfig.spec.json ./
-COPY --from=frontend public ./public
-
-RUN npm run build -- --configuration production
-
-# ======================== Stage 2: ASP.NET base runtime ========================
+# Base image for production with .NET 10.0 runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
-EXPOSE 80
+EXPOSE 5000
 
-# ======================== Stage 3: Build .NET backend ========================
+# Build stage using SDK image
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-ARG VERSION=1.0.0
+ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
-COPY --from=backend api.csproj ./api/
-RUN dotnet restore ./api/api.csproj
+# Copy project file and restore dependencies.
+# Note: The build context is expected to be the repository root as per docker-compose.yml
+COPY ["api/api.csproj", "api/"]
+RUN dotnet restore "api/api.csproj"
 
-COPY --from=backend . ./api/
-WORKDIR /src/api
-RUN dotnet build api.csproj -c Release -o /app/build /p:Version=${VERSION}
+# Copy the remaining source code
+COPY ["api/", "api/"]
+WORKDIR "/src/api"
 
-# ======================== Stage 4: Publish .NET ========================
+# Build the project
+RUN dotnet build "api.csproj" -c $BUILD_CONFIGURATION -o /app/build
+
+# Publish the project
 FROM build AS publish
-ARG VERSION=1.0.0
-RUN dotnet publish api.csproj -c Release -o /app/publish /p:Version=${VERSION} /p:UseAppHost=false
+ARG BUILD_CONFIGURATION=Release
+RUN dotnet publish "api.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-# ======================== Stage 5: Final image ========================
+# Final runtime image
 FROM base AS final
 WORKDIR /app
-
-# Copy published .NET API
 COPY --from=publish /app/publish .
 
-# Copy Angular build output into wwwroot (ASP.NET serves it as static files)
-COPY --from=frontend-build /src/dist/frontend/browser ./wwwroot/
+# Ensure the container runs as a non-root user (good practice, often default in newer images but explicit is good)
+# However, for port 5000 it is fine.
+# We will use the default user from the base image typically.
 
 ENTRYPOINT ["dotnet", "api.dll"]
