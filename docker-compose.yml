@@ -20,5 +20,5 @@ services:
       API_SECRET: ${API_SECRET}
       ConnectionStrings__DatabaseConnection: ${DATABASE_CONNECTION:-}
     ports:
-      - "80:80"
+      - "8080:80"
     restart: unless-stopped
