@@ -1,0 +1,49 @@
+name: Build and push
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+    - '**'
+    - '!.github/**'
+    - '.github/workflows/build-push.yml'
+
+jobs:
+  build-and-push:
+    runs-on: [ self-hosted, Linux ]
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
+
+    - name: Application version
+      id: version
+      uses: paulhatch/semantic-version@v5.0.3
+      with:
+        tag_prefix: v
+        version_format: "${major}.${minor}.${increment}"
+
+    - name: Docker login
+      uses: docker/login-action@v2
+      with:
+        registry: ${{ secrets.CR_SERVER }}
+        username: ${{ secrets.CR_WRITE_USERNAME }}
+        password: ${{ secrets.CR_WRITE_PASSWORD }}
+
+    - name: Build docker image
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        file: Dockerfile
+        load: false
+        push: true
+        tags: ${{ secrets.CR_SERVER }}/ctude-boards:${{ steps.version.outputs.version }}
+        build-args: |
+          VERSION=${{ steps.version.outputs.version }}
+        build-contexts: |
+          frontend=app
+          backend=api
+    - name: summary
+      run: |
+        echo "Name: **ctude-boards**" >> $GITHUB_STEP_SUMMARY
+        echo "Version: **${{ steps.version.outputs.version }}**" >> $GITHUB_STEP_SUMMARY

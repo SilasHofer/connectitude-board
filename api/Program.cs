@@ -1,121 +1,73 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Net.Http;
-using System.Text.Json;
-using System.Threading.Tasks;
+﻿using System.Text.Json;
 
-class ConnectitudeApiClient
+var builder = WebApplication.CreateBuilder(args);
+
+// ─── Services ─────────────────────────────────────────────────────────────────
+
+// HttpClient for calling external Connectitude API
+builder.Services.AddHttpClient("Connectitude", client =>
 {
-    private static readonly HttpClient client = new HttpClient();
-    private const string BaseUrl = "https://portal.connectitude.com/api/v1";
+    client.BaseAddress = new Uri("https://portal.connectitude.com/api/v1/");
+});
 
-    static async Task Main(string[] args)
+// CORS so the Angular dev server (localhost:4200) can call us during local dev
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
     {
-        try
-        {
-            var apiKey = Environment.GetEnvironmentVariable("API_KEY");
-            var apiSecret = Environment.GetEnvironmentVariable("API_SECRET");
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
-            if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(apiSecret))
-            {
-                var envPath = ".env";
-                if (!File.Exists(envPath))
-                {
-                    Console.WriteLine($"Error: API_KEY and API_SECRET environment variables not set, and .env file not found at {Path.GetFullPath(envPath)}");
-                    return;
-                }
+var app = builder.Build();
 
-                var credentials = ReadEnvFile(envPath);
+// ─── Middleware ────────────────────────────────────────────────────────────────
 
-                if (!credentials.ContainsKey("API_KEY") || !credentials.ContainsKey("API_SECRET"))
-                {
-                    Console.WriteLine("Error: API_KEY or API_SECRET not found in .env file");
-                    return;
-                }
+app.UseCors();
 
-                apiKey = credentials["API_KEY"];
-                apiSecret = credentials["API_SECRET"];
-            }
+// Serve Angular SPA from wwwroot/ (production: built files are copied here by Docker)
+app.UseDefaultFiles();   // serves index.html for "/"
+app.UseStaticFiles();    // serves JS, CSS, assets
 
-            Console.WriteLine("=== Connectitude API Client ===");
-            Console.WriteLine("Type '1' to fetch machines, 'Exit' to exit\n");
+// ─── API Endpoints ────────────────────────────────────────────────────────────
 
-            // Interactive loop
-            while (true)
-            {
-                Console.Write("> ");
-                var input = (Console.ReadLine() ?? "").ToLower();
-                
-                switch (input)
-                {
-                    case "1":
-                        await FetchMachines(apiKey, apiSecret);
-                        Console.WriteLine();
-                        break;
-                    case "exit":
-                        Console.WriteLine("Good Bye!");
-                        break;
-                }
-                
-                if (input == "exit")
-                    break;  
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+// GET /api/machines – proxies to the external Connectitude API
+app.MapGet("/api/machines", async (IHttpClientFactory httpFactory, IConfiguration config) =>
+{
+    var apiKey = config["API_KEY"] ?? Environment.GetEnvironmentVariable("API_KEY");
+    var apiSecret = config["API_SECRET"] ?? Environment.GetEnvironmentVariable("API_SECRET");
+
+    if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(apiSecret))
+    {
+        return Results.Problem("API_KEY or API_SECRET is not configured.", statusCode: 500);
     }
 
-    static Dictionary<string, string> ReadEnvFile(string filePath)
+    var client = httpFactory.CreateClient("Connectitude");
+    var request = new HttpRequestMessage(HttpMethod.Get, "machines");
+    request.Headers.Add("apikey", apiKey);
+    request.Headers.Add("apisecret", apiSecret);
+
+    var response = await client.SendAsync(request);
+
+    if (!response.IsSuccessStatusCode)
     {
-        var credentials = new Dictionary<string, string>();
-        var lines = File.ReadAllLines(filePath);
-
-        foreach (var line in lines)
-        {
-            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#"))
-                continue;
-
-            var parts = line.Split(new[] { ':' }, 2, StringSplitOptions.None);
-            if (parts.Length == 2)
-            {
-                var key = parts[0].Trim();
-                var value = parts[1].Trim();
-                credentials[key] = value;
-            }
-        }
-
-        return credentials;
+        return Results.Problem(
+            $"Connectitude API returned {response.StatusCode}",
+            statusCode: (int)response.StatusCode);
     }
 
-    static async Task FetchMachines(string apiKey, string apiSecret)
-    {
-        try
-        {
-            var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/machines");
-            request.Headers.Add("apikey", apiKey);
-            request.Headers.Add("apisecret", apiSecret);
+    var content = await response.Content.ReadAsStringAsync();
+    var json = JsonDocument.Parse(content);
+    return Results.Json(json.RootElement);
+});
 
-            var response = await client.SendAsync(request);
+// GET /api/health – useful for Azure App Service health probes
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy" }));
 
-            if (!response.IsSuccessStatusCode)
-            {
-                Console.WriteLine($"Error: HTTP {response.StatusCode}");
-                return;
-            }
+// SPA fallback: any route that isn't a file or /api/* returns index.html
+// so Angular client-side routing works
+app.MapFallbackToFile("index.html");
 
-            var content = await response.Content.ReadAsStringAsync();
-            using (JsonDocument doc = JsonDocument.Parse(content))
-            {
-                var options = new JsonSerializerOptions { WriteIndented = true };
-                Console.WriteLine(JsonSerializer.Serialize(doc.RootElement, options));
-            }
-        }
-        catch (HttpRequestException ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-}
+app.Run();
