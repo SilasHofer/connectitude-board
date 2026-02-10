@@ -1,4 +1,6 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { providePrimeNG } from 'primeng/config';
+import Nora from '@primeuix/themes/material';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 
@@ -10,5 +12,11 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(),
+
+    providePrimeNG({
+      theme: {
+        preset: Nora
+      }
+    })
   ],
 };
