@@ -18,7 +18,7 @@ services:
       - connectitude-board-network
     restart: unless-stopped
     healthcheck:
-      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U ${DB_USER} -P ${DB_PASSWORD} -Q "SELECT 1" || exit 1
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U ${DB_USER} -P ${DB_PASSWORD} -C -Q "SELECT 1" || exit 1
       interval: 15s
       timeout: 30s
       retries: 30
@@ -28,7 +28,7 @@ services:
     build:
       context: .
       dockerfile: api/Dockerfile
-      target: build
+      target: production
     container_name: connectitude-board-api
     environment:
       ASPNETCORE_URLS: http://+:5000
@@ -53,12 +53,12 @@ services:
   app:
     build:
       context: ./app
-      target: build
+      target: production
       args:
         API_BASE_URL: ${API_BASE_URL}
     container_name: connectitude-board-app
     ports:
-      - "80:80"
+      - "8080:80"
     depends_on:
       - api
     networks:
