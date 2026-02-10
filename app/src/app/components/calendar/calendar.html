@@ -1,0 +1,33 @@
+<div class="calendar">
+  <div class="header">
+    <span>{{ type }}</span>
+    <div class="monthpicker">
+      <button (click)="prevMonth()">&lt;</button>
+      <span>{{ displayedDate }}</span>
+      <button (click)="nextMonth()">&gt;</button>
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <div *ngFor="let day of weekdays">{{ day }}</div>
+  </div>
+
+  <div class="days">
+    <!-- empty slots to align first day of month -->
+    <div class="empty" *ngFor="let _ of [].constructor(firstDayOfWeek)"></div>
+
+    <!-- actual days with color based on productionData -->
+    <div 
+      class="day"
+      *ngFor="let day of daysInMonth"
+      [ngClass]="{
+        current: isToday(day),
+        good: getDayStatus(day) === 'good',
+        ok: getDayStatus(day) === 'ok',
+        bad: getDayStatus(day) === 'bad'
+      }"
+    >
+      {{ day }}
+    </div>
+  </div>
+</div>
