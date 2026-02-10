@@ -11,14 +11,14 @@ WORKDIR /app/api
 RUN dotnet publish -c Release -o /out
 
 # ---------- Runtime stage ----------
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS production
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS production
 WORKDIR /app
 
 # Copy published output
 COPY --from=build /out ./
 
-# app reads .env directly from disk
-COPY api/.env .env
+# Expose the port
+EXPOSE 5000
 
-# Run the console app
+# Run the web app
 ENTRYPOINT ["dotnet", "api.dll"]
