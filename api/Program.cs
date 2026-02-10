@@ -14,24 +14,29 @@ class ConnectitudeApiClient
     {
         try
         {
-            // Read .env file
-            var envPath = ".env";
-            if (!File.Exists(envPath))
+            var apiKey = Environment.GetEnvironmentVariable("API_KEY");
+            var apiSecret = Environment.GetEnvironmentVariable("API_SECRET");
+
+            if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(apiSecret))
             {
-                Console.WriteLine($"Error: .env file not found at {Path.GetFullPath(envPath)}");
-                return;
+                var envPath = ".env";
+                if (!File.Exists(envPath))
+                {
+                    Console.WriteLine($"Error: API_KEY and API_SECRET environment variables not set, and .env file not found at {Path.GetFullPath(envPath)}");
+                    return;
+                }
+
+                var credentials = ReadEnvFile(envPath);
+
+                if (!credentials.ContainsKey("API_KEY") || !credentials.ContainsKey("API_SECRET"))
+                {
+                    Console.WriteLine("Error: API_KEY or API_SECRET not found in .env file");
+                    return;
+                }
+
+                apiKey = credentials["API_KEY"];
+                apiSecret = credentials["API_SECRET"];
             }
-
-            var credentials = ReadEnvFile(envPath);
-
-            if (!credentials.ContainsKey("API_KEY") || !credentials.ContainsKey("API_SECRET"))
-            {
-                Console.WriteLine("Error: API_KEY or API_SECRET not found in .env file");
-                return;
-            }
-
-            var apiKey = credentials["API_KEY"];
-            var apiSecret = credentials["API_SECRET"];
 
             Console.WriteLine("=== Connectitude API Client ===");
             Console.WriteLine("Type '1' to fetch machines, 'Exit' to exit\n");
