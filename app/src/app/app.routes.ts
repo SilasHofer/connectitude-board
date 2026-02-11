@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout';
+import {AddWidgetComponent} from './add_widget/add_widget';
 
 export const routes: Routes = [
   {
@@ -22,6 +23,10 @@ export const routes: Routes = [
       {
         path: 'calendar',
         loadComponent: () => import('./components/calendar/calendar').then(m => m.CalendarComponent)
+      },
+      {
+        path: 'add_widget',
+        loadComponent: () => import('./add_widget/add_widget').then(m => m.AddWidgetComponent)
       },
     ]
   }
