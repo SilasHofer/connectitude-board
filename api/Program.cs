@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
@@ -14,24 +14,27 @@ class ConnectitudeApiClient
     {
         try
         {
-            // Read .env file
-            var envPath = ".env";
-            if (!File.Exists(envPath))
+            // Try to get config from Environment Variables (Docker)
+            var apiKey = Environment.GetEnvironmentVariable("API_KEY");
+            var apiSecret = Environment.GetEnvironmentVariable("API_SECRET");
+
+            // Fallback to .env file if env vars are not present
+            if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(apiSecret))
             {
-                Console.WriteLine($"Error: .env file not found at {Path.GetFullPath(envPath)}");
-                return;
+                var envPath = ".env";
+                if (File.Exists(envPath))
+                {
+                    var credentials = ReadEnvFile(envPath);
+                    if (string.IsNullOrEmpty(apiKey) && credentials.ContainsKey("API_KEY")) apiKey = credentials["API_KEY"];
+                    if (string.IsNullOrEmpty(apiSecret) && credentials.ContainsKey("API_SECRET")) apiSecret = credentials["API_SECRET"];
+                }
             }
 
-            var credentials = ReadEnvFile(envPath);
-
-            if (!credentials.ContainsKey("API_KEY") || !credentials.ContainsKey("API_SECRET"))
+            if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(apiSecret))
             {
-                Console.WriteLine("Error: API_KEY or API_SECRET not found in .env file");
+                Console.WriteLine("Error: API_KEY or API_SECRET not found in environment variables or .env file");
                 return;
             }
-
-            var apiKey = credentials["API_KEY"];
-            var apiSecret = credentials["API_SECRET"];
 
             Console.WriteLine("=== Connectitude API Client ===");
             Console.WriteLine("Press 1 to fetch machines, Ctrl+C to exit\n");
@@ -39,6 +42,13 @@ class ConnectitudeApiClient
             // Interactive loop
             while (true)
             {
+                // check if we have a console to read from
+                if (Console.IsInputRedirected) {
+                     // In Docker/Background: Keep alive
+                     await Task.Delay(10000);
+                     continue;
+                }
+
                 Console.Write("> ");
                 var input = Console.ReadLine();
 
