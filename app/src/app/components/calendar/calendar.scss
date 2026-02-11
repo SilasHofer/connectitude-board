@@ -4,10 +4,11 @@
 
   .header {
     display: flex;
-    justify-content: space-around;
+    justify-content: space-between;
     text-align: center;
     font-weight: bold;
     margin-bottom: 10px;
+    padding: 0px 0px 5px 20px;
     align-items: center;
   }
 
@@ -24,9 +25,6 @@
     align-items: center;
   }
 
-  .blue {
-    width: 25px;
-  }
 
   .days {
   display: grid;
@@ -40,7 +38,8 @@
 
   .day {
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: 8px;
+    border: 1px solid #010101;
     transition: background-color 0.2s;
 
     &:hover {
@@ -49,6 +48,10 @@
   }
 }
 
+$green: #82C341;
+$yellow: #FFEE00;
+$red: #EF5350;
+
 .day.current {
   background-color: #2196f3;
   color: white;
@@ -56,16 +59,25 @@
 }
 
 .day.good {
-  background-color: #1c8a12;
+  background-color: $green;
 }
 
 .day.bad {
-  background-color: #8a1212;
+  background-color: $red;
 }
 
 .day.ok {
-  background-color: #aace0c;
+  background-color: $yellow;
 }
-
+.forward {
+  height: 15px;
+  width: 10px;
+  padding-left: 5px;
+}
+.back {
+  height: 15px;
+  width: 10px;
+  padding-right: 5px;
+}
 }
 
