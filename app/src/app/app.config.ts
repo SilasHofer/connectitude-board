@@ -13,10 +13,10 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(),
 
-    providePrimeNG({
-      theme: {
-        preset: Nora
-      }
-    })
+    // providePrimeNG({
+    //   theme: {
+    //     preset: Nora
+    //   }
+    // })
   ],
 };
