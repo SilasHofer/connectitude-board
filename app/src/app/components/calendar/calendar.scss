@@ -1,0 +1,71 @@
+.calendar {
+  width: 300px;
+  font-family: Arial, sans-serif;
+
+  .header {
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+
+  .monthpicker { 
+    display: flex;
+    align-items: center;
+  }
+
+  .blue {
+    width: 25px;
+  }
+
+  .days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+
+  .day, .empty {
+    padding: 8px;
+    margin: 2px;
+  }
+
+  .day {
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background-color: #e0e0e0;
+    }
+  }
+}
+
+.day.current {
+  background-color: #2196f3;
+  color: white;
+  font-weight: bold;
+}
+
+.day.good {
+  background-color: #1c8a12;
+}
+
+.day.bad {
+  background-color: #8a1212;
+}
+
+.day.ok {
+  background-color: #aace0c;
+}
+
+}
+
