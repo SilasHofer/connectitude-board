@@ -2,6 +2,7 @@
 *.env
 .config/*
 .vscode/*
+**/package-lock.json
 
 
 /Properties/launchSettings.json
