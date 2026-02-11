@@ -9,8 +9,8 @@ import { CommonModule } from '@angular/common';
 })
 
 export class CalendarComponent {
-  // Dont know how the type will look yet so i just put the varible here :)
-  @Input()type: string = "Defualt Calendar"
+  // Dont know how the type will look yet so I just put the variable here :)
+  @Input()type: string = "Default Calendar"
 
   @Input()productionData: Record<string, number> = {};
 
@@ -18,13 +18,13 @@ export class CalendarComponent {
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
 
-  
+
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 
-  // This will get all the day numbers :) 
+  // This will get all the day numbers :)
   get daysInMonth(): number[] {
     const date = new Date(this.currentYear, this.currentMonth, 1);
     const days: number[] = []
@@ -35,7 +35,7 @@ export class CalendarComponent {
     return days
   }
 
-  // Here we have the first day of the month 
+  // Here we have the first day of the month
   get firstDayOfWeek(): number {
     const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
     return jsDay === 0 ? 6 : jsDay - 1;
@@ -49,7 +49,7 @@ export class CalendarComponent {
     )
   }
 
-  // This is where we can change the months 
+  // This is where we can change the months
 
   nextMonth() {
     if (this.currentMonth === 11){
@@ -57,7 +57,7 @@ export class CalendarComponent {
       this.currentYear++
     } else {
       this.currentMonth++
-    } 
+    }
   }
 
   prevMonth() {
@@ -69,7 +69,7 @@ export class CalendarComponent {
     }
   }
 
-  // get the current month 
+  // get the current month
   get displayedDate(): string {
       return `${this.months[this.currentMonth]} ${this.currentYear}`;
   }
@@ -82,7 +82,7 @@ export class CalendarComponent {
     return `${y}-${m}-${d}`;
   }
 
-  // Do calculations for if the day is OK GOOD or BAD 
+  // Do calculations for if the day is OK GOOD or BAD
   calculateDay(production: number | undefined): string {
     if (production === undefined) return 'no-data';
     if (production < 80) return 'bad';
