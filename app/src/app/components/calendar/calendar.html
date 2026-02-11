@@ -2,9 +2,9 @@
   <div class="header">
     <span>{{ type }}</span>
     <div class="monthpicker">
-      <button (click)="prevMonth()">&lt;</button>
+      <img src="/icons/back.png" class="back" alt="back" (click)="prevMonth()"> 
       <span>{{ displayedDate }}</span>
-      <button (click)="nextMonth()">&gt;</button>
+      <img src="/icons/forward.png" class="forward" alt="forward" (click)="nextMonth()"> 
     </div>
   </div>
 
