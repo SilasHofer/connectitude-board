@@ -1,0 +1,40 @@
+.container {
+    display: flex;
+    flex-direction: row;
+    background-color: #ffffff;
+    align-items: center;
+    padding: 3px;
+    font-family: Roboto, sans-serif;
+    color:  #3E3E3D;
+    border-bottom: 1px solid #4BAEE2;
+}
+
+.container ul {
+  display: flex;
+  gap: 20%;      
+  margin: 0;
+  padding: 0;
+  margin-left: 4%;
+
+}
+
+img {
+    size: 1rem;
+}
+
+.container a {
+    text-decoration: none;
+    font-size: 1.2rem;
+    color: #3E3E3D;
+}
+
+.container li {
+    padding: 5px;
+    list-style-type: none;
+}
+
+.container img {
+    width: 55px;
+    height: 55px;
+    margin-left: 1em;
+}
