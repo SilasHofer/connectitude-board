@@ -1,7 +1,7 @@
 FROM node:20-alpine AS base
 WORKDIR /app
 COPY --chown=node:node package*.json ./
-RUN npm ci
+RUN npm install
 
 RUN mkdir -p /app/dist && chown -R node:node /app
 
