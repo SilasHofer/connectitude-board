@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { RouterTestingModule } from '@angular/router/testing';
 import { Navbar } from './navbar';
 
 describe('Navbar', () => {
@@ -8,9 +8,8 @@ describe('Navbar', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Navbar]
-    })
-    .compileComponents();
+      imports: [Navbar, RouterTestingModule] 
+    }).compileComponents();
 
     fixture = TestBed.createComponent(Navbar);
     component = fixture.componentInstance;
@@ -21,10 +20,32 @@ describe('Navbar', () => {
     expect(component).toBeTruthy();
   });
 
-  it('Should render a navbar element and contain h2 message', () => {
+  it('should render nav element', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('navbar')).toBeTruthy();
+    const nav = compiled.querySelector('nav.navbar');
+    expect(nav).toBeTruthy();
+  });
 
-    expect(compiled.querySelector('h2')?.textContent).toContain('Connectitude Boards')
+  it('should display the correct title', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const title = compiled.querySelector('h2');
+    expect(title?.textContent).toContain('Connectitude Boards');
+  });
+
+  it('should render home and dashboard links', () => {
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const links = compiled.querySelectorAll('a');
+
+    expect(links.length).toBe(2);
+    expect(links[0].textContent).toContain('Home');
+
+    expect(links[1].textContent).toContain('Dashboard');
+  });
+
+  it('should render two anchor elements', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const links = compiled.querySelectorAll('a');
+    expect(links.length).toBe(2);
   });
 });
