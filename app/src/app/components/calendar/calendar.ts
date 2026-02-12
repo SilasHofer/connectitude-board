@@ -98,3 +98,7 @@ export class CalendarComponent {
   }
 
 }
+
+export class Calendar {
+  
+}
