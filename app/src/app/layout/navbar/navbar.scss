@@ -1,10 +1,12 @@
+@use '../../../variables' as *;
+
 .container {
     display: flex;
     flex-direction: row;
     background-color: #ffffff;
     align-items: center;
     padding: 3px;
-    font-family: Roboto, sans-serif;
+    font-family: $font;
     color:  #3E3E3D;
     border-bottom: 1px solid #4BAEE2;
 }
