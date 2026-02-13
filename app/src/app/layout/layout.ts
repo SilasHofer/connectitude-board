@@ -6,7 +6,7 @@ import { Navbar } from './navbar/navbar';
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, Navbar],
+  imports: [RouterOutlet, CommonModule, Navbar],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
