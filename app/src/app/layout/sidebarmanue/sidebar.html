@@ -16,7 +16,14 @@
       class="toggle-btn"
       (click)="toggleSidebar()"
     >
-      {{ isCollapsed ? '»' : '«' }}
+    <img
+      *ngIf="isCollapsed"
+      src="/icons/Openarrows.png"
+      alt="Open"/>
+    <img
+      *ngIf="!isCollapsed"
+      src="/icons/CLoseingarrows.png"
+      alt="Collapse"/>
     </button>
   </div>
   <a
