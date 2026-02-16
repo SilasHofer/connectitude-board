@@ -7,7 +7,7 @@ import { Sidebar } from './sidebarmanue/sidebar';
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, Navbar,Sidebar],
+  imports: [RouterOutlet, CommonModule, Navbar,Sidebar],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })

@@ -1,3 +1,4 @@
+@use '../../../variables' as *;
 .sidebar {
   margin-top: 73px;
   height: 94vh;
@@ -29,6 +30,7 @@
 /* Collapsed */
 .sidebar.collapsed {
   width: 75px;
+  font-size: 0;
 }
 
 .menu {
@@ -48,7 +50,7 @@
   text-decoration: none;
   color: #222;
   background: transparent;
-  font-size: 1.1em;
+
 }
 
 .menu-item:hover, .menu-item.active {
@@ -63,9 +65,7 @@
 }
 
 .menu-item .label {
-  font-size: 1.1em;
-  font-family: 'Montserrat', Arial, sans-serif;
-  font-weight: 400;
+
 }
 
 .menu-item.delete {
@@ -73,9 +73,6 @@
   background: #fff;
   color: #090909;
   border: 1px solid #f8bbd0;
-  font-size: 1.2em;
-  font-family: 'Montserrat', Arial, sans-serif;
-  font-weight: 500;
   margin-bottom: 16px;
 }
 
