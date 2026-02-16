@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-calendar',
@@ -13,6 +13,8 @@ export class CalendarComponent {
   @Input()type: string = "Default Calendar"
 
   @Input()productionData: Record<string, number> = {};
+
+  @Output() monthChanged = new EventEmitter<{ year: number; month: number }>();
 
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
@@ -58,6 +60,7 @@ export class CalendarComponent {
     } else {
       this.currentMonth++
     }
+    this.emitMonthChange();
   }
 
   prevMonth() {
@@ -67,6 +70,14 @@ export class CalendarComponent {
     } else {
       this.currentMonth--;
     }
+    this.emitMonthChange();
+  }
+
+  private emitMonthChange() {
+    this.monthChanged.emit({
+      year: this.currentYear,
+      month: this.currentMonth + 1
+    });
   }
 
   // get the current month
@@ -100,5 +111,5 @@ export class CalendarComponent {
 }
 
 export class Calendar {
-  
+
 }
