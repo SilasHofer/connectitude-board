@@ -1,5 +1,4 @@
 ﻿using DotNetEnv;
-
 // Load .env file
 Env.Load();
 
@@ -21,5 +20,4 @@ app.MapControllers();
 
 // SPA fallback - for Angular routing (must be after API routes)
 app.MapFallbackToFile("index.html");
-
 app.Run();
