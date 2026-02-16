@@ -18,7 +18,7 @@ export class CalendarComponent {
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
 
-
+  typeFirstLetter = this.type[0]
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

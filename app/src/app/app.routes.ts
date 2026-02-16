@@ -25,6 +25,10 @@ export const routes: Routes = [
         loadComponent: () => import('./components/calendar/calendar').then(m => m.CalendarComponent)
       },
       {
+        path: 'green-cross',
+        loadComponent: () => import('./components/greencross/greencross').then(m => m.GreenCrossComponent)
+      },
+      {
         path: 'add_widget',
         loadComponent: () => import('./add_widget/add_widget').then(m => m.AddWidgetComponent)
       },
