@@ -1,12 +1,48 @@
+$green: #82C341;
+$yellow: #FFEE00;
+$red: #EF5350;
+$Quality: #CF9111;
+$Cost: #0054CC;
+$Delivery: #9A1B0A;
+$People: #391675;
+
+// All these calles are just temporary before we make the components
+.Quality {
+  background-color: $Quality;
+  
+}
+
+.Cost {
+  background-color: $Cost;
+}
+
+.Delivery {
+  background-color: $Delivery;
+}
+
+.People {
+  background-color: $People;
+}
+// Here is were the temp classes end 
+
+
 .calendar {
   width: 300px;
-  font-family: Arial, sans-serif;
-
+  font-family: "Roboto", sans-serif;
+  
+  .letter-header{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: x-large;
+    height: 85px;
+    color: #fff;
+    margin-bottom: 30px;
+  }
   .header {
     display: flex;
     justify-content: space-between;
     text-align: center;
-    font-weight: bold;
     margin-bottom: 10px;
     padding: 0px 0px 5px 20px;
     align-items: center;
@@ -16,7 +52,6 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     text-align: center;
-    font-weight: bold;
     margin-bottom: 4px;
   }
 
@@ -30,7 +65,7 @@
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
-
+  user-select: none;
   .day, .empty {
     padding: 8px;
     margin: 2px;
@@ -44,17 +79,14 @@
 
     &:hover {
       background-color: #e0e0e0;
+      color: #010101;
     }
   }
 }
 
-$green: #82C341;
-$yellow: #FFEE00;
-$red: #EF5350;
+
 
 .day.current {
-  background-color: #2196f3;
-  color: white;
   font-weight: bold;
 }
 
