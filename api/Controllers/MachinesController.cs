@@ -8,8 +8,8 @@ public class MachinesController : ControllerBase
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<MachinesController> _logger;
-    private const string BaseUrl = "https://portal.connectitude.com/api/v1";
-
+    private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
+        ?? "https://portal.connectitude.com/api/v1";
     public MachinesController(IHttpClientFactory httpClientFactory, ILogger<MachinesController> logger)
     {
         _httpClient = httpClientFactory.CreateClient();

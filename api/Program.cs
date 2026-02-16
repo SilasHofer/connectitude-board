@@ -1,5 +1,4 @@
 ﻿using DotNetEnv;
-// Load .env file
 Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
