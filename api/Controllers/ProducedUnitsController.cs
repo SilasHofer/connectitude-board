@@ -10,7 +10,8 @@ public class ProducedUnitsController : ControllerBase
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<ProducedUnitsController> _logger;
-    private const string BaseUrl = "https://portal.connectitude.com/api/v1";
+    private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
+        ?? "https://portal.connectitude.com/api/v1";
 
     public ProducedUnitsController(
         IHttpClientFactory httpClientFactory,
