@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using System.Net.Http.Headers;
 using System.Text.Json;
+using Api.Services;
 
 namespace Api.Controllers;
 
@@ -8,16 +8,16 @@ namespace Api.Controllers;
 [Route("api/producedunits")]
 public class ProducedUnitsController : ControllerBase
 {
-    private readonly HttpClient _httpClient;
+    private readonly ConnectitudeApiService _connectitudeService;
     private readonly ILogger<ProducedUnitsController> _logger;
     private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
         ?? "https://portal.connectitude.com/api/v1";
 
     public ProducedUnitsController(
-        IHttpClientFactory httpClientFactory,
+        ConnectitudeApiService connectitudeService,
         ILogger<ProducedUnitsController> logger)
     {
-        _httpClient = httpClientFactory.CreateClient();
+        _connectitudeService = connectitudeService;
         _logger = logger;
     }
 
@@ -41,15 +41,20 @@ public class ProducedUnitsController : ControllerBase
 
         try
         {
-            // Get TagId for "Produced Units"
-            var tagId = await GetTagIdByName(apiKey, apiSecret, nodeid, "Produced Units");
+            var tagId = await _connectitudeService.GetTagIdByName(apiKey, apiSecret, nodeid, "Produced Units");
+
             if (string.IsNullOrEmpty(tagId))
             {
                 _logger.LogWarning("No tag found for Produced Units on node {NodeId}", nodeid);
                 return Ok(new { producedUnits = 0 });
             }
 
-            var json = await GetProduceUnitJson(apiKey, apiSecret, nodeid, tagId);
+            var from = DateTime.UtcNow.Date.AddDays(-1);
+            var to = from.AddDays(1).AddTicks(-1);
+
+            var json = await _connectitudeService
+                .GetValuesJson(from, to, apiKey, apiSecret, nodeid, tagId);
+
             var producedUnits = CalculateProducedUnits(json);
 
             _logger.LogInformation("Produced units for node {NodeId}: {Value}", nodeid, producedUnits);
@@ -68,66 +73,12 @@ public class ProducedUnitsController : ControllerBase
         }
     }
 
-    private async Task<string> GetTagIdByName(string apiKey, string apiSecret, string nodeid, string targetName)
-    {
-        var url = $"{BaseUrl}/tags?nodeid={nodeid}";
-        var request = CreateRequest(HttpMethod.Get, url, apiKey, apiSecret);
-
-        var response = await _httpClient.SendAsync(request);
-        var content = await response.Content.ReadAsStringAsync();
-
-        EnsureJsonResponse(response, content);
-
-        using var doc = JsonDocument.Parse(content);
-
-        foreach (var element in doc.RootElement.EnumerateArray())
-        {
-            var name = element.GetProperty("name").GetString();
-            if (!string.IsNullOrEmpty(name) &&
-                name.Contains(targetName, StringComparison.OrdinalIgnoreCase))
-            {
-                return element.GetProperty("id").GetString();
-            }
-        }
-
-        return null;
-    }
-
-    private async Task<string> GetProduceUnitJson(string apiKey, string apiSecret, string nodeid, string tagId)
-    {
-        var from = DateTime.UtcNow.Date.AddDays(-1);
-        var to = from.AddDays(1).AddTicks(-1);
-
-        var url =
-            $"{BaseUrl}/values?from={from:yyyy-MM-ddTHH:mm:ssZ}" +
-            $"&to={to:yyyy-MM-ddTHH:mm:ssZ}" +
-            $"&nodeid={nodeid}" +
-            $"&tagId={tagId}" +
-            $"&sampleRateStrategy=2";
-
-        var request = CreateRequest(HttpMethod.Get, url, apiKey, apiSecret);
-
-        var response = await _httpClient.SendAsync(request);
-        var content = await response.Content.ReadAsStringAsync();
-
-        EnsureJsonResponse(response, content);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogError("Connectitude API error {Status}: {Content}",
-                response.StatusCode, content);
-
-            throw new Exception($"Connectitude API error: {response.StatusCode}");
-        }
-
-        return content;
-    }
-
     private long CalculateProducedUnits(string json)
     {
         using var doc = JsonDocument.Parse(json);
 
         var firstSeries = doc.RootElement.EnumerateArray().FirstOrDefault();
+
         if (firstSeries.ValueKind == JsonValueKind.Undefined)
             return 0;
 
@@ -141,26 +92,5 @@ public class ProducedUnitsController : ControllerBase
         var lastAmount = values[len - 1][1].GetInt64();
 
         return lastAmount - firstAmount;
-    }
-
-    private HttpRequestMessage CreateRequest(HttpMethod method, string url, string apiKey, string apiSecret)
-    {
-        var request = new HttpRequestMessage(method, url);
-
-        request.Headers.Add("apikey", apiKey);
-        request.Headers.Add("apisecret", apiSecret);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-        return request;
-    }
-
-    private void EnsureJsonResponse(HttpResponseMessage response, string content)
-    {
-        if (response.Content.Headers.ContentType?.MediaType == "text/html" ||
-            content.Trim().StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase))
-        {
-            _logger.LogError("API returned HTML instead of JSON.");
-            throw new Exception("Received HTML from API. Authentication or permission issue.");
-        }
     }
 }
