@@ -8,3 +8,73 @@ $font-blue: #4BAEE2;
 
 // Font
 $font: Roboto, sans-serif;
+
+h1 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 36px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h2 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 28px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h3 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 22px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h4 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 20px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+.body-large {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 16px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+.body-medium {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 14px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+.body-small {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 12px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}

@@ -1,4 +1,4 @@
-<div class="sidebar" [class.collapsed]="isCollapsed">
+<div class="sidebar body-large" [class.collapsed]="isCollapsed">
   <div class="sidebar-content">
     <div class="menu">
       <a
@@ -16,14 +16,18 @@
       class="toggle-btn"
       (click)="toggleSidebar()"
     >
-    <img
+    <!-- <img
       *ngIf="isCollapsed"
       src="/icons/Openarrows.png"
       alt="Open"/>
     <img
       *ngIf="!isCollapsed"
       src="/icons/CLoseingarrows.png"
-      alt="Collapse"/>
+      alt="Collapse"/> -->
+      <img 
+      [src]="isCollapsed ? '/icons/Openarrows.png' : '/icons/CLoseingarrows.png'" 
+      class="toggle-icon"
+  />
     </button>
   </div>
   <a
