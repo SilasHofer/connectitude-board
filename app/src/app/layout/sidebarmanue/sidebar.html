@@ -1,0 +1,31 @@
+<div class="sidebar" [class.collapsed]="isCollapsed">
+  <div class="sidebar-content">
+    <div class="menu">
+      <a
+        class="menu-item"
+        *ngFor="let item of items"
+        [routerLink]="item.routerLink"
+        [pTooltip]="item.label"
+        tooltipPosition="right"
+      >
+        <img [src]="item.icon" class="icon" />
+        <span class="label">{{ item.label }}</span>
+      </a>
+    </div>
+    <button
+      class="toggle-btn"
+      (click)="toggleSidebar()"
+    >
+      {{ isCollapsed ? '»' : '«' }}
+    </button>
+  </div>
+  <a
+    class="menu-item delete"
+    routerLink="/delete"
+    pTooltip="Delete widget"
+    tooltipPosition="right"
+  >
+    <img src="/icons/delete.png" class="icon"/>
+    <span class="label">Delete widget</span>
+  </a>
+</div>
