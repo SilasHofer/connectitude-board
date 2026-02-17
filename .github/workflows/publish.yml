@@ -1,0 +1,44 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      containerName:
+        default: ctude-boards
+        required: false
+        type: string
+        description: Name of docker image to publish.
+      version:
+        required: true
+        type: string
+        description: Version of docker image to publish.
+      webAppSlot:
+        required: true
+        type: choice
+        description: Publish target slot of web app.
+        options:
+        - production
+        - staging
+    secrets:
+      CR_SERVER:
+        required: true
+      CR_WRITE_USERNAME:
+        required: true
+      CR_WRITE_PASSWORD:
+        required: true
+      CTUDEIIOT_BOARDS_WEBAPP_PUBLISH_PROFILE:
+        required: true
+      CTUDEIIOT_BOARDS_WEBAPP_STAGING_PUBLISH_PROFILE:
+        required: true
+
+jobs:
+
+  publish:
+    runs-on: [ self-hosted, Linux ]
+    steps:
+
+    - uses: azure/webapps-deploy@v2
+      with:
+        app-name: 'CtudeIIoT-Boards'
+        publish-profile: ${{ secrets.CTUDEIIOT_BOARDS_WEBAPP_PUBLISH_PROFILE }}
+        images: '${{ secrets.CR_SERVER }}/${{ inputs.containerName }}:${{ inputs.version }}'
