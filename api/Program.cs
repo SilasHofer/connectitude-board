@@ -12,6 +12,9 @@ builder.Services.AddHealthChecks();
 // Register ConnectitudeApiService with HttpClient support
 builder.Services.AddHttpClient<ConnectitudeApiService>();
 
+// Register CalculationService
+builder.Services.AddScoped<CalculationService>();
+
 var app = builder.Build();
 
 app.MapHealthChecks("/api/health");

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
+using Api.Services;
 
 namespace Api.Controllers;
 
@@ -7,23 +8,28 @@ namespace Api.Controllers;
 [Route("api/[controller]")]
 public class CostController : ControllerBase
 {
-    private readonly HttpClient _httpClient;
+    private readonly ConnectitudeApiService _connectitudeService;
+    private readonly CalculationService _calculationService;
+
     private readonly ILogger<CostController> _logger;
-    private const string BaseUrl = "https://portal.connectitude.com/api/v1";
+    private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
+        ?? "https://portal.connectitude.com/api/v1";
     private const decimal WasteThreshold = 2000m;
 
     public CostController(
-        IHttpClientFactory httpClientFactory, 
+        ConnectitudeApiService connectitudeService,
+        CalculationService calculationService, 
         ILogger<CostController> logger)
     {
-        _httpClient = httpClientFactory.CreateClient();
+        _connectitudeService = connectitudeService;
+        _calculationService = calculationService;
+
         _logger = logger;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetCostStatus(
-        [FromQuery] DateTime? from = null,
-        [FromQuery] DateTime? to = null)
+        [FromQuery] DateTime from)
     {
         var apiKey = Environment.GetEnvironmentVariable("API_KEY");
         var apiSecret = Environment.GetEnvironmentVariable("API_SECRET");
@@ -34,74 +40,37 @@ public class CostController : ControllerBase
             return Problem("API credentials not configured", statusCode: 500);
         }
         
-        var fromDate = from ?? DateTime.Today;
-        var toDate = to ?? DateTime.Today.AddDays(1).AddSeconds(-1);
+        var lastDayOfMonth = new DateTime(
+                from.Year,
+                from.Month,
+                DateTime.DaysInMonth(from.Year, from.Month))
+                .AddDays(1)
+                .AddTicks(-1);
         
-        if (fromDate > toDate)
+        if (from > lastDayOfMonth)
         {
             return BadRequest(new { error = "Start date must be before end date" });
         }
 
         try
         {
-            var fromFormatted = fromDate.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
-            var toFormatted = toDate.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+            var fromFormatted = from.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+            var toFormatted = lastDayOfMonth.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+            var wasteUrl =
+                $"{BaseUrl}/events?type=Waste&from={fromFormatted:yyyy-MM-ddTHH:mm:ssZ}" +
+                $"&to={toFormatted:yyyy-MM-ddTHH:mm:ssZ}";
             
-            var url = $"{BaseUrl}/events?type=Waste&from={fromFormatted}&to={toFormatted}";
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Add("apikey", apiKey);
-            request.Headers.Add("apisecret", apiSecret);
 
-            var response = await _httpClient.SendAsync(request);
-            var content = await response.Content.ReadAsStringAsync();
+            var content = await _connectitudeService
+                .MakeApiReqest(apiKey, apiSecret,wasteUrl);
+                
+            var dailyWasteJson = _calculationService.CalculateWaste(content);
+
+            _logger.LogInformation("Successfully fetched waste events. dailyWaste: {DailyWaste}", 
+                dailyWasteJson);
             
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogError("Connectitude API error: HTTP {StatusCode}", response.StatusCode);
-                return Problem($"Connectitude API error: {response.StatusCode}", statusCode: (int)response.StatusCode);
-            }
-            
-            var wasteData = JsonSerializer.Deserialize<List<WasteEventGroup>>(content, new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
-            });
-
-            decimal totalWaste = 0;
-            int eventCount = 0;
-
-            if (wasteData != null)
-            {
-                foreach (var group in wasteData)
-                {
-                    if (group.Events != null)
-                    {
-                        foreach (var evt in group.Events)
-                        {
-                            if (decimal.TryParse(evt.Value, out decimal wasteValue))
-                            {
-                                totalWaste += wasteValue;
-                                eventCount++;
-                            }
-                        }
-                    }
-                }
-            }
-
-            var flag = totalWaste <= WasteThreshold ? "green" : "red";
-
-            var result = new WasteStatusResponse
-            {
-                Flag = flag,
-                TotalWaste = totalWaste,
-                EventCount = eventCount,
-                From = fromDate,
-                To = toDate
-            };
-
-            _logger.LogInformation("Successfully fetched waste events. Total: {TotalWaste}, Flag: {Flag}", 
-                totalWaste, flag);
-            
-            return Ok(result);
+            return Ok(dailyWasteJson);
         }
         catch (JsonException ex)
         {
@@ -121,6 +90,7 @@ public class WasteStatusResponse
     public string Flag { get; set; } = string.Empty;
     public decimal TotalWaste { get; set; }
     public int EventCount { get; set; }
+    public Dictionary<string, decimal> DailyWaste { get; set; } = new();
     public DateTime From { get; set; }
     public DateTime To { get; set; }
 }
