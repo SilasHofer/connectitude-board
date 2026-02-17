@@ -1,0 +1,22 @@
+services:
+  # Single container: Angular SPA + .NET API
+  # ASP.NET serves the SPA from wwwroot/ and exposes /api/* endpoints
+  connectitude-board:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+      args:
+        VERSION: "0.0.1-local"
+      additional_contexts:
+        frontend: ./app
+        backend: ./api
+    container_name: connectitude-board
+    env_file:
+      - ./api/.env
+    environment:
+      ASPNETCORE_URLS: http://+:80
+      ASPNETCORE_ENVIRONMENT: Production
+    ports:
+      - "80:80"
+    restart: unless-stopped
