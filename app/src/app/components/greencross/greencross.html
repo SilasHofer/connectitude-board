@@ -1,0 +1,34 @@
+<div class="calendar">
+  <div class="letter-header">
+    <h1> S </h1>
+  </div>
+  <div class="header">
+    <span>{{ type }}</span>
+    <div class="monthpicker">
+      <img src="/icons/back.png" class="back" alt="back" (click)="prevMonth()"> 
+      <span>{{ displayedDate }}</span>
+      <img src="/icons/forward.png" class="forward" alt="forward" (click)="nextMonth()"> 
+    </div>
+  </div>
+
+  <div class="parent">
+    <div class="days">
+    <!-- actual days with color based on productionData -->
+    <div 
+        class="day"
+        *ngFor="let day of daysInMonth"
+        (click)="onDayClick(day)"
+        [class]="'day div' + day"
+        [ngClass]="{
+          current: isToday(day),
+          good: getDayStatus(day) === 'good',
+          ok: getDayStatus(day) === 'ok',
+          bad: getDayStatus(day) === 'bad'
+        }"
+      >
+        {{ day }}
+    </div>
+  </div>
+  </div>
+</div>
+

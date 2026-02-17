@@ -1,0 +1,57 @@
+{
+  "name": "frontend-connectitude-boards",
+  "version": "0.0.0",
+  "author": {
+    "name": "C-BTH Team"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "cross-env NODE_ENV=development ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "cross-env NODE_ENV=test ng test --watch=false"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^21.1.2",
+    "@angular/compiler": "^21.1.2",
+    "@angular/core": "^21.1.2",
+    "@angular/forms": "^21.1.3",
+    "@angular/platform-browser": "^21.1.2",
+    "@angular/router": "^21.1.2",
+    "@primeuix/themes": "^2.0.3",
+    "primeicons": "^7.0.0",
+    "primeng": "^21.1.1",
+    "gridstack": "^12.4.2",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^21.1.2",
+    "@angular/build": "^21.1.2",
+    "@angular/cli": "^21.1.2",
+    "@angular/compiler-cli": "^21.1.2",
+    "@types/jasmine": "~5.1.0",
+    "cross-env": "^10.1.0",
+    "jasmine-core": "~5.9.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "typescript": "~5.9.2"
+  }
+}
