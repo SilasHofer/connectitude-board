@@ -10,6 +10,8 @@ export interface WasteStatusResponse {
   to: string;
 }
 
+export type DeliveryResponse = Record<string, number>;
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   // Works for both local dev (proxied) and production (same origin)
@@ -29,6 +31,12 @@ export class ApiService {
     }
 
     return this.http.get<WasteStatusResponse>(url);
+  }
+
+  getDelivery(nodeId: number, from: string): Observable<DeliveryResponse> {
+    let url =  `${this.baseUrl}/delivery?nodeId=${nodeId}&from=${from}`;
+
+    return this.http.get<DeliveryResponse>(url);
   }
 
   getHealth(): Observable<any> {

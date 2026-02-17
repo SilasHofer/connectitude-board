@@ -1,15 +1,16 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CalendarComponent } from '../components/calendar/calendar';
-import { ApiService } from '../services/api.service';
 import { GreenCrossComponent } from '../components/greencross/greencross';
 import { CommonModule } from '@angular/common';
+import {CostService} from '../services/cost.service';
+import {DeliveryService} from '../services/delivery.service';
 @Component({
   selector: 'app-home',
   imports: [GreenCrossComponent, CalendarComponent, CommonModule],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
-export class Home implements OnInit {
+export class Home {
   MOCK_PRODUCTION_DATA: Record<string, number> = {
     '2026-01-06': 75,
     '2026-01-08': 82,
@@ -190,70 +191,12 @@ export class Home implements OnInit {
   };
 
   costProductionData: Record<string, number> = {};
-  isLoadingCost = false;
-  loadedMonths = new Set<string>();
+  deliveryData: Record<string, number> = {};
+  constructor(
+    private costService: CostService,
+    private deliveryService: DeliveryService
+  ) {}
 
-  constructor(private apiService: ApiService) {}
-
-  ngOnInit() {
-    const now = new Date();
-    this.loadCostDataForMonth(now.getFullYear(), now.getMonth() + 1);
-  }
-
-  onCostMonthChanged(event: { year: number; month: number }) {
-    this.loadCostDataForMonth(event.year, event.month);
-  }
-
-  loadCostDataForMonth(year: number, month: number) {
-    const monthKey = `${year}-${month}`;
-
-    if (this.loadedMonths.has(monthKey)) {
-      console.log(`Cost data for ${monthKey} already loaded`);
-      return;
-    }
-
-    this.isLoadingCost = true;
-    console.log(`Loading cost data for ${year}-${month}`);
-
-    const firstDay = new Date(year, month - 1, 1);
-    const lastDay = new Date(year, month, 0);
-    const today = new Date();
-    today.setHours(23, 59, 59);
-
-    const endDate = lastDay < today ? lastDay : today;
-
-    const datePromises: Promise<void>[] = [];
-
-    for (let d = new Date(firstDay); d <= endDate; d.setDate(d.getDate() + 1)) {
-      const dateStr = this.formatDate(new Date(d));
-      const fromDateTime = `${dateStr}T00:00:00`;
-      const toDateTime = `${dateStr}T23:59:59`;
-
-      const promise = this.apiService.getCost(fromDateTime, toDateTime)
-        .toPromise()
-        .then(response => {
-          if (response) {
-            this.costProductionData[dateStr] = response.flag === 'green' ? 100 : 0;
-          }
-        })
-        .catch(error => {
-          console.error(`Error fetching cost data for ${dateStr}:`, error);
-        });
-
-      datePromises.push(promise);
-    }
-
-    Promise.all(datePromises).then(() => {
-      this.loadedMonths.add(monthKey);
-      this.isLoadingCost = false;
-      console.log(`Cost data loaded for ${monthKey}:`, this.costProductionData);
-    });
-  }
-
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
+  getCostData = (year: number, month: number) => this.costService.getMonthData(year, month);
+  getDeliveryData = (year: number, month: number) => this.deliveryService.getMonthData(year, month);
 }
