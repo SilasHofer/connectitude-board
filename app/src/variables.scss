@@ -1,13 +1,43 @@
+// Primary colors
+$blue: #4BAEE2;
+$blue2: #63BBE9;
+$blue3: #BDE0F0;
+$blue4: #DEF2F9;
+
+$black: #010101;
+$black2: #3E3E3D;
+$black3: #999A9B;
+$black4: #CECECD;
+
+$white: #FFFFFF;
+$white2: #F0F8FA;
 
 
-// Colors
+// stop colors 
 $green: #82C341;
-$yellow: #FFEE00;
+$green2: #B3D1A9;
+$yellow: #FDD835;
 $red: #EF5350;
-$font-blue: #4BAEE2;
+$orange: #FFA726;
+$dark-dlue: #1F3A93;
+$pink: #D279E2;
+$pink2: #E4B9B9;
+$grey: #DBD1CE;
+$grey2: #A9A9A9;
+$grey3: #D9D9D9;
 
 // Font
 $font: Roboto, sans-serif;
+
+.headings {
+    font-family: $font;
+    font-weight: 300;
+    font-size: 57px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 64px;
+    color: #000000;
+}
 
 h1 {
     font-family: $font;
@@ -49,6 +79,26 @@ h4 {
     color: #000000;
 }
 
+h5 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h6 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 16px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
 .body-large {
      font-family: $font;
     font-weight: 400;
@@ -60,6 +110,16 @@ h4 {
 }
 
 .body-medium {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 14px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+p {
      font-family: $font;
     font-weight: 400;
     font-size: 14px;
