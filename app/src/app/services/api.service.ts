@@ -23,14 +23,16 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/machines`);
   }
 
-  getCost(from?: string, to?: string): Observable<WasteStatusResponse> {
-    let url = `${this.baseUrl}/cost`;
+  getQuality(nodeId: number, from: string): Observable<DeliveryResponse> {
+    let url =  `${this.baseUrl}/quality?nodeId=${nodeId}&from=${from}`;
 
-    if (from && to) {
-      url += `?from=${from}&to=${to}`;
-    }
+    return this.http.get<DeliveryResponse>(url);
+  }
 
-    return this.http.get<WasteStatusResponse>(url);
+  getCost(from: string): Observable<DeliveryResponse> {
+    let url = `${this.baseUrl}/cost?from=${from}`;
+
+    return this.http.get<DeliveryResponse>(url);
   }
 
   getDelivery(nodeId: number, from: string): Observable<DeliveryResponse> {
