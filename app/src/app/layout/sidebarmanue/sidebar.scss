@@ -1,0 +1,136 @@
+// ─── Sidebar dimensions (rem-based for zoom resilience) ───
+$sidebar-width-expanded: 14rem;
+$sidebar-width-collapsed: 4.5rem;
+$navbar-height: 5rem; // ~73px at default 16px root
+
+.sidebar {
+  position: fixed;
+  top: $navbar-height;
+  left: 0;
+  height: calc(100vh - #{$navbar-height});
+  width: $sidebar-width-expanded;
+  background: #ffffff;
+  border-right: 1px solid#4BAEE2;
+  transition: width 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  z-index: 1000;
+  box-sizing: border-box;
+}
+
+/* Collapsed */
+.sidebar.collapsed {
+  width: $sidebar-width-collapsed;
+}
+
+// ─── Sidebar inner content (fills available space, pushes delete to bottom) ───
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  width: 100%;
+  justify-content: flex-start;
+  padding-top: 3rem;
+  overflow: hidden;
+  min-height: 0; // allow flex shrink
+}
+
+// ─── Menu list ───
+.menu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  z-index: 1;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1.125rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  margin-bottom: 1rem;
+  text-decoration: none;
+  color: #222;
+  background: transparent;
+  font-size: 1rem;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.menu-item:hover,
+.menu-item.active {
+  background: #868686;
+  box-shadow: 0 0.125rem 0.5rem rgba(33, 150, 243, 0.08);
+}
+
+.menu-item .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem; // prevent icon from being crushed
+  margin-right: 1rem;
+  object-fit: contain;
+}
+
+.menu-item .label {
+  font-size: 1rem;
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ─── Delete widget button — always pinned to bottom ───
+.menu-item.delete {
+  margin-top: auto; // flex pushes it to the bottom of .sidebar
+  background: #fff;
+  color: #090909;
+  border: 1px solid #f8bbd0;
+  font-size: 1rem;
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-weight: 500;
+  margin-bottom: 1rem;
+  flex-shrink: 0; // never collapse
+}
+
+// ─── Toggle (open/close) button ───
+.toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  background: #ffffff;
+  border: 2px solid #ffffff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  box-shadow: 0 0.125rem 0.5rem rgba(33, 150, 243, 0.08);
+  width: 2.5rem;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: right 0.3s;
+  z-index: 1;
+}
+
+.toggle-btn img {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+
+.sidebar.collapsed .toggle-btn {
+  right: 0.5rem;
+  transform: translateY(-50%);
+}
+
+// Hide labels when collapsed
+.sidebar.collapsed .label {
+  display: none;
+}

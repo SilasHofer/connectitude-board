@@ -1,0 +1,17 @@
+<div class="widget produced-units node-{{ nodeId() }}">
+
+@if (kpi.hasValue()) {
+  <p class="widget-title">Units Produced {{ dayFormatted() }}</p>
+  <p class="produced-units-text">
+    <span class="produced-units-number">{{ kpi.value()!.producedUnits }}</span>
+    Units
+  </p>
+
+} @else {
+  <p class="widget-title">Units Produced {{ day() }}</p>
+  <p class="produced-units-text">
+    <span class="produced-units-number">-</span>
+    Units
+  </p>
+}
+</div>

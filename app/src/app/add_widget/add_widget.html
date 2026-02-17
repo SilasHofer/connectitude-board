@@ -1,0 +1,45 @@
+<p-button
+  label="Add Widget"
+  icon="pi pi-plus"
+  (onClick)="showDialog()">
+</p-button>
+
+<div *ngIf="placementMessage" class="placement-message">
+  {{ placementMessage }}
+</div>
+
+<p-dialog
+  header="Select Widget"
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '50vw' }"
+  [contentStyle]="{ padding: '2rem', overflow: 'auto' }"
+  [dismissableMask]="true"
+  [closable]="true">
+
+  <div class="widget-grid">
+    <div
+      *ngFor="let widget of widgets"
+      class="widget-card"
+      (click)="selectWidget(widget)">
+
+      <div class="widget-preview">
+        {{ widget.preview }}
+      </div>
+
+      <div class="widget-info" *ngIf="widget.name">
+        <h4>{{ widget.name }}</h4>
+        <p *ngIf="widget.description">{{ widget.description }}</p>
+      </div>
+    </div>
+  </div>
+</p-dialog>
+
+<div
+  class="placed-widget"
+  *ngFor="let widget of placedWidgets"
+  [ngStyle]="{ left: widget.x + 'px', top: widget.y + 'px' }">
+  {{ widget.preview }}
+</div>
+
+<div class="screen-overlay" (click)="onScreenClick($event)" *ngIf="awaitingPlacement"></div>
