@@ -18,7 +18,7 @@ export class Sidebar implements OnInit {
 
   items: MenuItem[] = [];
 
-  isCollapsed = false;
+  isCollapsed = true;
 
   ngOnInit() {
     this.items = [
