@@ -53,7 +53,7 @@ namespace Api.Services {
                 {
                     var dateStr = date.ToString("yyyy-MM-dd");
                     var waste = wasteByDay.ContainsKey(date) ? wasteByDay[date] : 0;
-                    var withWasteThreshold = waste > WasteThreshold ? 100 : 0;
+                    var withWasteThreshold = waste < WasteThreshold ? 100 : 0;
 
                     dailyWaste[dateStr] = withWasteThreshold;
                 }
