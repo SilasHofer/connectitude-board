@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Api.Services;
 
 namespace Api.Controllers;
 
@@ -6,13 +7,15 @@ namespace Api.Controllers;
 [Route("api/[controller]")]
 public class MachinesController : ControllerBase
 {
-    private readonly HttpClient _httpClient;
+    private readonly ConnectitudeApiService _connectitudeService;
     private readonly ILogger<MachinesController> _logger;
     private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
         ?? "https://portal.connectitude.com/api/v1";
-    public MachinesController(IHttpClientFactory httpClientFactory, ILogger<MachinesController> logger)
+    public MachinesController(
+        ConnectitudeApiService connectitudeService, 
+        ILogger<MachinesController> logger)
     {
-        _httpClient = httpClientFactory.CreateClient();
+        _connectitudeService = connectitudeService;
         _logger = logger;
     }
 
@@ -30,18 +33,11 @@ public class MachinesController : ControllerBase
 
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/machines");
-            request.Headers.Add("apikey", apiKey);
-            request.Headers.Add("apisecret", apiSecret);
 
-            var response = await _httpClient.SendAsync(request);
-            var content = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogError("Connectitude API error: HTTP {StatusCode}", response.StatusCode);
-                return Problem($"Connectitude API error: {response.StatusCode}", statusCode: (int)response.StatusCode);
-            }
+            var valueUrl =
+                $"{BaseUrl}/machines";
+            var content = await _connectitudeService
+                .MakeApiReqest(apiKey, apiSecret, valueUrl);
 
             _logger.LogInformation("Successfully fetched machines from Connectitude API");
             return Content(content, "application/json");

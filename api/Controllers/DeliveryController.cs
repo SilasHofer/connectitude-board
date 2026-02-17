@@ -5,18 +5,22 @@ using Api.Services;
 namespace Api.Controllers;
 
 [ApiController]
-[Route("api/delivery")]
+[Route("api/[controller]")]
 public class DeliveryController : ControllerBase
 {
     private readonly ConnectitudeApiService _connectitudeService;
+    private readonly CalculationService _calculationService;
     private readonly ILogger<DeliveryController> _logger;
-    private const string BaseUrl = "https://portal.connectitude.com/api/v1";
+    private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
+        ?? "https://portal.connectitude.com/api/v1";
 
     public DeliveryController(
         ConnectitudeApiService connectitudeService,
+        CalculationService calculationService, 
         ILogger<DeliveryController> logger)
     {
         _connectitudeService = connectitudeService;
+        _calculationService = calculationService;
         _logger = logger;
     }
 
@@ -48,7 +52,7 @@ public class DeliveryController : ControllerBase
                 .AddDays(1)
                 .AddTicks(-1);
 
-            string tagForProducdeUnits = await _connectitudeService
+            string? tagForProducdeUnits = await _connectitudeService
                 .GetTagIdByName(apiKey, apiSecret, nodeid, "Produced Units");
 
             if (string.IsNullOrEmpty(tagForProducdeUnits))
@@ -56,16 +60,36 @@ public class DeliveryController : ControllerBase
                 return Ok(new { message = "Tag not found", producedUnits = 0 });
             }
 
-            var producdeUnitsJson = await _connectitudeService
-                .GetValuesJson(from, lastDayOfMonth, apiKey, apiSecret, nodeid, tagForProducdeUnits);
+            var valueUrl =
+                $"{BaseUrl}/values?from={from:yyyy-MM-ddTHH:mm:ssZ}" +
+                $"&to={lastDayOfMonth:yyyy-MM-ddTHH:mm:ssZ}" +
+                $"&nodeid={nodeid}" +
+                $"&tagId={tagForProducdeUnits}" +
+                $"&sampleRateStrategy=2";
 
-            string tagForMaxSpeed = await _connectitudeService
+            var producdeUnitsJson = await _connectitudeService
+                .MakeApiReqest(apiKey, apiSecret,valueUrl);
+
+            string? tagForMaxSpeed = await _connectitudeService
                 .GetTagIdByName(apiKey, apiSecret, nodeid, "Max Speed");
 
-            var maxSpeedJson = await _connectitudeService
-                .GetValuesJson(from, lastDayOfMonth, apiKey, apiSecret, nodeid, tagForMaxSpeed);
+            if (string.IsNullOrEmpty(tagForMaxSpeed))
+            {
+                return Ok(new { message = "Tag not found", maxSpeed = 0, producedUnits = 0 });
+            }
+
+            var speedUrl =
+                $"{BaseUrl}/values?from={from:yyyy-MM-ddTHH:mm:ssZ}" +
+                $"&to={lastDayOfMonth:yyyy-MM-ddTHH:mm:ssZ}" +
+                $"&nodeid={nodeid}" +
+                $"&tagId={tagForMaxSpeed}" +
+                $"&sampleRateStrategy=2";
             
-            var delivery = CaluculateDelivery(producdeUnitsJson,maxSpeedJson);
+
+            var maxSpeedJson = await _connectitudeService
+                .MakeApiReqest(apiKey, apiSecret,speedUrl);
+            
+            var delivery = _calculationService.CaluculateDelivery(producdeUnitsJson,maxSpeedJson);
 
             return Ok(delivery);
         }
@@ -80,53 +104,4 @@ public class DeliveryController : ControllerBase
             return Problem($"Unexpected error: {ex.Message}", statusCode: 500);
         }
     }
-    public string CaluculateDelivery(string producdeUnits, string maxSpeed)
-    {
-        var producdeUnitsValues = ProcessJson(producdeUnits, values => {
-            var list = values.ToList();
-            return list.Last() - list.First();
-        });
-
-        var maxSpeedValues = ProcessJson(maxSpeed, values => {
-            return (long)values.Average();
-        });
-
-        var finalResult = producdeUnitsValues.Keys.Union(maxSpeedValues.Keys)
-            .ToDictionary(
-                date => date,
-                date => {
-                    double actualUnits = producdeUnitsValues.ContainsKey(date) ? producdeUnitsValues[date] : 0;
-                    double maxSpeedPerMin = maxSpeedValues.ContainsKey(date) ? maxSpeedValues[date] : 0;
-
-                    double potentialMaxUnits = maxSpeedPerMin * 60 * 24;
-
-                    if (potentialMaxUnits <= 0) return 0.0;
-
-
-                    double efficiency = (actualUnits / potentialMaxUnits) * 100;
-
-
-                    return Math.Round(efficiency, 2);
-                }
-            );
-        
-        return JsonSerializer.Serialize(finalResult, new JsonSerializerOptions { WriteIndented = true });
-    }
-    private Dictionary<string, long> ProcessJson(string json, Func<IEnumerable<long>, long> calculation)
-    {
-        using var doc = JsonDocument.Parse(json);
-        var firstSeries = doc.RootElement.EnumerateArray().FirstOrDefault();
-        if (firstSeries.ValueKind == JsonValueKind.Undefined) return new Dictionary<string, long>();
-
-        return firstSeries.GetProperty("values").EnumerateArray()
-            .Select(v => new {
-                Date = DateTimeOffset.FromUnixTimeMilliseconds(v[0].GetInt64()).Date.ToString("yyyy-MM-dd"),
-                Val = v[1].ValueKind == JsonValueKind.Number ? v[1].GetInt64() : (long?)null
-            })
-            .Where(x => x.Val.HasValue) 
-            .GroupBy(x => x.Date)
-            .ToDictionary(g => g.Key, g => calculation(g.Select(x => x.Val.Value)));
-    }
-
-
 }
