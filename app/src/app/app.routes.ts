@@ -31,6 +31,10 @@ export const routes: Routes = [
         path: 'add_widget',
         loadComponent: () => import('./add_widget/add_widget').then(m => m.AddWidgetComponent)
       },
+      {
+        path: 'test',
+        loadComponent: () => import('./test/test').then(m => m.TestComponent)
+      },
     ]
   }
 ];
