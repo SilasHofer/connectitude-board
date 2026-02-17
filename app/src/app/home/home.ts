@@ -4,6 +4,7 @@ import { GreenCrossComponent } from '../components/greencross/greencross';
 import { CommonModule } from '@angular/common';
 import {CostService} from '../services/cost.service';
 import {DeliveryService} from '../services/delivery.service';
+import {QualityService} from '../services/quality.service';
 @Component({
   selector: 'app-home',
   imports: [GreenCrossComponent, CalendarComponent, CommonModule],
@@ -189,14 +190,13 @@ export class Home {
     '2026-04-21': 2,
     '2026-04-22': 1
   };
-
-  costProductionData: Record<string, number> = {};
-  deliveryData: Record<string, number> = {};
   constructor(
+    private qualityService: QualityService,
     private costService: CostService,
     private deliveryService: DeliveryService
   ) {}
 
+  getQualityData = (year: number, month: number) => this.qualityService.getMonthData(year, month);
   getCostData = (year: number, month: number) => this.costService.getMonthData(year, month);
   getDeliveryData = (year: number, month: number) => this.deliveryService.getMonthData(year, month);
 }
