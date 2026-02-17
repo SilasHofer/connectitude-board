@@ -1,4 +1,4 @@
-﻿// using System.Net;
+// using System.Net;
 // using System.Net.Http;
 // using System.Text;
 // using System.Threading;
@@ -15,7 +15,7 @@
 //         var api = new ConnectitudeApiClient(client);
 
 //         var result = await api.FetchProduceUnit("key", "secret", "node1", "typeA");
-        
+
 //         Assert.NotNull(result);
 //     }
 
@@ -35,7 +35,7 @@
 //         var api = new ConnectitudeApiClient(client);
 
 //         var result = await api.FetchProduceUnit("key", "secret", "node1", "typeA");
-        
+
 //         Assert.NotNull(result);
 //     }
 
