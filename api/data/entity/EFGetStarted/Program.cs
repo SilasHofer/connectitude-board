@@ -4,21 +4,28 @@ using Microsoft.EntityFrameworkCore;
 using CBoards.Data;
 using ManageDatabase;
 
-// using var db = new CBoardsContext();
+namespace EFGetStarted;
 
-// Console.WriteLine($"Database created at: {db.DbPath}");
-
-    Console.WriteLine("Standups:");
-
-    var manager = new DatabaseManager();
-
-    var standups = await manager.SelectInformation("BoardLayouts");
-
-    foreach (var row in standups)
+public static class DatabaseSetup
+{
+    public static async Task Run()
     {
-        foreach (var kv in row)
+        // using var db = new CBoardsContext();
+        // Console.WriteLine($"Database created at: {db.DbPath}");
+
+        Console.WriteLine("Standups:");
+
+        var manager = new DatabaseManager();
+
+        var standups = await manager.SelectInformation("BoardLayouts");
+
+        foreach (var row in standups)
         {
-            Console.WriteLine($"{kv.Key}: {kv.Value}");
+            foreach (var kv in row)
+            {
+                Console.WriteLine($"{kv.Key}: {kv.Value}");
+            }
+            Console.WriteLine("---");
         }
-        Console.WriteLine("---");
+    }
 }
