@@ -1,31 +1,24 @@
 ﻿using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using CBoards.Data;
 using ManageDatabase;
 
-namespace EFGetStarted;
-
-public static class DatabaseSetup
+namespace EFGetStarted
 {
-    public static async Task Run()
+    class Program
     {
-        // using var db = new CBoardsContext();
-        // Console.WriteLine($"Database created at: {db.DbPath}");
-
-        Console.WriteLine("Standups:");
-
-        var manager = new DatabaseManager();
-
-        var standups = await manager.SelectInformation("BoardLayouts");
-
-        foreach (var row in standups)
+        static async Task Main()
         {
-            foreach (var kv in row)
-            {
-                Console.WriteLine($"{kv.Key}: {kv.Value}");
-            }
-            Console.WriteLine("---");
+            Console.WriteLine("Green cross:");
+
+            var manager = new DatabaseManager();
+
+            await manager.AddGreenCrossEntry(new DateTime(2026, 2, 19), 3, "Fabriken sprängdes.");
+
+
         }
     }
 }
+

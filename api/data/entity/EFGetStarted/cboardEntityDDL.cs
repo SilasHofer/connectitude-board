@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
 
 namespace CBoards.Data.Entities
 {
@@ -8,6 +9,7 @@ namespace CBoards.Data.Entities
         public string Name { get; set; } = null!;
 
         public ICollection<Widget> Widgets { get; set; } = new List<Widget>();
+
     }
 
     public class Standup
@@ -67,10 +69,10 @@ public class Widget
     public string Id { get; set; } = string.Empty;   // initialized to avoid CS8618
     public string BoardLayoutName { get; set; } = string.Empty;
     public string? Type { get; set; }
-    public int PosX { get; set; }
-    public int PosY { get; set; }
-    public int Width { get; set; }
-    public int Height { get; set; }
+    public float PosX { get; set; }
+    public float PosY { get; set; }
+    public float Width { get; set; }
+    public float Height { get; set; }
 
     public BoardLayout BoardLayout { get; set; } = null!;
 
@@ -84,6 +86,29 @@ public class WidgetInput
     public string Value { get; set; } = string.Empty;
 
     public Widget Widget { get; set; } = null!;
+}
+
+public class WidgetGreenCross
+{
+    public int Id { get; set; }
+    public float PosX { get; set; }
+    public float PosY { get; set; }
+
+    public ICollection<GreenCrossEntry> Entries { get; set; } = new List<GreenCrossEntry>();
+}
+
+public class GreenCrossEntry
+{
+    // FK → WidgetGreenCross.Id
+    public int WidgetGreenCrossId { get; set; }
+
+    public DateTime Date { get; set; }
+
+    public int Safety { get; set; }  // 1 = green, 2 = yellow, 3 = red
+
+    public string Description { get; set; }
+
+    public WidgetGreenCross WidgetGreenCross { get; set; } = null!;
 }
 
 }

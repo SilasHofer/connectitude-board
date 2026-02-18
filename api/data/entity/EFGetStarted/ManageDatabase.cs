@@ -39,9 +39,48 @@ namespace ManageDatabase
 
             return result;
         }
-        public void CreateWidget()
+        /*
+            * Adds an incident and date to the green cross
+            * safety: 1 = green, 2 = yellow, 3 = red
+        */
+        public async Task AddGreenCrossEntry(DateTime date, int safety, string description)
         {
+            Console.WriteLine("Inserting...");
 
+            using var db = new CBoardsContext();
+
+            // // Sanitize tableName to prevent SQL injection
+            // if (string.IsNullOrWhiteSpace(tableName))
+            //     throw new ArgumentException("Table name cannot be empty", nameof(tableName));
+
+            var connection = db.Database.GetDbConnection();
+            await connection.OpenAsync();
+
+            using var command = connection.CreateCommand();
+            command.CommandText = @"INSERT INTO GreenCrossEntries
+                                    (`Date`, `Description`, `Safety`, `WidgetGreenCrossId`)
+                                    VALUES (@date, @description, @safety, 0)";
+
+            var pDate = command.CreateParameter();
+            pDate.ParameterName = "@date";
+            pDate.Value = date;
+
+            var pDescription = command.CreateParameter();
+            pDescription.ParameterName = "@description";
+            pDescription.Value = description;
+
+            var pSafety = command.CreateParameter();
+            pSafety.ParameterName = "@safety";
+            pSafety.Value = safety;
+
+            command.Parameters.Add(pDate);
+            command.Parameters.Add(pDescription);
+            command.Parameters.Add(pSafety);
+
+            await command.ExecuteNonQueryAsync();
+
+            Console.WriteLine("Inserted GreenCross entry:");
+            Console.WriteLine($"{date:d} | Safety={safety} | {description}");
         }
     }
 }
