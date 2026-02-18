@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EFGetStarted.Migrations.CBoards
 {
     [DbContext(typeof(CBoardsContext))]
-    [Migration("20260216141654_InitialCreate")]
+    [Migration("20260218140839_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -28,6 +28,28 @@ namespace EFGetStarted.Migrations.CBoards
                     b.HasKey("Name");
 
                     b.ToTable("BoardLayouts");
+                });
+
+            modelBuilder.Entity("CBoards.Data.Entities.GreenCrossEntry", b =>
+                {
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Safety")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WidgetGreenCrossId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Date");
+
+                    b.HasIndex("WidgetGreenCrossId");
+
+                    b.ToTable("GreenCrossEntries");
                 });
 
             modelBuilder.Entity("CBoards.Data.Entities.LogEntry", b =>
@@ -109,25 +131,68 @@ namespace EFGetStarted.Migrations.CBoards
 
             modelBuilder.Entity("CBoards.Data.Entities.Widget", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("BoardLayoutName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Preset")
-                        .HasColumnType("TEXT");
+                    b.Property<float>("Height")
+                        .HasColumnType("REAL");
+
+                    b.Property<float>("PosX")
+                        .HasColumnType("REAL");
+
+                    b.Property<float>("PosY")
+                        .HasColumnType("REAL");
 
                     b.Property<string>("Type")
                         .HasColumnType("TEXT");
+
+                    b.Property<float>("Width")
+                        .HasColumnType("REAL");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BoardLayoutName");
 
                     b.ToTable("Widgets");
+                });
+
+            modelBuilder.Entity("CBoards.Data.Entities.WidgetGreenCross", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<float>("PosX")
+                        .HasColumnType("REAL");
+
+                    b.Property<float>("PosY")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WidgetGreenCrosses");
+                });
+
+            modelBuilder.Entity("CBoards.Data.Entities.WidgetInput", b =>
+                {
+                    b.Property<string>("Widget_ID")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Widget_ID");
+
+                    b.ToTable("WidgetsInputs");
                 });
 
             modelBuilder.Entity("CBoards.Data.Entities.WorkTask", b =>
@@ -141,6 +206,17 @@ namespace EFGetStarted.Migrations.CBoards
                     b.HasKey("Name");
 
                     b.ToTable("WorkTasks");
+                });
+
+            modelBuilder.Entity("CBoards.Data.Entities.GreenCrossEntry", b =>
+                {
+                    b.HasOne("CBoards.Data.Entities.WidgetGreenCross", "WidgetGreenCross")
+                        .WithMany("Entries")
+                        .HasForeignKey("WidgetGreenCrossId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WidgetGreenCross");
                 });
 
             modelBuilder.Entity("CBoards.Data.Entities.LogEntry", b =>
@@ -195,6 +271,17 @@ namespace EFGetStarted.Migrations.CBoards
                     b.Navigation("BoardLayout");
                 });
 
+            modelBuilder.Entity("CBoards.Data.Entities.WidgetInput", b =>
+                {
+                    b.HasOne("CBoards.Data.Entities.Widget", "Widget")
+                        .WithMany("WidgetInputs")
+                        .HasForeignKey("Widget_ID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Widget");
+                });
+
             modelBuilder.Entity("CBoards.Data.Entities.BoardLayout", b =>
                 {
                     b.Navigation("Widgets");
@@ -210,6 +297,16 @@ namespace EFGetStarted.Migrations.CBoards
             modelBuilder.Entity("CBoards.Data.Entities.User", b =>
                 {
                     b.Navigation("UserDates");
+                });
+
+            modelBuilder.Entity("CBoards.Data.Entities.Widget", b =>
+                {
+                    b.Navigation("WidgetInputs");
+                });
+
+            modelBuilder.Entity("CBoards.Data.Entities.WidgetGreenCross", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("CBoards.Data.Entities.WorkTask", b =>
