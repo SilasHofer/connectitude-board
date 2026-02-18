@@ -35,7 +35,7 @@ export class Sidebar implements OnInit, OnDestroy {
         this.isCollapsed = true;
       });
     this.items = [
-     
+
     {
       label: 'Edit',
       icon: '/icons/edit.png',
@@ -51,7 +51,7 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: '/icons/grid.png',
       routerLink: '/grid'
     },
-    
+
     ];
   }
 
