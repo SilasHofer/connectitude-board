@@ -17,6 +17,7 @@ namespace EFGetStarted
 
             await manager.AddGreenCrossEntry(new DateTime(2026, 2, 19), 3, "Fabriken sprängdes.");
 
+
         }
     }
 }
