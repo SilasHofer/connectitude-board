@@ -49,6 +49,20 @@ namespace EFGetStarted.Migrations.CBoards
                 });
 
             migrationBuilder.CreateTable(
+                name: "WidgetGreenCrosses",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    PosX = table.Column<float>(type: "REAL", nullable: false),
+                    PosY = table.Column<float>(type: "REAL", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_WidgetGreenCrosses", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "WorkTasks",
                 columns: table => new
                 {
@@ -64,11 +78,13 @@ namespace EFGetStarted.Migrations.CBoards
                 name: "Widgets",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
+                    Id = table.Column<string>(type: "TEXT", nullable: false),
                     BoardLayoutName = table.Column<string>(type: "TEXT", nullable: false),
                     Type = table.Column<string>(type: "TEXT", nullable: true),
-                    Preset = table.Column<string>(type: "TEXT", nullable: true)
+                    PosX = table.Column<float>(type: "REAL", nullable: false),
+                    PosY = table.Column<float>(type: "REAL", nullable: false),
+                    Width = table.Column<float>(type: "REAL", nullable: false),
+                    Height = table.Column<float>(type: "REAL", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -125,6 +141,26 @@ namespace EFGetStarted.Migrations.CBoards
                 });
 
             migrationBuilder.CreateTable(
+                name: "GreenCrossEntries",
+                columns: table => new
+                {
+                    Date = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    WidgetGreenCrossId = table.Column<int>(type: "INTEGER", nullable: false),
+                    Safety = table.Column<int>(type: "INTEGER", nullable: false),
+                    Description = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GreenCrossEntries", x => x.Date);
+                    table.ForeignKey(
+                        name: "FK_GreenCrossEntries_WidgetGreenCrosses_WidgetGreenCrossId",
+                        column: x => x.WidgetGreenCrossId,
+                        principalTable: "WidgetGreenCrosses",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Operators",
                 columns: table => new
                 {
@@ -141,6 +177,30 @@ namespace EFGetStarted.Migrations.CBoards
                         principalColumn: "Name",
                         onDelete: ReferentialAction.Cascade);
                 });
+
+            migrationBuilder.CreateTable(
+                name: "WidgetsInputs",
+                columns: table => new
+                {
+                    Widget_ID = table.Column<string>(type: "TEXT", nullable: false),
+                    Key = table.Column<string>(type: "TEXT", nullable: false),
+                    Value = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_WidgetsInputs", x => x.Widget_ID);
+                    table.ForeignKey(
+                        name: "FK_WidgetsInputs_Widgets_Widget_ID",
+                        column: x => x.Widget_ID,
+                        principalTable: "Widgets",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GreenCrossEntries_WidgetGreenCrossId",
+                table: "GreenCrossEntries",
+                column: "WidgetGreenCrossId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Operators_CurrentTaskName",
@@ -162,6 +222,9 @@ namespace EFGetStarted.Migrations.CBoards
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
+                name: "GreenCrossEntries");
+
+            migrationBuilder.DropTable(
                 name: "LogEntries");
 
             migrationBuilder.DropTable(
@@ -171,7 +234,10 @@ namespace EFGetStarted.Migrations.CBoards
                 name: "UserDates");
 
             migrationBuilder.DropTable(
-                name: "Widgets");
+                name: "WidgetsInputs");
+
+            migrationBuilder.DropTable(
+                name: "WidgetGreenCrosses");
 
             migrationBuilder.DropTable(
                 name: "WorkTasks");
@@ -181,6 +247,9 @@ namespace EFGetStarted.Migrations.CBoards
 
             migrationBuilder.DropTable(
                 name: "Users");
+
+            migrationBuilder.DropTable(
+                name: "Widgets");
 
             migrationBuilder.DropTable(
                 name: "BoardLayouts");
