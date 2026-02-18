@@ -2,6 +2,7 @@ using DotNetEnv;
 using Api.Services;
 using Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Internal;
 
 // Load .env file (only loads if it exists - won't fail in Azure)
 Env.Load();
@@ -24,15 +25,18 @@ builder.Services.AddHttpClient<ConnectitudeApiService>();
 // Register CalculationService
 builder.Services.AddScoped<CalculationService>();
 
-// Get connection string from environment variable
-var connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION");
+// Configure for Azure App Services when in Production
+var connectionString = builder.Environment.IsDevelopment()
+    ? Environment.GetEnvironmentVariable("DATABASE_CONNECTION")
+    : builder.Configuration.GetConnectionString("DatabaseConnection");
 
+Console.WriteLine($"DATABASE_CONNECTION: {connectionString}");
 if (string.IsNullOrEmpty(connectionString))
 {
     throw new InvalidOperationException("DATABASE_CONNECTION environment variable is not set.");
 }
 
-// Register DbContext with SQL Server
+
 builder.Services.AddDbContext<CBoardsContext>(options =>
     options.UseSqlServer(connectionString));
 
