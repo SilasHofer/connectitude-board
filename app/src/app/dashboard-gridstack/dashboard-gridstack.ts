@@ -210,6 +210,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
    */
   clearLayout() {
     localStorage.removeItem(this.STORAGE_KEY);
+    window.location.reload();
   }
 
   /**

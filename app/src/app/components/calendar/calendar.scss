@@ -6,10 +6,9 @@ $Cost: #0054CC;
 $Delivery: #9A1B0A;
 $People: #391675;
 
-// All these calles are just temporary before we make the components
 .Quality {
   background-color: $Quality;
-  
+
 }
 
 .Cost {
@@ -23,13 +22,11 @@ $People: #391675;
 .People {
   background-color: $People;
 }
-// Here is were the temp classes end 
-
 
 .calendar {
   width: 300px;
   font-family: "Roboto", sans-serif;
-  
+
   .letter-header{
     display: flex;
     justify-content: center;
@@ -55,61 +52,76 @@ $People: #391675;
     margin-bottom: 4px;
   }
 
-  .monthpicker { 
+  .monthpicker {
     display: flex;
     align-items: center;
   }
 
-
   .days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
-  user-select: none;
-  .day, .empty {
-    padding: 8px;
-    margin: 2px;
-  }
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    user-select: none;
 
-  .day {
-    cursor: pointer;
-    border-radius: 8px;
-    border: 1px solid #010101;
-    transition: background-color 0.2s;
+    .day, .empty {
+      padding: 8px;
+      margin: 2px;
+    }
 
-    &:hover {
-      background-color: #e0e0e0;
-      color: #010101;
+    .day {
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid #010101;
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: #e0e0e0;
+        color: #010101;
+      }
+    }
+
+    .skeleton-day {
+      border: 1px solid transparent;
+      cursor: default;
+      background: linear-gradient(90deg, #e0e0e0 25%, #f0f0f0 50%, #e0e0e0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+
+      &:hover {
+        background-color: unset;
+      }
     }
   }
-}
 
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
 
+  .day.current {
+    font-weight: bold;
+  }
 
-.day.current {
-  font-weight: bold;
-}
+  .day.good {
+    background-color: $green;
+  }
 
-.day.good {
-  background-color: $green;
-}
+  .day.bad {
+    background-color: $red;
+  }
 
-.day.bad {
-  background-color: $red;
-}
+  .day.ok {
+    background-color: $yellow;
+  }
 
-.day.ok {
-  background-color: $yellow;
+  .forward {
+    height: 15px;
+    width: 15px;
+    padding-left: 5px;
+  }
+  .back {
+    height: 15px;
+    width: 15px;
+    padding-right: 5px;
+  }
 }
-.forward {
-  height: 15px;
-  width: 15px;
-  padding-left: 5px;
-}
-.back {
-  height: 15px;
-  width: 15px;
-  padding-right: 5px;
-}
-}
-
