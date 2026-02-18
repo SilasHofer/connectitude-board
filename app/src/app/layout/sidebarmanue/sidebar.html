@@ -28,7 +28,8 @@
   </div>
   <a
     class="menu-item delete"
-    routerLink="/delete"
+    id="widget-trash"
+    (click)="onDeleteClick()"
     pTooltip="Delete widget"
     tooltipPosition="right"
   >

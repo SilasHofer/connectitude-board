@@ -1,11 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink, NavigationEnd } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DockModule } from 'primeng/dock';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuItem } from 'primeng/api';
+import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
+import { WidgetDeleteService } from '../../services/widget-delete.service';
 
 @Component({
     selector: 'app-sidebar',
@@ -14,15 +17,25 @@ import { MenuItem } from 'primeng/api';
     standalone: true,
     imports: [DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
 })
-export class Sidebar implements OnInit {
+export class Sidebar implements OnInit, OnDestroy {
 
   items: MenuItem[] = [];
 
   isCollapsed = true;
 
+  private routerSub!: Subscription;
+
+  constructor(private router: Router, private widgetDeleteService: WidgetDeleteService) {}
+
   ngOnInit() {
+    // Close sidebar on every route change
+    this.routerSub = this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd))
+      .subscribe(() => {
+        this.isCollapsed = true;
+      });
     this.items = [
-     
+
     {
       label: 'Edit',
       icon: '/icons/edit.png',
@@ -38,11 +51,19 @@ export class Sidebar implements OnInit {
       icon: '/icons/grid.png',
       routerLink: '/grid'
     },
-    
+
     ];
   }
 
   toggleSidebar() {
     this.isCollapsed = !this.isCollapsed;
+  }
+
+  onDeleteClick() {
+    this.widgetDeleteService.requestDelete();
+  }
+
+  ngOnDestroy() {
+    this.routerSub?.unsubscribe();
   }
 }

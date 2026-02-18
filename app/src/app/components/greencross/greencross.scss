@@ -27,7 +27,7 @@ $letterBackgroundColor: #00771B;
     align-items: center;
   }
 
-  .monthpicker { 
+  .monthpicker {
     display: flex;
     align-items: center;
   }
@@ -74,12 +74,12 @@ $letterBackgroundColor: #00771B;
 }
 .forward {
   height: 15px;
-  width: 10px;
+  width: 15px;
   padding-left: 5px;
 }
 .back {
   height: 15px;
-  width: 10px;
+  width: 15px;
   padding-right: 5px;
 }
 }
@@ -124,7 +124,6 @@ display: grid;
 .div28 { grid-area: 8 / 4 / 9 / 5; }
 .div29 { grid-area: 9 / 3 / 10 / 4; }
 .div30 { grid-area: 9 / 4 / 10 / 5; }
-.div31 { 
+.div31 {
   grid-area: 10 / 3 / 11 / 5;
-  width: 79px;
 }

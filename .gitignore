@@ -1,5 +1,7 @@
 .env
-
+*.env
+.config/*
+.vscode/*
 
 
 /Properties/launchSettings.json
