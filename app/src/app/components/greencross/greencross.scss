@@ -74,12 +74,12 @@ $letterBackgroundColor: #00771B;
 }
 .forward {
   height: 15px;
-  width: 10px;
+  width: 15px;
   padding-left: 5px;
 }
 .back {
   height: 15px;
-  width: 10px;
+  width: 15px;
   padding-right: 5px;
 }
 }
@@ -126,5 +126,4 @@ display: grid;
 .div30 { grid-area: 9 / 4 / 10 / 5; }
 .div31 { 
   grid-area: 10 / 3 / 11 / 5;
-  width: 79px;
 }

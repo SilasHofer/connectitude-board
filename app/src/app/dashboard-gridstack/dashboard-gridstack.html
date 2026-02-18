@@ -25,6 +25,8 @@
         [attr.gs-w]="widget.w"
         [attr.gs-h]="widget.h"
         [attr.gs-id]="widget.id"
+        [class.selected]="selectedWidgetId === widget.id"
+        (click)="selectWidget(widget.id)"
       >
 
       @if (widget.componentType && getComponentClass(widget.componentType)) {

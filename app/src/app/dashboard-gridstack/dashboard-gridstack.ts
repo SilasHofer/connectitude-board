@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { Component, AfterViewInit, OnDestroy, Type, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
+import { Subscription } from 'rxjs';
 import { ProducedUnits } from '../widgets/produced-units/produced-units';
+import { WidgetDeleteService } from '../services/widget-delete.service';
 
 interface WidgetConfig {
   id: string;
@@ -28,8 +30,9 @@ interface DashboardLayout {
 export class DashboardComponent implements AfterViewInit, OnDestroy {
   private grid?: GridStack;
   private readonly STORAGE_KEY = 'dashboard-layout';
+  private deleteSub!: Subscription;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  constructor(private cdr: ChangeDetectorRef, private widgetDeleteService: WidgetDeleteService) {}
 
   componentMap: Record<string, Type<unknown>> = {
     'produced-units': ProducedUnits,
@@ -43,6 +46,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   };
 
   selectedWidgetType: string = '';
+  selectedWidgetId: string | null = null;
   private widgetCounter = 1;
 
   widgets: WidgetConfig[] = [];
@@ -58,6 +62,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => {
       this.initGrid();
     }, 10);
+
+    // Subscribe to delete events from sidebar
+    this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
+      if (this.selectedWidgetId) {
+        this.removeWidget(this.selectedWidgetId);
+      }
+    });
   }
 
   /**
@@ -76,10 +87,21 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       },
       disableResize: false,
       alwaysShowResizeHandle: true,
+      removable: '#widget-trash',
     }, '.grid-stack');
 
     this.grid.on('change', (event, items) => {
       this.onGridChange(items);
+    });
+
+    // Handle drag-to-delete (widget dragged onto the trash element)
+    this.grid.on('removed', (event, items) => {
+      if (!items) return;
+      (items as GridStackNode[]).forEach(item => {
+        this.widgets = this.widgets.filter(w => w.id !== item.id);
+      });
+      this.selectedWidgetId = null;
+      this.saveLayout();
     });
   }
 
@@ -89,8 +111,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     if (this.grid) {
       this.grid.off('change');
+      this.grid.off('removed');
       this.grid.destroy(true);
     }
+    this.deleteSub?.unsubscribe();
   }
 
   /**
@@ -237,5 +261,25 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
 
     this.selectedWidgetType = '';
+  }
+
+  /**
+   * Select or deselect a widget by its ID
+   */
+  selectWidget(id: string) {
+    this.selectedWidgetId = this.selectedWidgetId === id ? null : id;
+  }
+
+  /**
+   * Remove a widget from the grid and the widgets array
+   */
+  removeWidget(id: string) {
+    const el = document.getElementById(id);
+    if (el && this.grid) {
+      this.grid.removeWidget(el, true);
+    }
+    this.widgets = this.widgets.filter(w => w.id !== id);
+    this.selectedWidgetId = null;
+    this.saveLayout();
   }
 }
