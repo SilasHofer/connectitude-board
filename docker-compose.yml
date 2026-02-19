@@ -15,8 +15,8 @@ services:
     env_file:
       - ./api/.env
     environment:
-      ASPNETCORE_URLS: http://+:80
+      ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Production
     ports:
-      - "80:80"
+      - "8080:8080"
     restart: unless-stopped
