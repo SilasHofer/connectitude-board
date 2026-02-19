@@ -26,9 +26,9 @@ on:
         required: true
       CR_WRITE_PASSWORD:
         required: true
-      CTUDEIIOT_BOARDS_WEBAPP_PUBLISH_PROFILE:
+      CTUDEIIOTDEV_BOARDS_WEBAPP_PUBLISH_PROFILE:
         required: true
-      CTUDEIIOT_BOARDS_WEBAPP_STAGING_PUBLISH_PROFILE:
+      CTUDEIIOTDEV_BOARDS_WEBAPP_STAGING_PUBLISH_PROFILE:
         required: true
 
 jobs:
@@ -39,6 +39,6 @@ jobs:
 
     - uses: azure/webapps-deploy@v2
       with:
-        app-name: 'CtudeIIoT-Boards'
-        publish-profile: ${{ secrets.CTUDEIIOT_BOARDS_WEBAPP_PUBLISH_PROFILE }}
+        app-name: 'CtudeIIoTDev-Boards'
+        publish-profile: ${{ secrets.CTUDEIIOTDEV_BOARDS_WEBAPP_PUBLISH_PROFILE }}
         images: '${{ secrets.CR_SERVER }}/${{ inputs.containerName }}:${{ inputs.version }}'
