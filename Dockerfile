@@ -54,3 +54,8 @@ COPY --from=publish /app/publish .
 COPY --from=frontend-build /src/dist/frontend/browser ./wwwroot/
 
 ENTRYPOINT ["dotnet", "api.dll"]
+
+ARG API_KEY
+ARG API_SECRET
+ENV API_KEY=${API_KEY}
+ENV API_SECRET=${API_SECRET}
