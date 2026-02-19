@@ -40,6 +40,8 @@ jobs:
         tags: ${{ secrets.CR_SERVER }}/ctude-boards:${{ steps.version.outputs.version }}
         build-args: |
           VERSION=${{ steps.version.outputs.version }}
+          API_KEY=${{ secrets.API_KEY }}
+          API_SECRET=${{ secrets.API_SECRET }}
         build-contexts: |
           frontend=app
           backend=api
