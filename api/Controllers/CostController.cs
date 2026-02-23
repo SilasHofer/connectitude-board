@@ -66,11 +66,11 @@ public class CostController : ControllerBase
                 .MakeApiReqest(apiKey, apiSecret,wasteUrl);
                 
             var dailyWasteJson = _calculationService.CalculateWaste(content);
+            var dailyCostJson = _calculationService.CalculateCost(dailyWasteJson);
 
-            _logger.LogInformation("Successfully fetched waste events. dailyWaste: {DailyWaste}", 
-                dailyWasteJson);
+            _logger.LogInformation("Successfully fetched cost events");
             
-            return Ok(dailyWasteJson);
+            return Ok(dailyCostJson);
         }
         catch (JsonException ex)
         {
