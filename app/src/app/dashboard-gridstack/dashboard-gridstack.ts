@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { ProducedUnits } from '../widgets/produced-units/produced-units';
+import { GreenCross } from '../widgets/green-cross/greencross';
+import { CalendarComponent} from '../widgets/calendar/calendar';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 
 interface WidgetConfig {
@@ -36,12 +38,44 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   componentMap: Record<string, Type<unknown>> = {
     'produced-units': ProducedUnits,
+    'green-cross': GreenCross,
+    'calendar': CalendarComponent,
   };
 
-  widgetMetadata: Record<string, { label: string; defaultInputs?: any }> = {
+  widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
       defaultInputs: { nodeId: 18555, day: 'yesterday' }
+    },
+
+    'green-cross': {
+      label: 'Green Cross',
+      defaultW: 4,
+      defaultH: 8,
+    },
+    'calendar-quality':  {
+      label: 'Quality',
+      defaultW: 4,
+      defaultH: 8,
+      defaultInputs: { type: 'Quality' }
+    },
+    'calendar-cost':     {
+      label: 'Cost',
+      defaultW: 4,
+      defaultH: 8,
+      defaultInputs: { type: 'Cost' }
+    },
+    'calendar-delivery': {
+      label: 'Delivery',
+      defaultW: 4,
+      defaultH: 8,
+      defaultInputs: { type: 'Delivery' }
+    },
+    'calendar-people':   {
+      label: 'People',
+      defaultW: 4   ,
+      defaultH: 8,
+      defaultInputs: { type: 'People' }
     },
   };
 
@@ -76,8 +110,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
    */
   private initGrid() {
     this.grid = GridStack.init({
-      column: 12,
-      cellHeight: '80px',
+      column: 20,
+      cellHeight: '50px',
       margin: 16,
       float: true,
       animate: false,
@@ -220,6 +254,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
    * @returns The Angular component class associated with the widget type, or null if not found
    */
   getComponentClass(componentType: string): Type<any> | null {
+    if (componentType.startsWith('calendar-')) {
+      return this.componentMap['calendar'] || null;
+    }
     return this.componentMap[componentType] || null;
   }
 
@@ -229,7 +266,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
    * @returns Array of available widget types with their keys and labels
    */
   getAvailableWidgetTypes() {
-    return Object.keys(this.componentMap).map(key => ({
+    return Object.keys(this.widgetMetadata).map(key => ({
       key,
       label: this.widgetMetadata[key]?.label || key,
     }));
@@ -243,12 +280,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   addWidget() {
     if (!this.selectedWidgetType) return;
 
+    const meta = this.widgetMetadata[this.selectedWidgetType];
+
     const newWidget: WidgetConfig = {
       id: `widget-${this.widgetCounter++}`,
       x: 0,
       y: 0,
-      w: 4,
-      h: 3,
+      w: meta?.defaultW ?? 8,
+      h: meta?.defaultH ?? 5,
       componentType: this.selectedWidgetType,
       inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
     };
