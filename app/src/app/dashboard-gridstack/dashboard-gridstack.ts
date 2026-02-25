@@ -45,7 +45,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
-      defaultInputs: { nodeId: 18555, day: 'yesterday' }
+      defaultInputs: { nodeId: 18555, day: 'yesterday' },
+      defaultW: 5,
+      defaultH: 4,
     },
 
     'green-cross': {
@@ -111,7 +113,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private initGrid() {
     this.grid = GridStack.init({
       column: 20,
-      cellHeight: '50px',
+      cellHeight: '55px',
       margin: 16,
       float: true,
       animate: false,

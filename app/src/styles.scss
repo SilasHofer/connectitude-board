@@ -1,4 +1,5 @@
 @use './normalize' as *;
+@use 'gridstack/dist/gridstack.min.css' as *;
 
 .widget {
   background-color: #EFEFEF;
