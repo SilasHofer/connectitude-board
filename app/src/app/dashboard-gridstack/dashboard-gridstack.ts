@@ -5,8 +5,11 @@ import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { ProducedUnits } from '../widgets/produced-units/produced-units';
 import { GreenCross } from '../widgets/green-cross/greencross';
-import { CalendarComponent} from '../widgets/calendar/calendar';
+import { CalendarComponent } from '../widgets/calendar/calendar';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
 
 interface WidgetConfig {
   id: string;
@@ -22,19 +25,27 @@ interface DashboardLayout {
   widgets: WidgetConfig[];
 }
 
+type LayoutStore = Record<string, DashboardLayout>;
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
 export class DashboardComponent implements AfterViewInit, OnDestroy {
   private grid?: GridStack;
-  private readonly STORAGE_KEY = 'dashboard-layout';
   private deleteSub!: Subscription;
 
-  constructor(private cdr: ChangeDetectorRef, private widgetDeleteService: WidgetDeleteService) {}
+  private readonly STORAGE_KEY = 'dashboard-layouts';
+  private isRebuilding = false;
+  private suppressNextSave = false;
+
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private widgetDeleteService: WidgetDeleteService
+  ) {}
 
   componentMap: Record<string, Type<unknown>> = {
     'produced-units': ProducedUnits,
@@ -49,7 +60,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultW: 5,
       defaultH: 4,
     },
-
     'green-cross': {
       label: 'Green Cross',
       defaultW: 4,
@@ -75,7 +85,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     },
     'calendar-people':   {
       label: 'People',
-      defaultW: 4   ,
+      defaultW: 4,
       defaultH: 8,
       defaultInputs: { type: 'People' }
     },
@@ -87,29 +97,28 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   widgets: WidgetConfig[] = [];
 
-  /**
-   * Initiate grid after view
-   */
+  loadDialogVisible = false;
+  savedLayoutIds: string[] = [];
+
+  currentLayoutId: string | null = null;
+
   ngAfterViewInit() {
-    this.loadLayoutData();
     this.updateWidgetCounter();
     this.cdr.detectChanges();
 
     setTimeout(() => {
       this.initGrid();
+      this.rebuildGridFromWidgets();
     }, 10);
 
-    // Subscribe to delete events from sidebar
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
       if (this.selectedWidgetId) {
+        this.suppressNextSave = true;
         this.removeWidget(this.selectedWidgetId);
       }
     });
   }
 
-  /**
-   * Initialize GridStack with options and event listeners
-   */
   private initGrid() {
     this.grid = GridStack.init({
       column: 20,
@@ -127,23 +136,22 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }, '.grid-stack');
 
     this.grid.on('change', (event, items) => {
+      if (this.isRebuilding) return;
       this.onGridChange(items);
     });
 
-    // Handle drag-to-delete (widget dragged onto the trash element)
     this.grid.on('removed', (event, items) => {
+      if (this.isRebuilding) return;
       if (!items) return;
+
       (items as GridStackNode[]).forEach(item => {
         this.widgets = this.widgets.filter(w => w.id !== item.id);
       });
+
       this.selectedWidgetId = null;
-      this.saveLayout();
     });
   }
 
-  /**
-   * Clean up grid and event listeners on destroy
-   */
   ngOnDestroy() {
     if (this.grid) {
       this.grid.off('change');
@@ -153,11 +161,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.deleteSub?.unsubscribe();
   }
 
-  /**
-   * Tell grid to update widget positions/sizes when they change
-   * @param items Array of changed grid items with their new positions/sizes
-   * @returns void
-   */
   private onGridChange(items?: GridStackNode[]) {
     if (!items) return;
 
@@ -172,11 +175,57 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  /**
-   * Save layout (to localStorage currently)
-   */
+  private syncWidgetsFromGrid() {
+    if (!this.grid) return;
+
+    const nodes = (this.grid as any).engine?.nodes as any[] | undefined;
+    if (!nodes || nodes.length === 0) return;
+
+    nodes.forEach(n => {
+      const id = (n?.id ?? n?.el?.id) as string | undefined;
+      if (!id) return;
+
+      const widget = this.widgets.find(w => w.id === id);
+      if (!widget) return;
+
+      widget.x = n.x ?? widget.x;
+      widget.y = n.y ?? widget.y;
+      widget.w = n.w ?? widget.w;
+      widget.h = n.h ?? widget.h;
+    });
+  }
+
+  newLayout() {
+    const store = this.readStore();
+    this.currentLayoutId = this.getNextLayoutId(store);
+
+    this.widgets = [];
+    this.widgetCounter = 1;
+    this.selectedWidgetId = null;
+
+    this.rebuildGridFromWidgets();
+  }
+
   saveLayout() {
-    const layout: DashboardLayout = {
+    const raw = localStorage.getItem(this.STORAGE_KEY);
+    let store: LayoutStore;
+
+    try {
+      store = JSON.parse(raw || '{}');
+    } catch {
+      return;
+    }
+
+    if (!this.currentLayoutId) this.currentLayoutId = '1';
+
+    const savingEmpty = this.widgets.length === 0;
+    const exists = !!store[this.currentLayoutId];
+
+    if (savingEmpty && exists) return;
+
+    this.syncWidgetsFromGrid();
+
+    store[this.currentLayoutId] = {
       widgets: this.widgets.map(w => ({
         id: w.id,
         x: w.x,
@@ -188,51 +237,76 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       }))
     };
 
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(layout));
+    this.writeStore(store);
   }
 
-  /**
-   * Load and apply saved layout
-   */
-  loadLayout() {
-    this.loadLayoutData();
+  clearLayout() {
+    localStorage.removeItem(this.STORAGE_KEY);
+    this.savedLayoutIds = [];
+    this.currentLayoutId = null;
+  }
 
-    if (this.grid) {
-      this.cdr.detectChanges();
-      setTimeout(() => {
-        this.grid!.batchUpdate(true);
-        try {
-          this.widgets.forEach(widget => {
-            const el = document.getElementById(widget.id);
-            if (el) {
-              this.grid?.update(el, widget);
-            }
-          });
-        } finally {
-          this.grid!.batchUpdate(false);
-        }
-      }, 100);
+  openLoadDialog() {
+    const store = this.readStore();
+    this.savedLayoutIds = Object.keys(store).sort((a, b) => Number(a) - Number(b));
+    this.loadDialogVisible = true;
+  }
+
+  selectLayout(id: string) {
+    if (this.currentLayoutId === id) {
+      this.loadDialogVisible = false;
+      return;
     }
+
+    const store = this.readStore();
+    const layout = store[id];
+    if (!layout) return;
+
+    this.loadDialogVisible = false;
+    this.currentLayoutId = id;
+
+    this.widgets = layout.widgets ?? [];
+    this.selectedWidgetId = null;
+    this.updateWidgetCounter();
+    this.rebuildGridFromWidgets();
   }
 
-  /**
-   * Load layout data (from localStorage currently)
-   */
-  private loadLayoutData() {
+  private readStore(): LayoutStore {
     try {
-      const saved = localStorage.getItem(this.STORAGE_KEY);
-      if (saved) {
-        const layout: DashboardLayout = JSON.parse(saved);
-        this.widgets = layout.widgets;
-      }
-    } catch (error) {
-      console.error('Failed to load layout:', error);
+      return JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '{}');
+    } catch {
+      return {};
     }
   }
 
-  /**
-   * Update widget counter to ensure new widgets get unique IDs after loading a layout with existing widgets
-   */
+  private writeStore(store: LayoutStore) {
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(store));
+  }
+
+  private getNextLayoutId(store: LayoutStore): string {
+    const nums = Object.keys(store)
+      .map(k => Number(k))
+      .filter(n => Number.isFinite(n));
+
+    return nums.length ? String(Math.max(...nums) + 1) : '1';
+  }
+
+  private rebuildGridFromWidgets() {
+    if (!this.grid) return;
+
+    this.isRebuilding = true;
+
+    this.grid.removeAll(false);
+    this.cdr.detectChanges();
+
+    setTimeout(() => {
+      this.widgets.forEach(w => {
+        this.grid?.makeWidget(`#${w.id}`);
+      });
+      this.isRebuilding = false;
+    }, 50);
+  }
+
   updateWidgetCounter() {
     const widgetNumbers = this.widgets
       .map(w => {
@@ -246,20 +320,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /**
-   * Clear saved layout (from localStorage, for testing purposes)
-   */
-  clearLayout() {
-    localStorage.removeItem(this.STORAGE_KEY);
-    window.location.reload();
-  }
-
-  /**
-   * Get the component class for a given widget type key, used to dynamically render the correct component in the grid item
-   *
-   * @param componentType The key for widget type (e.g. 'produced-units')
-   * @returns The Angular component class associated with the widget type, or null if not found
-   */
   getComponentClass(componentType: string): Type<any> | null {
     if (componentType.startsWith('calendar-')) {
       return this.componentMap['calendar'] || null;
@@ -267,11 +327,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     return this.componentMap[componentType] || null;
   }
 
-  /**
-   * For dropdown to select widget type to add.
-   *
-   * @returns Array of available widget types with their keys and labels
-   */
   getAvailableWidgetTypes() {
     return Object.keys(this.widgetMetadata).map(key => ({
       key,
@@ -279,11 +334,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }));
   }
 
-  /**
-   * Add widget to grid
-   *
-   * @returns void
-   */
   addWidget() {
     if (!this.selectedWidgetType) return;
 
@@ -310,23 +360,24 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.selectedWidgetType = '';
   }
 
-  /**
-   * Select or deselect a widget by its ID
-   */
   selectWidget(id: string) {
     this.selectedWidgetId = this.selectedWidgetId === id ? null : id;
   }
 
-  /**
-   * Remove a widget from the grid and the widgets array
-   */
   removeWidget(id: string) {
     const el = document.getElementById(id);
     if (el && this.grid) {
       this.grid.removeWidget(el, true);
     }
+
     this.widgets = this.widgets.filter(w => w.id !== id);
     this.selectedWidgetId = null;
+
+    if (this.suppressNextSave) {
+      this.suppressNextSave = false;
+      return;
+    }
+
     this.saveLayout();
   }
 }

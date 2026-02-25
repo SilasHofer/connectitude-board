@@ -1,3 +1,4 @@
+@use '../../variables' as *;
 @import 'gridstack/dist/gridstack.min.css';
 
 :host {
@@ -76,6 +77,14 @@
   .layout-controls {
     display: flex;
     gap: 12px;
+    align-items: center;
+  }
+
+  .current-layout {
+    margin-left: 12px;
+    font-weight: 600;
+    color: #555;
+    white-space: nowrap;
   }
 
   button {
@@ -95,6 +104,15 @@
 
     &:active {
       transform: translateY(0);
+    }
+
+    &.btn-new {
+      background: $pink;
+      color: white;
+
+      &:hover {
+        background: #be21a1;
+      }
     }
 
     &.btn-save {
@@ -178,4 +196,75 @@
     flex: 1 1 auto;
     overflow: hidden;
   }
+}
+
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 1rem;
+}
+
+.layout-card {
+  cursor: pointer;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  background: #f7f7f7;
+  height: 90px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+
+  &:hover {
+    background: $white;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    border-color: $blue;
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.layout-number {
+  font-size: 28px;
+  font-weight: 700;
+  color: #333;
+}
+
+.no-layouts {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2rem 0;
+  color: $grey2;
+  font-size: 15px;
+}
+
+:host ::ng-deep .p-dialog {
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+:host ::ng-deep .p-dialog-header {
+  background: $black2;
+  color: white;
+  padding: 1.2rem 1.5rem;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:host ::ng-deep .p-dialog-content {
+  background: $white2;
+  padding: 2rem;
+}
+
+:host ::ng-deep .p-dialog-mask {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
 }
