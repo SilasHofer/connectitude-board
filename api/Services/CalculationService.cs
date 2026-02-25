@@ -146,7 +146,7 @@ namespace Api.Services {
                         if (potentialMaxUnits <= 0) return 0.0;
 
 
-                        double efficiency = (actualUnits / potentialMaxUnits) * 100;
+                        double efficiency = actualUnits / potentialMaxUnits * 100;
 
 
                         return Math.Round(efficiency, 2);
