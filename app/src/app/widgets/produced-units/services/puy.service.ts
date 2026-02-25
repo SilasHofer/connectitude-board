@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Signal } from '@angular/core';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 
 @Injectable({ providedIn: 'root' })
@@ -6,10 +6,14 @@ export class PuyService {
   private readonly baseUrl = '/api';
   constructor(private http: HttpClient) {}
 
-  producedUnits(nodeId: number | undefined): HttpResourceRef<{ producedUnits: number; } | undefined> {
-    if (nodeId === undefined) {
-      throw new Error('Node ID is required to fetch produced units');
-    }
-    return httpResource<{ producedUnits: number; }>(() => `${this.baseUrl}/producedunits?nodeid=${nodeId}`);
+  producedUnits(nodeId: Signal<number | undefined>): HttpResourceRef<{ producedUnits: number; } | undefined> {
+    return httpResource<{ producedUnits: number; }>(() => {
+      const id = nodeId();
+      if (id === undefined) {
+        return undefined;
+      }
+
+      return `${this.baseUrl}/producedunits?nodeid=${id}`;
+    });
   }
 }
