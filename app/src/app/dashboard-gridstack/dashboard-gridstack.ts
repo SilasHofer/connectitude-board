@@ -200,12 +200,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (this.grid) {
       this.cdr.detectChanges();
       setTimeout(() => {
-        this.widgets.forEach(widget => {
-          const el = document.getElementById(widget.id);
-          if (el) {
-            this.grid?.update(el, widget);
-          }
-        });
+        this.grid!.batchUpdate(true);
+        try {
+          this.widgets.forEach(widget => {
+            const el = document.getElementById(widget.id);
+            if (el) {
+              this.grid?.update(el, widget);
+            }
+          });
+        } finally {
+          this.grid!.batchUpdate(false);
+        }
       }, 100);
     }
   }
