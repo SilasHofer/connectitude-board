@@ -16,7 +16,12 @@ namespace CBoards.Data
         public DbSet<WorkTask> WorkTasks => Set<WorkTask>();
         public DbSet<Operator> Operators => Set<Operator>();
         public DbSet<WidgetGreenCross> WidgetGreenCrosses => Set<WidgetGreenCross>();
+        public DbSet<WidgetQuality> WidgetQualities => Set<WidgetQuality>();
+        public DbSet<WidgetCost> WidgetCosts => Set<WidgetCost>();
+        public DbSet<WidgetDelivery> WidgetDeliveries => Set<WidgetDelivery>();
+        public DbSet<WidgetPeople> WidgetPeoples => Set<WidgetPeople>();
         public DbSet<GreenCrossEntry> GreenCrossEntries => Set<GreenCrossEntry>();
+        public DbSet<Company> Companies => Set<Company>();
 
         public string DbPath { get; }
 
@@ -32,6 +37,9 @@ namespace CBoards.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // PRIMARY KEYS
+            modelBuilder.Entity<Company>()
+                .HasKey(c => c.Name);
+
             modelBuilder.Entity<BoardLayout>()
                 .HasKey(b => b.Name);
 
@@ -48,7 +56,25 @@ namespace CBoards.Data
                 .HasKey(w => w.Id);
 
             modelBuilder.Entity<WidgetInput>()
-                .HasKey(w => w.Widget_ID);
+                .HasKey(wi => wi.Id);
+
+            modelBuilder.Entity<WidgetGreenCross>()
+                .HasKey(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetQuality>()
+                .HasKey(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetCost>()
+                .HasKey(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetDelivery>()
+                .HasKey(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetPeople>()
+                .HasKey(w => w.CompanyName);
+
+            modelBuilder.Entity<GreenCrossEntry>()
+                .HasKey(gce => new { gce.CompanyName, gce.Date });
 
             // COMPOSITE KEYS
             modelBuilder.Entity<UserDate>()
@@ -60,15 +86,18 @@ namespace CBoards.Data
             modelBuilder.Entity<Operator>()
                 .HasKey(o => o.Name);
 
+            // RELATIONSHIPS
+
+            modelBuilder.Entity<BoardLayout>()
+                .HasOne(b => b.Company)
+                .WithMany(c => c.BoardLayouts)
+                .HasForeignKey(b => b.CompanyName)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<Widget>()
                 .HasOne(w => w.BoardLayout)
                 .WithMany(b => b.Widgets)
                 .HasForeignKey(w => w.BoardLayoutName);
-
-            modelBuilder.Entity<WidgetInput>()
-                .HasOne(wi => wi.Widget)
-                .WithMany(w => w.WidgetInputs)
-                .HasForeignKey(wi => wi.Widget_ID);
 
             modelBuilder.Entity<UserDate>()
                 .HasOne(ud => ud.User)
@@ -91,15 +120,35 @@ namespace CBoards.Data
                 .HasForeignKey(o => o.CurrentTaskName);
 
             modelBuilder.Entity<WidgetGreenCross>()
-                .HasKey(wg => wg.Id);
+                .HasOne(w => w.Company)
+                .WithOne()
+                .HasForeignKey<WidgetGreenCross>(w => w.CompanyName);
 
-            modelBuilder.Entity<GreenCrossEntry>()
-                .HasKey(gce => gce.Date);
+            modelBuilder.Entity<WidgetQuality>()
+                .HasOne(w => w.Company)
+                .WithOne()
+                .HasForeignKey<WidgetQuality>(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetCost>()
+                .HasOne(w => w.Company)
+                .WithOne()
+                .HasForeignKey<WidgetCost>(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetDelivery>()
+                .HasOne(w => w.Company)
+                .WithOne()
+                .HasForeignKey<WidgetDelivery>(w => w.CompanyName);
+
+            modelBuilder.Entity<WidgetPeople>()
+                .HasOne(w => w.Company)
+                .WithOne()
+                .HasForeignKey<WidgetPeople>(w => w.CompanyName);
 
             modelBuilder.Entity<GreenCrossEntry>()
                 .HasOne(gce => gce.WidgetGreenCross)
-                .WithMany(wg => wg.Entries)
-                .HasForeignKey(gce => gce.WidgetGreenCrossId);
+                .WithMany()
+                .HasForeignKey(gce => gce.CompanyName)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

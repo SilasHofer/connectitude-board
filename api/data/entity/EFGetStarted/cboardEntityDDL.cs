@@ -4,12 +4,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CBoards.Data.Entities
 {
+    public class Company
+    {
+        public string Name { get; set; } = null!;
+
+        public ICollection<BoardLayout> BoardLayouts { get; set; } = new List<BoardLayout>();
+    }
+
     public class BoardLayout
     {
         public string Name { get; set; } = null!;
 
-        public ICollection<Widget> Widgets { get; set; } = new List<Widget>();
+        public string CompanyName { get; set; } = string.Empty;
+        public Company Company { get; set; } = null!;
 
+        public ICollection<Widget> Widgets { get; set; } = new List<Widget>();
     }
 
     public class Standup
@@ -17,7 +26,7 @@ namespace CBoards.Data.Entities
         public int Id { get; set; }
         public DateTime Date { get; set; }
         public string? Agenda { get; set; }
-        public byte? Status { get; set; }  // No problem / Near miss / Incident
+        public byte? Status { get; set; }
 
         public ICollection<LogEntry> LogEntries { get; set; } = new List<LogEntry>();
         public ICollection<UserDate> UserDates { get; set; } = new List<UserDate>();
@@ -64,51 +73,113 @@ namespace CBoards.Data.Entities
         public Standup Standup { get; set; } = null!;
     }
 
-public class Widget
-{
-    public string Id { get; set; } = string.Empty;   // initialized to avoid CS8618
-    public string BoardLayoutName { get; set; } = string.Empty;
-    public string? Type { get; set; }
-    public float PosX { get; set; }
-    public float PosY { get; set; }
-    public float Width { get; set; }
-    public float Height { get; set; }
+    public class Widget
+    {
+        public string Id { get; set; } = string.Empty;
+        public string BoardLayoutName { get; set; } = string.Empty;
+        public string? Type { get; set; }
+        public float PosX { get; set; }
+        public float PosY { get; set; }
+        public float Width { get; set; }
+        public float Height { get; set; }
 
-    public BoardLayout BoardLayout { get; set; } = null!;
+        public BoardLayout BoardLayout { get; set; } = null!;
+    }
 
-    public ICollection<WidgetInput> WidgetInputs { get; set; } = new List<WidgetInput>();
-}
+    public class WidgetInput
+    {
+        public string Id { get; set; } = string.Empty;
 
-public class WidgetInput
-{
-    public string Widget_ID { get; set; } = string.Empty;
-    public string Key { get; set; } = string.Empty;
-    public string Value { get; set; } = string.Empty;
+        public string Widget_ID { get; set; } = string.Empty;
+        public string Key { get; set; } = string.Empty;
+        public string Value { get; set; } = string.Empty;
 
-    public Widget Widget { get; set; } = null!;
-}
+        public Widget Widget { get; set; } = null!;
+    }
 
-public class WidgetGreenCross
-{
-    public int Id { get; set; }
-    public float PosX { get; set; }
-    public float PosY { get; set; }
+    public class WidgetGreenCross
+    {
+        public string CompanyName { get; set; } = string.Empty;
 
-    public ICollection<GreenCrossEntry> Entries { get; set; } = new List<GreenCrossEntry>();
-}
+        public float PosX { get; set; }
+        public float PosY { get; set; }
 
-public class GreenCrossEntry
-{
-    // FK → WidgetGreenCross.Id
-    public int WidgetGreenCrossId { get; set; }
+        public bool Exists { get; set; }
 
-    public DateTime Date { get; set; }
+        public Company Company { get; set; } = null!;
+    }
 
-    public int Safety { get; set; }  // 1 = green, 2 = yellow, 3 = red
+    public class WidgetQuality
+    {
+        public string CompanyName { get; set; } = string.Empty;
 
-    public string Description { get; set; }
+        public float PosX { get; set; }
+        public float PosY { get; set; }
 
-    public WidgetGreenCross WidgetGreenCross { get; set; } = null!;
-}
+        public bool Exists { get; set; }
 
+        public Company Company { get; set; } = null!;
+    }
+
+    public class WidgetCost
+    {
+        public string CompanyName { get; set; } = string.Empty;
+
+        public float PosX { get; set; }
+        public float PosY { get; set; }
+
+        public bool Exists { get; set; }
+
+        public Company Company { get; set; } = null!;
+    }
+
+    public class WidgetDelivery
+    {
+        public string CompanyName { get; set; } = string.Empty;
+
+        public float PosX { get; set; }
+        public float PosY { get; set; }
+
+        public bool Exists { get; set; }
+
+        public Company Company { get; set; } = null!;
+    }
+
+    public class WidgetPeople
+    {
+        public string CompanyName { get; set; } = string.Empty;
+
+        public float PosX { get; set; }
+        public float PosY { get; set; }
+
+        public bool Exists { get; set; }
+
+        public Company Company { get; set; } = null!;
+    }
+
+    public class GreenCrossEntry
+    {
+        public string CompanyName { get; set; } = string.Empty;
+
+        public DateTime Date { get; set; }
+
+        public int Safety { get; set; }
+
+        public string Description { get; set; }
+
+        public WidgetGreenCross WidgetGreenCross { get; set; } = null!;
+    }
+
+    public class BoardLayoutView
+    {
+        public string BoardLayoutName { get; set; }
+        public string? WidgetId { get; set; }
+        public string? WidgetType { get; set; }
+        public float? PosX { get; set; }
+        public float? PosY { get; set; }
+        public float? Width { get; set; }
+        public float? Height { get; set; }
+        public string? WidgetInputKey { get; set; }
+        public string? WidgetInputValue { get; set; }
+    }
 }
