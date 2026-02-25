@@ -13,7 +13,7 @@ export class ProducedUnits extends BaseWidget {
   readonly nodeId = input<number | undefined>(undefined); // Signal input (reactive)
 
   private kpiService = inject(PuyService);
-  kpi = this.kpiService.producedUnits(this.nodeId() || 18555);
+  kpi = this.kpiService.producedUnits(this.nodeId);
 
   readonly dayFormatted = computed(() => {
     if (!this.day()) return '';
