@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace api.Migrations
 {
     [DbContext(typeof(CBoardsContext))]
-    [Migration("20260301092921_init")]
-    partial class init
+    [Migration("20260301133741_Init_DB")]
+    partial class Init_DB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
