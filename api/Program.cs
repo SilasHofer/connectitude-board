@@ -30,7 +30,6 @@ var connectionString = builder.Environment.IsDevelopment()
     ? Environment.GetEnvironmentVariable("DATABASE_CONNECTION")
     : builder.Configuration.GetConnectionString("DatabaseConnection");
 
-Console.WriteLine($"DATABASE_CONNECTION: {connectionString}");
 if (string.IsNullOrEmpty(connectionString))
 {
     throw new InvalidOperationException("DATABASE_CONNECTION environment variable is not set.");
