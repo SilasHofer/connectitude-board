@@ -43,75 +43,33 @@ api/
 │   └── DeliveryController.cs
 ├── Services/                 # Business logic services
 │   ├── ConnectitudeApiService.cs  # Handles Connectitude API communication
-│   └── CalculationService.cs      # Data processing and calculations
-├── Data/                     # Entity Framework context and models
+│   └── CalculationService.cs # Data processing and calculations
+├── Data/                     # Entity Framework context
 │   └── CBoardsContext.cs
+├── Models/                     # Entity Framework for Models
+│   └── CBoardsContext.cs
+├── Migrations/                # Entity Framework for migrations
 ├── tests/                    # Unit tests
 ├── appsettings.json          # Application configuration
 ├── Program.cs                # Application entry point
-├── api.csproj               # Project file
-├── .env.example             # Environment variables template
-└── README.md                # This file
+├── api.csproj                # Project file
+├── .env.example              # Environment variables template
+└── README.md                 # This file
 ```
 
 ## Prerequisites
 
 - .NET SDK 10.0 or later
-- SQL Server (or SQLite/MySQL for development)
+- SQL Server
 - Connectitude API credentials (API key and secret)
 
 ## Setup Instructions
 
 ### 1. Environment Configuration
-
-Create a `.env` file in the `api` folder with the following variables:
-
-```env
-API_KEY=your-connectitude-api-key
-API_SECRET=your-connectitude-api-secret
-DATABASE_CONNECTION=your-database-connection-string
-API_BASE_URL=https://portal.connectitude.com/api/v1
-```
-
-For development, you can use SQLite:
-```env
-DATABASE_CONNECTION=Data Source=cboard.db
-```
-
-### 2. Install Dependencies
-
 ```powershell
 cd api
-dotnet restore
+cp .env.example .env
 ```
-
-### 3. Database Setup
-
-The application uses Entity Framework Core. To create and apply migrations:
-
-```powershell
-# Navigate to the EF project
-cd data/entity/EFGetStarted
-
-# Create migration (if needed)
-dotnet ef migrations add InitialCreate
-
-# Update database
-dotnet ef database update
-```
-
-### 4. Run the Application
-
-```powershell
-cd api
-dotnet run
-```
-
-The API will be available at `https://localhost:5001` (HTTPS) and `http://localhost:5000` (HTTP).
-
-## Configuration
-
-### appsettings.json
 
 Contains logging levels and connection strings. The database connection string can be overridden with the `DATABASE_CONNECTION` environment variable.
 
@@ -121,6 +79,67 @@ Contains logging levels and connection strings. The database connection string c
 - `API_SECRET`: Connectitude API secret
 - `DATABASE_CONNECTION`: Database connection string
 - `API_BASE_URL`: Connectitude API base URL (optional, defaults to production)
+
+### 2. Install Dependencies
+
+```powershell
+cd api
+dotnet restore
+```
+
+### 3. Database Setup (SQL LocalDB + EF Migrations)
+
+#### 3.1. Create and start a SQL LocalDB instance
+
+```powershell
+sqllocaldb create connectitude
+sqllocaldb start connectitude
+sqllocaldb info connectitude
+```
+
+
+#### 3.2. Run Entity Framework migrations
+
+From the root directory:
+
+```powershell
+cd api
+dotnet ef migrations add [migration_version]
+dotnet ef database update
+```
+
+Example:
+
+```powershell
+dotnet ef migrations add AddWidgetIndexes
+dotnet ef database update
+```
+
+> If `dotnet ef` is missing, install it once:
+> `dotnet tool install --global dotnet-ef`
+
+### 4. Run the API
+
+```powershell
+cd api
+dotnet watch run
+```
+
+The API will be available at `https://localhost:5001` (HTTPS) and `http://localhost:5000` (HTTP).
+
+
+### 4. Run the application
+
+```powershell
+cd app
+npm install
+npm run start
+```
+
+The API will be available at `https://localhost:4200`.
+
+
+
 
 ## Services
 
