@@ -9,6 +9,7 @@ import { MenuItem } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { WidgetDeleteService } from '../../services/widget-delete.service';
+import { EventEmitter,Output } from '@angular/core';
 
 @Component({
     selector: 'app-sidebar',
@@ -18,7 +19,8 @@ import { WidgetDeleteService } from '../../services/widget-delete.service';
     imports: [DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
 })
 export class Sidebar implements OnInit, OnDestroy {
-
+  @Output() saveLayout = new EventEmitter<void>();
+  @Output() loadLayout = new EventEmitter<void>();
   items: MenuItem[] = [];
 
   isCollapsed = true;
@@ -41,16 +43,16 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: '/icons/Addwidgeticon.png',
       routerLink: '/add_widget'
     },
-    {
-      label: 'Save',
-      icon: '/icons/Saveicon.png',
-      routerLink: '/save'
-    },
-    {
-      label: 'Layout',
-      icon: '/icons/Layouticon.png',
-      routerLink: '/layout'
-    },
+    // {
+    //   label: 'Save',
+    //   icon: '/icons/Saveicon.png',
+    //   routerLink: '/save'
+    // },
+    // {
+    //   label: 'Layout',
+    //   icon: '/icons/Layouticon.png',
+    //   routerLink: '/layout'
+    // },
     {
       label: 'Lock',
       icon: '/icons/Lockicon.png',
@@ -71,5 +73,11 @@ export class Sidebar implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.routerSub?.unsubscribe();
   }
- 
+  onSaveClick() {
+    this.saveLayout.emit();
+  }
+
+  onLoadClick() {
+    this.loadLayout.emit();
+  }
 }

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+import { LayoutActionsService } from '../services/layout-actions.service';
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
@@ -45,8 +46,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   constructor(
     private cdr: ChangeDetectorRef,
-    private widgetDeleteService: WidgetDeleteService
+    private widgetDeleteService: WidgetDeleteService,
+    private actions: LayoutActionsService
   ) {}
+
 
   componentMap: Record<string, Type<unknown>> = {
     'produced-units': ProducedUnits,
@@ -125,7 +128,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.removeWidget(this.selectedWidgetId);
       }
     });
+      this.actions.save$.subscribe(() => {
+    this.saveLayout();
+    });
+
+    this.actions.load$.subscribe(() => {
+      this.openLoadDialog();
+    });
   }
+
 
   private initGrid() {
     this.grid = GridStack.init({
