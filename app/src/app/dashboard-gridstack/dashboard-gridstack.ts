@@ -4,13 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { WidgetDeleteService } from '../services/widget-delete.service';
-<<<<<<< feature/Generic-KPI-Card
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
-=======
 import { Todo } from '../widgets/todo/todo';
->>>>>>> dev
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
