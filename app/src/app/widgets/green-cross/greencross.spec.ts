@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GreenCrossComponent } from './greencross';
+import { GreenCross } from './greencross';
 
 describe('GreenCross', () => {
-  let component: GreenCrossComponent;
-  let fixture: ComponentFixture<GreenCrossComponent>;
+  let component: GreenCross;
+  let fixture: ComponentFixture<GreenCross>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GreenCrossComponent]
+      imports: [GreenCross]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(GreenCrossComponent);
+    fixture = TestBed.createComponent(GreenCross);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

@@ -1,0 +1,28 @@
+<div class="kpi-widget node-{{ nodeId() }}">
+  @let vm = view();
+
+  <div class="widget-header">
+    <h6 class="widget-title">Units Produced {{ vm.hasKpi ? dayFormatted() : day() }}</h6>
+    <p class="widget-trend"><img [src]="vm.trendIcon" [alt]="vm.trendAlt" /></p>
+  </div>
+
+  <div class="widget-body">
+    <p class="widget-text">
+      <span class="widget-value">
+        {{ vm.produced ?? '-' }}
+      </span>
+      Units
+    </p>
+    <p class="widget-text">
+      Target
+      <span class="widget-value"><h4>{{ vm.target }}</h4></span>
+      Units
+    </p>
+    <p-progressbar
+      [value]="vm.percent"
+      [showValue]="false"
+      styleClass="produced-units-progress"
+    ></p-progressbar>
+    <h6 class="widget-bottom">{{ vm.percent }}%</h6>
+  </div>
+</div>

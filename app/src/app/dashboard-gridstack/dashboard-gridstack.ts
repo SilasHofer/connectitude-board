@@ -1,16 +1,19 @@
 import { CommonModule } from '@angular/common';
-import { Component, AfterViewInit, OnDestroy, Type, ChangeDetectorRef } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
-import { ProducedUnits } from '../widgets/produced-units/produced-units';
-import { GreenCross } from '../widgets/green-cross/greencross';
-import { CalendarComponent } from '../widgets/calendar/calendar';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+<<<<<<< feature/Generic-KPI-Card
+import { CalendarComponent } from '../widgets/calendar/calendar';
+import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
+import { GreenCross } from '../widgets/green-cross/greencross';
+=======
 import { Todo } from '../widgets/todo/todo';
+>>>>>>> dev
 
-import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 
 interface WidgetConfig {
   id: string;
@@ -58,9 +61,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
-      defaultInputs: { nodeId: 18555, day: 'yesterday' },
-      defaultW: 5,
-      defaultH: 4,
+      defaultInputs: { nodeId: 18555, day: 'yesterday', trendUp: true },
+      defaultW: 4,
+      defaultH: 5.5,
     },
     'green-cross': {
       label: 'Green Cross',
