@@ -1,8 +1,9 @@
 
 <div class="app-layout">
-
-  <!-- Sidebar -->
-  <app-sidebar></app-sidebar>
+ <app-sidebar
+  (saveLayout)="handleSaveLayout()"
+  (loadLayout)="handleLoadLayout()"
+  ></app-sidebar>
 
   <!-- Main Area -->
   <div class="main-area">
