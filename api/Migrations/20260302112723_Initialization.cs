@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace EFGetStarted.Migrations
+namespace api.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initialization : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,7 +15,7 @@ namespace EFGetStarted.Migrations
                 name: "Companies",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "TEXT", nullable: false)
+                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -26,11 +26,11 @@ namespace EFGetStarted.Migrations
                 name: "Standups",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "INTEGER", nullable: false)
-                        .Annotation("Sqlite:Autoincrement", true),
-                    Date = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    Agenda = table.Column<string>(type: "TEXT", nullable: true),
-                    Status = table.Column<byte>(type: "INTEGER", nullable: true)
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Agenda = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Status = table.Column<byte>(type: "tinyint", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -41,7 +41,7 @@ namespace EFGetStarted.Migrations
                 name: "Users",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "TEXT", nullable: false)
+                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -52,8 +52,8 @@ namespace EFGetStarted.Migrations
                 name: "WorkTasks",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: true)
+                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -64,8 +64,8 @@ namespace EFGetStarted.Migrations
                 name: "BoardLayouts",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false)
+                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -82,10 +82,10 @@ namespace EFGetStarted.Migrations
                 name: "WidgetCosts",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false),
-                    PosX = table.Column<float>(type: "REAL", nullable: false),
-                    PosY = table.Column<float>(type: "REAL", nullable: false),
-                    Exists = table.Column<bool>(type: "INTEGER", nullable: false)
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PosX = table.Column<float>(type: "real", nullable: false),
+                    PosY = table.Column<float>(type: "real", nullable: false),
+                    Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -102,10 +102,10 @@ namespace EFGetStarted.Migrations
                 name: "WidgetDeliveries",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false),
-                    PosX = table.Column<float>(type: "REAL", nullable: false),
-                    PosY = table.Column<float>(type: "REAL", nullable: false),
-                    Exists = table.Column<bool>(type: "INTEGER", nullable: false)
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PosX = table.Column<float>(type: "real", nullable: false),
+                    PosY = table.Column<float>(type: "real", nullable: false),
+                    Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -122,10 +122,10 @@ namespace EFGetStarted.Migrations
                 name: "WidgetGreenCrosses",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false),
-                    PosX = table.Column<float>(type: "REAL", nullable: false),
-                    PosY = table.Column<float>(type: "REAL", nullable: false),
-                    Exists = table.Column<bool>(type: "INTEGER", nullable: false)
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PosX = table.Column<float>(type: "real", nullable: false),
+                    PosY = table.Column<float>(type: "real", nullable: false),
+                    Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -142,10 +142,10 @@ namespace EFGetStarted.Migrations
                 name: "WidgetPeoples",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false),
-                    PosX = table.Column<float>(type: "REAL", nullable: false),
-                    PosY = table.Column<float>(type: "REAL", nullable: false),
-                    Exists = table.Column<bool>(type: "INTEGER", nullable: false)
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PosX = table.Column<float>(type: "real", nullable: false),
+                    PosY = table.Column<float>(type: "real", nullable: false),
+                    Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -162,10 +162,10 @@ namespace EFGetStarted.Migrations
                 name: "WidgetQualities",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false),
-                    PosX = table.Column<float>(type: "REAL", nullable: false),
-                    PosY = table.Column<float>(type: "REAL", nullable: false),
-                    Exists = table.Column<bool>(type: "INTEGER", nullable: false)
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PosX = table.Column<float>(type: "real", nullable: false),
+                    PosY = table.Column<float>(type: "real", nullable: false),
+                    Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -182,8 +182,8 @@ namespace EFGetStarted.Migrations
                 name: "LogEntries",
                 columns: table => new
                 {
-                    StandupId = table.Column<int>(type: "INTEGER", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false)
+                    StandupId = table.Column<int>(type: "int", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -200,9 +200,9 @@ namespace EFGetStarted.Migrations
                 name: "UserDates",
                 columns: table => new
                 {
-                    UserName = table.Column<string>(type: "TEXT", nullable: false),
-                    StandupId = table.Column<int>(type: "INTEGER", nullable: false),
-                    IsPresent = table.Column<byte>(type: "INTEGER", nullable: true)
+                    UserName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    StandupId = table.Column<int>(type: "int", nullable: false),
+                    IsPresent = table.Column<byte>(type: "tinyint", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -225,8 +225,8 @@ namespace EFGetStarted.Migrations
                 name: "Operators",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    CurrentTaskName = table.Column<string>(type: "TEXT", nullable: false)
+                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    CurrentTaskName = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -243,13 +243,13 @@ namespace EFGetStarted.Migrations
                 name: "Widgets",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "TEXT", nullable: false),
-                    BoardLayoutName = table.Column<string>(type: "TEXT", nullable: false),
-                    Type = table.Column<string>(type: "TEXT", nullable: true),
-                    PosX = table.Column<float>(type: "REAL", nullable: false),
-                    PosY = table.Column<float>(type: "REAL", nullable: false),
-                    Width = table.Column<float>(type: "REAL", nullable: false),
-                    Height = table.Column<float>(type: "REAL", nullable: false)
+                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    BoardLayoutName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Type = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    PosX = table.Column<float>(type: "real", nullable: false),
+                    PosY = table.Column<float>(type: "real", nullable: false),
+                    Width = table.Column<float>(type: "real", nullable: false),
+                    Height = table.Column<float>(type: "real", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -266,10 +266,10 @@ namespace EFGetStarted.Migrations
                 name: "GreenCrossEntries",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "TEXT", nullable: false),
-                    Date = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    Safety = table.Column<int>(type: "INTEGER", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false)
+                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Safety = table.Column<int>(type: "int", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -286,11 +286,11 @@ namespace EFGetStarted.Migrations
                 name: "WidgetsInputs",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "TEXT", nullable: false),
-                    Widget_ID = table.Column<string>(type: "TEXT", nullable: false),
-                    Key = table.Column<string>(type: "TEXT", nullable: false),
-                    Value = table.Column<string>(type: "TEXT", nullable: false),
-                    WidgetId = table.Column<string>(type: "TEXT", nullable: false)
+                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Widget_ID = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Key = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Value = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    WidgetId = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
                 {

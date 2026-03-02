@@ -1,9 +1,16 @@
+using System;
+using System.Collections.Generic;
+
 namespace Api.Models
 {
     public class Standup
     {
         public int Id { get; set; }
-        public ICollection<UserDate> UserDates { get; set; } = new List<UserDate>();
+        public DateTime Date { get; set; }
+        public string? Agenda { get; set; }
+        public byte? Status { get; set; }
+
         public ICollection<LogEntry> LogEntries { get; set; } = new List<LogEntry>();
+        public ICollection<UserDate> UserDates { get; set; } = new List<UserDate>();
     }
 }
