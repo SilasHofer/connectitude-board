@@ -37,19 +37,24 @@ export class Sidebar implements OnInit, OnDestroy {
     this.items = [
 
     {
-      label: 'Edit',
-      icon: '/icons/edit.png',
-      routerLink: '/edit'
+      label: '',
+      icon: '/icons/Addwidgeticon.png',
+      routerLink: '/add_widget'
+    },
+    {
+      label: 'Save',
+      icon: '/icons/Saveicon.png',
+      routerLink: '/save'
     },
     {
       label: 'Layout',
-      icon: '/icons/layout.png',
+      icon: '/icons/Layouticon.png',
       routerLink: '/layout'
     },
     {
-      label: 'Grid',
-      icon: '/icons/grid.png',
-      routerLink: '/grid'
+      label: 'Lock',
+      icon: '/icons/Lockicon.png',
+      routerLink: '/lock'
     },
 
     ];
@@ -66,4 +71,5 @@ export class Sidebar implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.routerSub?.unsubscribe();
   }
+ 
 }
