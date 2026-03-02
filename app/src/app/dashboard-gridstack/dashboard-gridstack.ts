@@ -7,6 +7,7 @@ import { ProducedUnits } from '../widgets/produced-units/produced-units';
 import { GreenCross } from '../widgets/green-cross/greencross';
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+import { Todo } from '../widgets/todo/todo';
 
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -51,6 +52,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'produced-units': ProducedUnits,
     'green-cross': GreenCross,
     'calendar': CalendarComponent,
+    'todo': Todo,
   };
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
@@ -88,6 +90,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultW: 4,
       defaultH: 8,
       defaultInputs: { type: 'People' }
+    },
+
+    'todo': {
+      label: 'TODO',
+      defaultW: 10,
+      defaultH: 4,
     },
   };
 
