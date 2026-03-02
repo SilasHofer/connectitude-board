@@ -66,6 +66,39 @@ public class CostController : ControllerBase
                 .MakeApiReqest(apiKey, apiSecret,wasteUrl);
                 
             var dailyWasteJson = _calculationService.CalculateWaste(content);
+
+            try
+            {
+                var wasteDict = JsonSerializer.Deserialize<Dictionary<string, decimal>>(dailyWasteJson);
+                if (wasteDict == null || wasteDict.Count == 0)
+                {
+                    var generated = new Dictionary<string, decimal>();
+                    var startDate = new DateTime(from.Year, from.Month, 1);
+                    var lastDay = new DateTime(from.Year, from.Month, DateTime.DaysInMonth(from.Year, from.Month));
+                    var endDate = lastDay > DateTime.Today ? DateTime.Today : lastDay;
+                    for (var d = startDate; d <= endDate; d = d.AddDays(1))
+                    {
+                        generated[d.ToString("yyyy-MM-dd")] = 0m;
+                    }
+
+                    dailyWasteJson = JsonSerializer.Serialize(generated);
+                }
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Error deserializing daily waste; generating empty month");
+                var generated = new Dictionary<string, decimal>();
+                var startDate = new DateTime(from.Year, from.Month, 1);
+                var lastDay = new DateTime(from.Year, from.Month, DateTime.DaysInMonth(from.Year, from.Month));
+                var endDate = lastDay > DateTime.Today ? DateTime.Today : lastDay;
+                for (var d = startDate; d <= endDate; d = d.AddDays(1))
+                {
+                    generated[d.ToString("yyyy-MM-dd")] = 0m;
+                }
+
+                dailyWasteJson = JsonSerializer.Serialize(generated);
+            }
+
             var dailyCostJson = _calculationService.CalculateCost(dailyWasteJson);
 
             _logger.LogInformation("Successfully fetched cost events");
