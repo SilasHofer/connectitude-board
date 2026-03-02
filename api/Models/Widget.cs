@@ -2,9 +2,14 @@ namespace Api.Models
 {
     public class Widget
     {
-        public int Id { get; set; }
-        public string? BoardLayoutName { get; set; }
-        public BoardLayout? BoardLayout { get; set; }
-        public ICollection<WidgetInput> WidgetInputs { get; set; } = new List<WidgetInput>();
+        public string Id { get; set; } = string.Empty;
+        public string BoardLayoutName { get; set; } = string.Empty;
+        public string? Type { get; set; }
+        public float PosX { get; set; }
+        public float PosY { get; set; }
+        public float Width { get; set; }
+        public float Height { get; set; }
+
+        public BoardLayout BoardLayout { get; set; } = null!;
     }
 }
