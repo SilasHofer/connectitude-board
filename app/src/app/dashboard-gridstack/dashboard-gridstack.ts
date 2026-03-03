@@ -73,41 +73,41 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'green-cross': {
       label: 'Green Cross',
       defaultW: 4,
-      defaultH: 9,
-    },
+      defaultH: 12,
+    },  
     'calendar-quality':  {
       label: 'Quality',
       defaultW: 4,
-      defaultH: 9,
+      defaultH: 10,
       defaultInputs: { type: 'Quality' }
     },
     'calendar-cost':     {
       label: 'Cost',
       defaultW: 4,
-      defaultH: 9,
+      defaultH: 10,
       defaultInputs: { type: 'Cost' }
     },
     'calendar-delivery': {
       label: 'Delivery',
       defaultW: 4,
-      defaultH: 9,
+      defaultH: 10,
       defaultInputs: { type: 'Delivery' }
     },
     'calendar-people':   {
       label: 'People',
       defaultW: 4,
-      defaultH: 9,
+      defaultH: 10,
       defaultInputs: { type: 'People' }
     },
     'three-week-attendance': {
       label: 'Three Week Attendance',
-      defaultW: 11,
+      defaultW: 10,
       defaultH: 7,
     },
 
     'three-week-attendance-tasks': {
       label: 'Three Week Attendance (with Tasks)',
-      defaultW: 14,
+      defaultW: 11,
       defaultH: 7,
       defaultInputs: { showTasks: true }
     },
