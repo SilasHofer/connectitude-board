@@ -60,6 +60,8 @@
   (visibleChange)="showAddDialog = $event; showEditDialog = $event"
   [modal]="true"
   [closable]="true"
+  appendTo="body"
+  [baseZIndex]="10000"
   [style]="{ width: '50vw', maxWidth: '1000px' }"
   (onHide)="onEditDialogClose()"
   >

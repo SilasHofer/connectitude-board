@@ -1,9 +1,10 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
 @Component({
   selector: 'app-greenCross',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CommentBoardComponent],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
@@ -12,7 +13,7 @@ import { CommonModule } from '@angular/common';
 export class GreenCross implements OnInit{
   // Dont know how the type will look yet so I just put the variable here :)
   @Input()type: string = "Safety"
-
+  @Input()commentToggle: boolean = true
   @Input()productionData: Record<string, number> = {};
 
   today: Date = new Date();
@@ -20,6 +21,19 @@ export class GreenCross implements OnInit{
   currentYear: number = this.today.getFullYear();
 
   private STORAGE_KEY = 'greenCrossProductionData';
+
+    commentBoard: CommentBoard = {
+    id: 'calendar-comments-board',
+    name: 'Comments',
+    columns: [
+      {
+        id: 'calendar-comments-column',
+        name: 'Comments',
+        order: 0,
+        tasks: []
+      }
+    ]
+  };
 
   ngOnInit(): void {
     const savedData = localStorage.getItem(this.STORAGE_KEY);

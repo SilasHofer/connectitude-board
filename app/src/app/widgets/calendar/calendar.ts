@@ -4,11 +4,12 @@ import { Observable } from 'rxjs';
 import { QualityService } from '../../services/quality.service';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
+import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
 
 @Component({
   selector: 'app-calendar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CommentBoardComponent],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
@@ -16,7 +17,8 @@ import { DeliveryService } from '../../services/delivery.service';
 
 export class CalendarComponent implements  OnInit {
   // Don't know how the type will look yet so I just put the variable here :)
-  @Input()type: string = "Default Calendar"
+  @Input()type: string = "Default Calendar";
+  @Input()commentToggle: boolean = true
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
 
   productionData: Record<string, number> = {};
@@ -31,6 +33,19 @@ export class CalendarComponent implements  OnInit {
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  commentBoard: CommentBoard = {
+    id: 'calendar-comments-board',
+    name: 'Comments',
+    columns: [
+      {
+        id: 'calendar-comments-column',
+        name: 'Comments',
+        order: 0,
+        tasks: []
+      }
+    ]
+  };
 
   constructor(
     private qualityService: QualityService,
@@ -129,14 +144,6 @@ export class CalendarComponent implements  OnInit {
       return `${this.months[this.currentMonth]} ${this.currentYear}`;
   }
 
-  // Format date as YYYY-MM-DD to match keys in productionData
-  formatDateKey(day: number): string {
-    const y = this.currentYear;
-    const m = (this.currentMonth + 1).toString().padStart(2, '0');
-    const d = day.toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-
   // Do calculations for if the day is OK GOOD or BAD
   calculateDay(production: number | undefined): string {
     if (production === undefined) return 'no-data';
@@ -148,8 +155,19 @@ export class CalendarComponent implements  OnInit {
 
   // Get status for a day based on productionData
   getDayStatus(day: number): string {
-    const key = this.formatDateKey(day);
+    const key = this.getDateKey(day);
     return this.calculateDay(this.productionData[key]);
+  }
+
+  isSelectedDay(day: number): boolean {
+    return day === this.today.getDate() && this.currentMonth === this.today.getMonth() && this.currentYear === this.today.getFullYear();
+  }
+
+  private getDateKey(day: number): string {
+    const y = this.currentYear;
+    const m = (this.currentMonth + 1).toString().padStart(2, '0');
+    const d = day.toString().padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }
 
 }

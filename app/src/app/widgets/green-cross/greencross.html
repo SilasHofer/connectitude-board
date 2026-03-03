@@ -30,5 +30,13 @@
     </div>
   </div>
   </div>
+    <app-comment-board
+    *ngIf="commentToggle"
+    [daysInMonth]="daysInMonth"
+    [currentYear]="currentYear"
+    [currentMonth]="currentMonth"
+    [productionData]="productionData"
+    [commentBoard]="commentBoard">
+  </app-comment-board>
 </div>
 
