@@ -26,11 +26,15 @@ $People: #391675;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: large;
     width: 100%;
     height: 80px;
     color: $white;
     margin-bottom: 16px;
+  }
+
+  h1 {
+    color: $white;
+    font-weight: 600;
   }
 
   .header {
@@ -41,6 +45,12 @@ $People: #391675;
     margin-bottom: 10px;
     padding: 0 0 5px 20px;
     align-items: center;
+
+    > span {
+      font-size: 1.3rem;
+      font-weight: 500;
+      line-height: 1;
+    }
   }
 
   .weekdays {
@@ -84,7 +94,7 @@ $People: #391675;
       transition: background-color 0.2s;
 
       &:hover {
-        background-color: $grey3;
+        background-color: $stop-grey3;
         color: $black;
       }
     }
@@ -92,7 +102,7 @@ $People: #391675;
     .skeleton-day {
       border: 1px solid transparent;
       cursor: default;
-      background: linear-gradient(90deg, $grey3 25%, $white2 50%, $grey3 75%);
+      background: linear-gradient(90deg, $stop-grey3 25%, $light-white 50%, $stop-grey3 75%);
       background-size: 200% 100%;
       animation: shimmer 1.5s infinite;
 

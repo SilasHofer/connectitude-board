@@ -32,7 +32,7 @@
   overflow: hidden;
 
   .p-dialog-header {
-    background-color: $black2;
+    background-color: $black;
     color: $white;
     border: none;
     padding: 1.75rem 2rem;
@@ -42,7 +42,7 @@
     }
 
     .p-dialog-header-icon {
-      color: $blue2;
+      color: $blue;
 
       &:hover {
         background: transparent;
@@ -52,7 +52,7 @@
   }
 
   .p-dialog-content {
-    background-color: $blue4;
+    background-color: $lighter-blue;
     padding: 2rem;
   }
 
@@ -65,14 +65,14 @@
       label {
         margin-bottom: 0.5rem;
         font-weight: 500;
-        color: $black2;
+        color: $black;
       }
     }
 
     .scores-section {
       margin: 1rem 0;
       padding: 1rem;
-      background-color: $white2;
+      background-color: $light-white;
       border-radius: 8px;
 
       h4 {
@@ -97,9 +97,9 @@
   select,
   .comment-input {
     background-color: $white;
-    border: 1px solid $grey3;
+    border: 1px solid $stop-grey3;
     border-radius: 12px;
-    color: $black2;
+    color: $black;
   }
 
   .dialog-actions {
@@ -116,9 +116,9 @@
   }
 
   .dialog-actions .secondary-btn {
-    border: 1px solid $grey3;
+    border: 1px solid $stop-grey3;
     background-color: $white;
-    color: $black2;
+    color: $black;
   }
 
   .dialog-actions .add-task-btn {
@@ -128,8 +128,8 @@
   }
 
   .delete button {
-    background-color: $red !important;
-    border-color: $red !important;
+    background-color: $stop-red !important;
+    border-color: $stop-red !important;
 
     &:hover {
       opacity: 0.9;

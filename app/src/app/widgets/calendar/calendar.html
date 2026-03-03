@@ -1,6 +1,6 @@
 <div class="calendar">
   <div class="letter-header {{type}}">
-    <h1 class="{{type}}">{{ type[0] }}</h1>
+    <h1 class="{{type}} headings">{{ type[0] }}</h1>
   </div>
   <div class="header">
     <span>{{ type }}</span>
@@ -21,10 +21,8 @@
   </div>
 
   <div class="days" *ngIf="!isLoading">
-    <!-- empty slots to align first day of month -->
     <div class="empty" *ngFor="let _ of [].constructor(firstDayOfWeek)"></div>
 
-    <!-- actual days with color based on productionData -->
     <div
       class="day"
       *ngFor="let day of daysInMonth"

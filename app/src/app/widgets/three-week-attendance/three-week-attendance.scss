@@ -1,3 +1,4 @@
+@use '../../../variables' as *;
 $green: #82C341;
 $yellow: #FFEE00;
 $red: #EF5350;
@@ -19,7 +20,7 @@ $day-width: 28px;
   width: 100%;
   min-height: 0;
   font-family: "Roboto", sans-serif;
-  border: 1px solid #e0e0e0;
+  border: 1px solid $white;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -33,13 +34,13 @@ $day-width: 28px;
 
 .attendance-widget.has-tasks {
   .attendance-header, .attendance-row {
-    grid-template-columns: 200px repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) 200px;
+    grid-template-columns: 200px repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) 1fr;
   }
 }
 
 .attendance-header {
-  border-bottom: 1px solid #ddd;
-  background: #fafafa;
+  border-bottom: 1px solid $light-white;
+  background: $light-white;
   text-align: center;
 }
 
@@ -48,10 +49,15 @@ $day-width: 28px;
   align-items: center;
   justify-content: flex-start;
   padding: 0 12px;
-  font-weight: 600;
-  border-right: 1px solid #ddd;
+  font-weight: 400;
+  border-right: 1px solid $light-white;
   white-space: nowrap;
   height: 100%;
+}
+
+.attendance-header .name-column,
+.attendance-header .task-column {
+  font-weight: 500;
 }
 
 .day-header {
