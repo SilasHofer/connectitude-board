@@ -1,0 +1,264 @@
+@use '../../../variables' as *;
+@use 'sass:color';
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.five-s-board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  padding: 1rem;
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid $blue3;
+
+    h3 {
+      margin: 0;
+      color: $black2;
+    }
+  }
+
+  .audit-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1rem;
+    overflow-y: auto;
+    padding-bottom: 1rem;
+
+    .empty-state {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem;
+      color: $grey2;
+
+      i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+      }
+
+      p {
+        font-size: 1rem;
+        margin: 0;
+      }
+    }
+
+    .audit-card {
+      background: $white;
+      border: 1px solid $grey3;
+      border-radius: 8px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+      &:hover {
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+      }
+
+      &.skeleton-card {
+        cursor: default;
+        &:hover {
+          transform: none;
+        }
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid $grey3;
+
+        h4 {
+          margin: 0;
+          color: $black;
+          font-size: 1.1rem;
+        }
+
+        .date {
+          font-size: 0.8rem;
+          color: $grey2;
+        }
+      }
+
+      .scores-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+
+        .score-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.25rem;
+
+          label {
+            font-size: 0.75rem;
+            color: $black3;
+            text-align: center;
+            font-weight: 500;
+            min-height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .score-value {
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: $black;
+
+            &.score-good {
+              background-color: $green2;
+            }
+
+            &.score-medium {
+              background-color: color.adjust($yellow, $lightness: 20%);
+            }
+
+            &.score-poor {
+              background-color: color.adjust($red, $lightness: 20%);
+            }
+          }
+        }
+      }
+
+      .card-footer {
+        .total-score {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0.5rem 1rem;
+          border-radius: 6px;
+          margin-bottom: 0.5rem;
+
+          strong {
+            font-size: 0.9rem;
+          }
+
+          span {
+            font-size: 1.1rem;
+            font-weight: bold;
+          }
+
+          &.total-good {
+            background-color: color.adjust($green, $lightness: 40%);
+            color: color.adjust($green, $lightness: -10%);
+          }
+
+          &.total-medium {
+            background-color: color.adjust($yellow, $lightness: 30%);
+            color: color.adjust($yellow, $lightness: -20%);
+          }
+
+          &.total-poor {
+            background-color: color.adjust($red, $lightness: 30%);
+            color: color.adjust($red, $lightness: -10%);
+          }
+        }
+
+        .notes {
+          display: flex;
+          align-items: flex-start;
+          gap: 0.5rem;
+          padding: 0.5rem;
+          background-color: $white2;
+          border-radius: 4px;
+          font-size: 0.85rem;
+          color: $black2;
+
+          margin-bottom: 0.5rem;
+
+          i {
+            color: $blue;
+            margin-top: 0.1rem;
+          }
+        }
+      }
+    }
+  }
+}
+
+// Dialog specific styling
+::ng-deep .p-dialog {
+  .p-dialog-content {
+    background-color: $white;
+  }
+}
+
+.p-fluid {
+  .p-field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+
+    label {
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: $black2;
+    }
+  }
+
+  .scores-section {
+    margin: 1rem 0;
+    padding: 1rem;
+    background-color: $white2;
+    border-radius: 8px;
+
+    h4 {
+      margin: 0 0 1rem 0;
+      color: $black;
+      font-size: 1rem;
+    }
+
+    .score-field {
+      margin-bottom: 0.75rem;
+
+      label {
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+      }
+    }
+  }
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+::ng-deep .delete button {
+  background-color: $red !important;
+  border-color: $red !important;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
