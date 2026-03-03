@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace api.Migrations
 {
     /// <inheritdoc />
-    public partial class Initialization : Migration
+    public partial class initialization : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,11 +15,13 @@ namespace api.Migrations
                 name: "Companies",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Companies", x => x.Name);
+                    table.PrimaryKey("PK_Companies", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -41,40 +43,46 @@ namespace api.Migrations
                 name: "Users",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Users", x => x.Name);
+                    table.PrimaryKey("PK_Users", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
                 name: "WorkTasks",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WorkTasks", x => x.Name);
+                    table.PrimaryKey("PK_WorkTasks", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
                 name: "BoardLayouts",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CompanyId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_BoardLayouts", x => x.Name);
+                    table.PrimaryKey("PK_BoardLayouts", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_BoardLayouts_Companies_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_BoardLayouts_Companies_CompanyId",
+                        column: x => x.CompanyId,
                         principalTable: "Companies",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -82,19 +90,21 @@ namespace api.Migrations
                 name: "WidgetCosts",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
                     Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WidgetCosts", x => x.CompanyName);
+                    table.PrimaryKey("PK_WidgetCosts", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_WidgetCosts_Companies_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_WidgetCosts_Companies_CompanyId",
+                        column: x => x.CompanyId,
                         principalTable: "Companies",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -102,19 +112,21 @@ namespace api.Migrations
                 name: "WidgetDeliveries",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
                     Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WidgetDeliveries", x => x.CompanyName);
+                    table.PrimaryKey("PK_WidgetDeliveries", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_WidgetDeliveries_Companies_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_WidgetDeliveries_Companies_CompanyId",
+                        column: x => x.CompanyId,
                         principalTable: "Companies",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -122,19 +134,21 @@ namespace api.Migrations
                 name: "WidgetGreenCrosses",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
                     Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WidgetGreenCrosses", x => x.CompanyName);
+                    table.PrimaryKey("PK_WidgetGreenCrosses", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_WidgetGreenCrosses_Companies_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_WidgetGreenCrosses_Companies_CompanyId",
+                        column: x => x.CompanyId,
                         principalTable: "Companies",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -142,19 +156,21 @@ namespace api.Migrations
                 name: "WidgetPeoples",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
                     Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WidgetPeoples", x => x.CompanyName);
+                    table.PrimaryKey("PK_WidgetPeoples", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_WidgetPeoples_Companies_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_WidgetPeoples_Companies_CompanyId",
+                        column: x => x.CompanyId,
                         principalTable: "Companies",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -162,19 +178,21 @@ namespace api.Migrations
                 name: "WidgetQualities",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
                     Exists = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_WidgetQualities", x => x.CompanyName);
+                    table.PrimaryKey("PK_WidgetQualities", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_WidgetQualities_Companies_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_WidgetQualities_Companies_CompanyId",
+                        column: x => x.CompanyId,
                         principalTable: "Companies",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -182,12 +200,14 @@ namespace api.Migrations
                 name: "LogEntries",
                 columns: table => new
                 {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     StandupId = table.Column<int>(type: "int", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_LogEntries", x => new { x.StandupId, x.Description });
+                    table.PrimaryKey("PK_LogEntries", x => x.Id);
                     table.ForeignKey(
                         name: "FK_LogEntries_Standups_StandupId",
                         column: x => x.StandupId,
@@ -200,13 +220,15 @@ namespace api.Migrations
                 name: "UserDates",
                 columns: table => new
                 {
-                    UserName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<int>(type: "int", nullable: false),
                     StandupId = table.Column<int>(type: "int", nullable: false),
                     IsPresent = table.Column<byte>(type: "tinyint", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UserDates", x => new { x.UserName, x.StandupId });
+                    table.PrimaryKey("PK_UserDates", x => x.Id);
                     table.ForeignKey(
                         name: "FK_UserDates_Standups_StandupId",
                         column: x => x.StandupId,
@@ -214,10 +236,10 @@ namespace api.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_UserDates_Users_UserName",
-                        column: x => x.UserName,
+                        name: "FK_UserDates_Users_UserId",
+                        column: x => x.UserId,
                         principalTable: "Users",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -225,17 +247,19 @@ namespace api.Migrations
                 name: "Operators",
                 columns: table => new
                 {
-                    Name = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CurrentTaskName = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CurrentTaskId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Operators", x => x.Name);
+                    table.PrimaryKey("PK_Operators", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Operators_WorkTasks_CurrentTaskName",
-                        column: x => x.CurrentTaskName,
+                        name: "FK_Operators_WorkTasks_CurrentTaskId",
+                        column: x => x.CurrentTaskId,
                         principalTable: "WorkTasks",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -243,8 +267,9 @@ namespace api.Migrations
                 name: "Widgets",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    BoardLayoutName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    BoardLayoutId = table.Column<int>(type: "int", nullable: false),
                     Type = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
@@ -255,10 +280,10 @@ namespace api.Migrations
                 {
                     table.PrimaryKey("PK_Widgets", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Widgets_BoardLayouts_BoardLayoutName",
-                        column: x => x.BoardLayoutName,
+                        name: "FK_Widgets_BoardLayouts_BoardLayoutId",
+                        column: x => x.BoardLayoutId,
                         principalTable: "BoardLayouts",
-                        principalColumn: "Name",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -266,19 +291,22 @@ namespace api.Migrations
                 name: "GreenCrossEntries",
                 columns: table => new
                 {
-                    CompanyName = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CompanyId = table.Column<int>(type: "int", nullable: false),
                     Date = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Safety = table.Column<int>(type: "int", nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    WidgetGreenCrossId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_GreenCrossEntries", x => new { x.CompanyName, x.Date });
+                    table.PrimaryKey("PK_GreenCrossEntries", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_GreenCrossEntries_WidgetGreenCrosses_CompanyName",
-                        column: x => x.CompanyName,
+                        name: "FK_GreenCrossEntries_WidgetGreenCrosses_WidgetGreenCrossId",
+                        column: x => x.WidgetGreenCrossId,
                         principalTable: "WidgetGreenCrosses",
-                        principalColumn: "CompanyName",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -286,11 +314,12 @@ namespace api.Migrations
                 name: "WidgetsInputs",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
                     Widget_ID = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Key = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Value = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    WidgetId = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                    WidgetId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -304,14 +333,24 @@ namespace api.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_BoardLayouts_CompanyName",
+                name: "IX_BoardLayouts_CompanyId",
                 table: "BoardLayouts",
-                column: "CompanyName");
+                column: "CompanyId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Operators_CurrentTaskName",
+                name: "IX_GreenCrossEntries_WidgetGreenCrossId",
+                table: "GreenCrossEntries",
+                column: "WidgetGreenCrossId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LogEntries_StandupId",
+                table: "LogEntries",
+                column: "StandupId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Operators_CurrentTaskId",
                 table: "Operators",
-                column: "CurrentTaskName");
+                column: "CurrentTaskId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_UserDates_StandupId",
@@ -319,9 +358,44 @@ namespace api.Migrations
                 column: "StandupId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Widgets_BoardLayoutName",
+                name: "IX_UserDates_UserId",
+                table: "UserDates",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WidgetCosts_CompanyId",
+                table: "WidgetCosts",
+                column: "CompanyId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WidgetDeliveries_CompanyId",
+                table: "WidgetDeliveries",
+                column: "CompanyId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WidgetGreenCrosses_CompanyId",
+                table: "WidgetGreenCrosses",
+                column: "CompanyId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WidgetPeoples_CompanyId",
+                table: "WidgetPeoples",
+                column: "CompanyId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_WidgetQualities_CompanyId",
+                table: "WidgetQualities",
+                column: "CompanyId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Widgets_BoardLayoutId",
                 table: "Widgets",
-                column: "BoardLayoutName");
+                column: "BoardLayoutId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_WidgetsInputs_WidgetId",
