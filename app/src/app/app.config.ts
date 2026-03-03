@@ -18,6 +18,7 @@ export const appConfig: ApplicationConfig = {
         preset: Material,
         options: {
           darkModeSelector: false,
+        },
         }
       }
     })
