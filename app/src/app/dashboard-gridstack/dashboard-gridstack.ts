@@ -3,6 +3,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type } from '@a
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
+import { ThreeWeekAttendanceComponent} from '../widgets/three-week-attendance/three-week-attendance';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { CalendarComponent } from '../widgets/calendar/calendar';
@@ -55,6 +56,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'produced-units': ProducedUnits,
     'green-cross': GreenCross,
     'calendar': CalendarComponent,
+    'three-week-attendance': ThreeWeekAttendanceComponent,
+    'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
     'todo': Todo,
   };
 
@@ -93,6 +96,18 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultW: 4,
       defaultH: 8,
       defaultInputs: { type: 'People' }
+    },
+    'three-week-attendance': {
+      label: 'Three Week Attendance',
+      defaultW: 11,
+      defaultH: 7,
+    },
+
+    'three-week-attendance-tasks': {
+      label: 'Three Week Attendance (with Tasks)',
+      defaultW: 14,
+      defaultH: 7,
+      defaultInputs: { showTasks: true }
     },
 
     'todo': {
