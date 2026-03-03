@@ -27,6 +27,11 @@ $letterBackgroundColor: #00771B;
     margin-bottom: 16px;
   }
 
+  h1 {
+    color: $white;
+    font-weight: 600;
+  }
+
   .header {
     display: flex;
     justify-content: space-between;
