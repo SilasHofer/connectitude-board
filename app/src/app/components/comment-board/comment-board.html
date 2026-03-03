@@ -32,19 +32,19 @@
     [(visible)]="showCommentDialog"
     [modal]="true"
     [dismissableMask]="true"
-    [closable]="true"
     appendTo="body"
-    [baseZIndex]="10000"
-    [style]="{ width: '28rem' }"
     (onHide)="closeCommentDialog()">
     <div class="comment-form p-fluid">
       <div class="p-field">
         <label for="comment-day">Day of the month:</label>
-        <select id="comment-day" [(ngModel)]="selectedDay" class="comment-input p-inputtext">
+        <div class="dropdown-indication">
+          <select id="comment-day" [(ngModel)]="selectedDay" class="comment-input p-inputtext">
           <option *ngFor="let day of daysInMonth" [ngValue]="day">
             {{ day }}
           </option>
         </select>
+        <img class="dropdown" src="/icons/dropdown.png" alt="dropdownicon">
+        </div>
       </div>
       <div class="p-field">
         <label for="comment-title">Comment:</label>
