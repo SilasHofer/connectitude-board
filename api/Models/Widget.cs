@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -14,6 +16,8 @@ namespace Api.Models
         public float PosY { get; set; }
         public float Width { get; set; }
         public float Height { get; set; }
-        public BoardLayout BoardLayout { get; set; } = null!;
+
+        [JsonIgnore]
+        public BoardLayout? BoardLayout { get; set; }
     }
 }

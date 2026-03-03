@@ -5,8 +5,23 @@ namespace Api.Data
 {
     public class CBoardsContext : DbContext
     {
+        // Used by ASP.NET dependency injection (Production/Development via Program.cs)
         public CBoardsContext(DbContextOptions<CBoardsContext> options) : base(options)
         {
+        }
+
+        // Used by ManageDatabase (new CBoardsContext() with no DI)
+        public CBoardsContext() : base()
+        {
+        }
+
+        // Fallback: only runs when no options were injected (e.g. new CBoardsContext())
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            if (!optionsBuilder.IsConfigured)
+            {
+                optionsBuilder.UseSqlite("Data Source=app.db");
+            }
         }
 
         public DbSet<BoardLayout> BoardLayouts => Set<BoardLayout>();
