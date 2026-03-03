@@ -5,11 +5,12 @@ import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { ThreeWeekAttendanceComponent} from '../widgets/three-week-attendance/three-week-attendance';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+import { Todo } from '../widgets/todo/todo';
+import { FiveS } from '../widgets/five-s/five-s';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
-import { Todo } from '../widgets/todo/todo';
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -59,6 +60,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'three-week-attendance': ThreeWeekAttendanceComponent,
     'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
     'todo': Todo,
+    'five-s': FiveS,
   };
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
@@ -114,6 +116,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'TODO',
       defaultW: 10,
       defaultH: 4,
+    },
+
+    'five-s': {
+      label: '5S',
+      defaultW: 10,
+      defaultH: 7,
     },
   };
 
