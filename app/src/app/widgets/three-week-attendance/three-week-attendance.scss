@@ -1,0 +1,117 @@
+$green: #82C341;
+$yellow: #FFEE00;
+$red: #EF5350;
+$divider-width: 10px;
+$day-width: 28px;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+
+.attendance-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  font-family: "Roboto", sans-serif;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.attendance-header,
+.attendance-row {
+  display: grid;
+  grid-template-columns: 200px repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width});
+  align-items: center;
+}
+
+.attendance-widget.has-tasks {
+  .attendance-header, .attendance-row {
+    grid-template-columns: 200px repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) 200px;
+  }
+}
+
+.attendance-header {
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+  text-align: center;
+}
+
+.name-column {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 12px;
+  font-weight: 600;
+  border-right: 1px solid #ddd;
+  white-space: nowrap;
+  height: 100%;
+}
+
+.day-header {
+  padding: 6px;
+  font-size: 11px;
+}
+
+.attendance-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.attendance-row {
+  margin: 2px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.week-divider {
+  width: #{$divider-width};
+  height: 100%;
+  background-color: transparent;
+}
+
+.day-cell {
+  margin: 1px;
+  border-radius: 4px;
+  border: 1px solid #010101;
+  width: calc(#{$day-width} - 4px);
+  height: calc(#{$day-width} - 4px);
+  transition: background-color 0.2s;
+}
+
+.day-cell:hover {
+  background-color: #e0e0e0;
+}
+
+.task-column {
+  padding: 0 10px;
+  border-left: 1px solid #ddd;
+  height: 100%;
+  display: flex;
+  align-items: center;
+
+  input {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12px;
+    padding: 4px;
+
+    &:hover, &:focus {
+      border-color: #ccc;
+      background: white;
+    }
+  }
+}
+
+/* Status Colors */
+.day-cell--present { background-color: $green; }
+.day-cell--absent  { background-color: $red; }
+.day-cell--late    { background-color: $yellow; }
+.day-cell--weekend { background-color: #f5f5f5; opacity: 0.5; }
+.day-cell--holiday { background-color: #bbdefb; }
