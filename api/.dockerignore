@@ -4,8 +4,6 @@ obj/
 appsettings.Development.json
 ManageWidget.cs
 tests/
-data/
-
 # Docker files (not needed inside)
 .dockerignore
 
