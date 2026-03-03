@@ -4,7 +4,6 @@ using Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
@@ -12,11 +11,9 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace api.Migrations
 {
     [DbContext(typeof(CBoardsContext))]
-    [Migration("20260302112723_Initialization")]
-    partial class Initialization
+    partial class CBoardsContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -27,32 +24,53 @@ namespace api.Migrations
 
             modelBuilder.Entity("Api.Models.BoardLayout", b =>
                 {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("CompanyName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("Name");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
 
                     b.ToTable("BoardLayouts");
                 });
 
             modelBuilder.Entity("Api.Models.Company", b =>
                 {
-                    b.Property<string>("Name")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
 
-                    b.HasKey("Name");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
 
                     b.ToTable("Companies");
                 });
 
             modelBuilder.Entity("Api.Models.GreenCrossEntry", b =>
                 {
-                    b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
@@ -64,36 +82,55 @@ namespace api.Migrations
                     b.Property<int>("Safety")
                         .HasColumnType("int");
 
-                    b.HasKey("CompanyName", "Date");
+                    b.Property<int>("WidgetGreenCrossId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WidgetGreenCrossId");
 
                     b.ToTable("GreenCrossEntries");
                 });
 
             modelBuilder.Entity("Api.Models.LogEntry", b =>
                 {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("StandupId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(450)");
+                    b.HasKey("Id");
 
-                    b.HasKey("StandupId", "Description");
+                    b.HasIndex("StandupId");
 
                     b.ToTable("LogEntries");
                 });
 
             modelBuilder.Entity("Api.Models.Operator", b =>
                 {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentTaskId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("CurrentTaskName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("Name");
+                    b.HasKey("Id");
 
-                    b.HasIndex("CurrentTaskName");
+                    b.HasIndex("CurrentTaskId");
 
                     b.ToTable("Operators");
                 });
@@ -122,40 +159,57 @@ namespace api.Migrations
 
             modelBuilder.Entity("Api.Models.User", b =>
                 {
-                    b.Property<string>("Name")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
 
-                    b.HasKey("Name");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
 
                     b.ToTable("Users");
                 });
 
             modelBuilder.Entity("Api.Models.UserDate", b =>
                 {
-                    b.Property<string>("UserName")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("StandupId")
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<byte?>("IsPresent")
                         .HasColumnType("tinyint");
 
-                    b.HasKey("UserName", "StandupId");
+                    b.Property<int>("StandupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
 
                     b.HasIndex("StandupId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("UserDates");
                 });
 
             modelBuilder.Entity("Api.Models.Widget", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
 
-                    b.Property<string>("BoardLayoutName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BoardLayoutId")
+                        .HasColumnType("int");
 
                     b.Property<float>("Height")
                         .HasColumnType("real");
@@ -174,15 +228,21 @@ namespace api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BoardLayoutName");
+                    b.HasIndex("BoardLayoutId");
 
                     b.ToTable("Widgets");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetCost", b =>
                 {
-                    b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("Exists")
                         .HasColumnType("bit");
@@ -193,15 +253,24 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
-                    b.HasKey("CompanyName");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
 
                     b.ToTable("WidgetCosts");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetDelivery", b =>
                 {
-                    b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("Exists")
                         .HasColumnType("bit");
@@ -212,15 +281,24 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
-                    b.HasKey("CompanyName");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
 
                     b.ToTable("WidgetDeliveries");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetGreenCross", b =>
                 {
-                    b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("Exists")
                         .HasColumnType("bit");
@@ -231,15 +309,21 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
-                    b.HasKey("CompanyName");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
 
                     b.ToTable("WidgetGreenCrosses");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetInput", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Key")
                         .IsRequired()
@@ -249,9 +333,8 @@ namespace api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("WidgetId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("WidgetId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Widget_ID")
                         .IsRequired()
@@ -266,8 +349,14 @@ namespace api.Migrations
 
             modelBuilder.Entity("Api.Models.WidgetPeople", b =>
                 {
-                    b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("Exists")
                         .HasColumnType("bit");
@@ -278,15 +367,24 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
-                    b.HasKey("CompanyName");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
 
                     b.ToTable("WidgetPeoples");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetQuality", b =>
                 {
-                    b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("Exists")
                         .HasColumnType("bit");
@@ -297,20 +395,30 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
-                    b.HasKey("CompanyName");
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .IsUnique();
 
                     b.ToTable("WidgetQualities");
                 });
 
             modelBuilder.Entity("Api.Models.WorkTask", b =>
                 {
-                    b.Property<string>("Name")
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("Name");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
 
                     b.ToTable("WorkTasks");
                 });
@@ -319,7 +427,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.Company", "Company")
                         .WithMany("BoardLayouts")
-                        .HasForeignKey("CompanyName")
+                        .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -330,7 +438,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.WidgetGreenCross", "WidgetGreenCross")
                         .WithMany()
-                        .HasForeignKey("CompanyName")
+                        .HasForeignKey("WidgetGreenCrossId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -352,7 +460,9 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.WorkTask", "CurrentTask")
                         .WithMany("Operators")
-                        .HasForeignKey("CurrentTaskName");
+                        .HasForeignKey("CurrentTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("CurrentTask");
                 });
@@ -367,7 +477,7 @@ namespace api.Migrations
 
                     b.HasOne("Api.Models.User", "User")
                         .WithMany("UserDates")
-                        .HasForeignKey("UserName")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -380,7 +490,9 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.BoardLayout", "BoardLayout")
                         .WithMany("Widgets")
-                        .HasForeignKey("BoardLayoutName");
+                        .HasForeignKey("BoardLayoutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("BoardLayout");
                 });
@@ -389,7 +501,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.Company", "Company")
                         .WithOne()
-                        .HasForeignKey("Api.Models.WidgetCost", "CompanyName")
+                        .HasForeignKey("Api.Models.WidgetCost", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -400,7 +512,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.Company", "Company")
                         .WithOne()
-                        .HasForeignKey("Api.Models.WidgetDelivery", "CompanyName")
+                        .HasForeignKey("Api.Models.WidgetDelivery", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -411,7 +523,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.Company", "Company")
                         .WithOne()
-                        .HasForeignKey("Api.Models.WidgetGreenCross", "CompanyName")
+                        .HasForeignKey("Api.Models.WidgetGreenCross", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -433,7 +545,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.Company", "Company")
                         .WithOne()
-                        .HasForeignKey("Api.Models.WidgetPeople", "CompanyName")
+                        .HasForeignKey("Api.Models.WidgetPeople", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -444,7 +556,7 @@ namespace api.Migrations
                 {
                     b.HasOne("Api.Models.Company", "Company")
                         .WithOne()
-                        .HasForeignKey("Api.Models.WidgetQuality", "CompanyName")
+                        .HasForeignKey("Api.Models.WidgetQuality", "CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

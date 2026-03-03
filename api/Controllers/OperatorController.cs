@@ -51,8 +51,8 @@ namespace api.Controllers
             if (existingOp == null)
                 return NotFound();
 
-            existingOp.CurrentTaskName = op.CurrentTaskName;
-            existingOp.CurrentTask = op.CurrentTask;
+            existingOp.CurrentTaskId = op.CurrentTaskId;
+            existingOp.CurrentTaskId = op.CurrentTaskId;
 
             await _context.SaveChangesAsync();
             return Ok(existingOp);
