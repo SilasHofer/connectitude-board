@@ -4,6 +4,10 @@ $red: #EF5350;
 $letterBackgroundColor: #00771B;
 
 .calendar {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
   width: 100%;
   margin: 0 auto;
   padding: 8px;

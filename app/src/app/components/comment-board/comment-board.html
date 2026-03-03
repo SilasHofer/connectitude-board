@@ -1,0 +1,65 @@
+<div class="comment-board">
+  <div class="columns">
+    <div class="column" *ngFor="let column of commentBoard.columns">
+      <div class="sticky-column-header">
+        <h4>{{ column.name }}</h4>
+        <button
+          *ngIf="column.order === 0"
+          type="button"
+          class="header-add-btn"
+          (click)="openCommentDialog()">
+          Add Comment
+        </button>
+      </div>
+
+      <div class="comments-list">
+        <div class="card" *ngFor="let task of commentsForCurrentMonth(column)">
+          <div class="comment-title">{{ task.title }}</div>
+          <small class="comment-day">For day: {{ task.dayKey }}</small>
+            <small
+              class="comment-status"
+              [ngClass]="getStatusForDayKey(task.dayKey)">
+              {{ getStatusLabel(getStatusForDayKey(task.dayKey)) }}
+            </small>
+          <p>{{ task.description }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p-dialog
+    header="Add Comment"
+    [(visible)]="showCommentDialog"
+    [modal]="true"
+    [dismissableMask]="true"
+    [closable]="true"
+    appendTo="body"
+    [baseZIndex]="10000"
+    [style]="{ width: '28rem' }"
+    (onHide)="closeCommentDialog()">
+    <div class="comment-form p-fluid">
+      <div class="p-field">
+        <label for="comment-day">Day of the month:</label>
+        <select id="comment-day" [(ngModel)]="selectedDay" class="comment-input p-inputtext">
+          <option *ngFor="let day of daysInMonth" [ngValue]="day">
+            {{ day }}
+          </option>
+        </select>
+      </div>
+      <div class="p-field">
+        <label for="comment-title">Comment:</label>
+        <input
+          id="comment-title"
+          type="text"
+          pInputText
+          [(ngModel)]="newCommentTitle"
+          placeholder="Some text...."
+          class="comment-input" />
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-btn" (click)="closeCommentDialog()">Cancel</button>
+        <button type="button" class="add-task-btn" (click)="addComment()">Save</button>
+      </div>
+    </div>
+  </p-dialog>
+</div>

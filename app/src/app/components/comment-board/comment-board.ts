@@ -1,0 +1,131 @@
+import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+
+export interface CommentTask {
+  id: string;
+  title: string;
+  description: string;
+  dayKey: string;
+  order: number;
+  createdAt: Date;
+}
+
+export interface CommentColumn {
+  id: string;
+  name: string;
+  order: number;
+  tasks: CommentTask[];
+}
+
+export interface CommentBoard {
+  id: string;
+  name: string;
+  columns: CommentColumn[];
+}
+
+@Component({
+  selector: 'app-comment-board',
+  standalone: true,
+  imports: [CommonModule, FormsModule, DialogModule, InputTextModule],
+  templateUrl: './comment-board.html',
+  styleUrl: './comment-board.scss'
+})
+export class CommentBoardComponent implements OnChanges {
+  @Input() daysInMonth: number[] = [];
+  @Input() currentYear!: number;
+  @Input() currentMonth!: number; // 0-based
+  @Input() productionData: Record<string, number> = {};
+  @Input() commentBoard: CommentBoard = {
+    id: 'calendar-comments-board',
+    name: 'Comments',
+    columns: [
+      {
+        id: 'calendar-comments-column',
+        name: 'Comments',
+        order: 0,
+        tasks: []
+      }
+    ]
+  };
+
+  showCommentDialog = false;
+  selectedDay = 1;
+  newCommentTitle = '';
+  newCommentDescription = '';
+
+  ngOnChanges(_changes: SimpleChanges): void {
+    this.ensureSelectedDayIsValid();
+  }
+
+  openCommentDialog() {
+    this.showCommentDialog = true;
+  }
+
+  closeCommentDialog() {
+    this.showCommentDialog = false;
+    this.newCommentTitle = '';
+    this.newCommentDescription = '';
+  }
+
+  addComment() {
+    if (!this.selectedDay || !this.newCommentTitle.trim()) return;
+
+    const newComment: CommentTask = {
+      id: `comment-${Date.now()}`,
+      title: this.newCommentTitle.trim(),
+      description: this.newCommentDescription.trim(),
+      dayKey: this.formatDateKey(this.selectedDay),
+      order: this.commentBoard.columns[0].tasks.length,
+      createdAt: new Date(),
+    };
+
+    this.commentBoard.columns[0].tasks.push(newComment);
+    this.closeCommentDialog();
+  }
+
+  commentsForCurrentMonth(column: CommentColumn): CommentTask[] {
+    const monthPrefix = `${this.currentYear}-${(this.currentMonth + 1)
+      .toString()
+      .padStart(2, '0')}-`;
+    return column.tasks.filter((task) => task.dayKey.startsWith(monthPrefix));
+  }
+
+  formatDateKey(day: number): string {
+    const y = this.currentYear;
+    const m = (this.currentMonth + 1).toString().padStart(2, '0');
+    const d = day.toString().padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  getStatusForDayKey(dayKey: string): string {
+    return this.calculateDay(this.productionData[dayKey]);
+  }
+
+  getStatusLabel(status: string): string {
+    if (status === 'no-data') {
+      return 'No Data';
+    }
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+
+  private calculateDay(production: number | undefined): string {
+    if (production === undefined) return 'no-data';
+    if (production < 80) return 'bad';
+    if (production < 90) return 'ok';
+    return 'good';
+  }
+
+  private ensureSelectedDayIsValid() {
+    if (this.daysInMonth.length === 0) {
+      this.selectedDay = 1;
+      return;
+    }
+
+    if (!this.daysInMonth.includes(this.selectedDay)) {
+      this.selectedDay = this.daysInMonth[0];
+    }
+  }
+}

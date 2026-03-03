@@ -1,3 +1,4 @@
+@use './variables' as *;
 @use './normalize' as *;
 @use 'gridstack/dist/gridstack.min.css' as *;
 @import 'primeicons/primeicons.css';
@@ -22,4 +23,116 @@
 
 * {
   font-family: var(--font-family);
+}
+
+// Dialog specific styling
+.p-dialog {
+  border: none;
+  border-radius: 24px;
+  overflow: hidden;
+
+  .p-dialog-header {
+    background-color: $black2;
+    color: $white;
+    border: none;
+    padding: 1.75rem 2rem;
+
+    .p-dialog-title {
+      font-weight: 700;
+    }
+
+    .p-dialog-header-icon {
+      color: $blue2;
+
+      &:hover {
+        background: transparent;
+        color: $blue;
+      }
+    }
+  }
+
+  .p-dialog-content {
+    background-color: $blue4;
+    padding: 2rem;
+  }
+
+  .p-fluid {
+    .p-field {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 1rem;
+
+      label {
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: $black2;
+      }
+    }
+
+    .scores-section {
+      margin: 1rem 0;
+      padding: 1rem;
+      background-color: $white2;
+      border-radius: 8px;
+
+      h4 {
+        margin: 0 0 1rem 0;
+        color: $black;
+        font-size: 1rem;
+      }
+
+      .score-field {
+        margin-bottom: 0.75rem;
+
+        label {
+          font-size: 0.9rem;
+          margin-bottom: 0.25rem;
+        }
+      }
+    }
+  }
+
+  .p-inputtext,
+  .p-inputnumber-input,
+  select,
+  .comment-input {
+    background-color: $white;
+    border: 1px solid $grey3;
+    border-radius: 12px;
+    color: $black2;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.9rem;
+    margin-top: 1.5rem;
+  }
+
+  .dialog-actions .p-button,
+  .dialog-actions .add-task-btn,
+  .dialog-actions .secondary-btn {
+    border-radius: 12px;
+  }
+
+  .dialog-actions .secondary-btn {
+    border: 1px solid $grey3;
+    background-color: $white;
+    color: $black2;
+  }
+
+  .dialog-actions .add-task-btn {
+    border: none;
+    background-color: $blue;
+    color: $white;
+  }
+
+  .delete button {
+    background-color: $red !important;
+    border-color: $red !important;
+
+    &:hover {
+      opacity: 0.9;
+    }
+  }
 }
