@@ -1,4 +1,4 @@
-@use '../../../variables' as vars;
+@use '../../../variables' as *;
 
 :host {
   display: block;
@@ -16,7 +16,6 @@
 }
 
 .kpi-widget {
-  background-color: vars.$grey3;
   height: 100%;
   width: 100%;
   display: flex;
@@ -34,7 +33,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px;
+    padding: 8px;
+  }
+
+  .widget-header {
+    background: $light-white;
   }
 
   .widget-body {
@@ -66,10 +69,10 @@
 
   .widget-title{
     align-items: flex-start;
+    text-transform: capitalize;
   }
 
   .widget-text {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -77,12 +80,30 @@
     margin: 0;
   }
 
+  .widget-text.produced {
+    margin-bottom: 0;
+    align-items: baseline;
+    font-size: 20px;
+
+    .produced-value {
+      font-weight: 500;
+    }
+  }
+
+  .widget-text.target {
+    margin-bottom: 8px;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
   .widget-value {
     font-size: 3rem;
     margin-top: 0.2rem;
     margin-left: 0.4rem;
     margin-right: 0.4rem;
-
+  }
+  .widget-text.target .widget-value {
+    font-size: 1.5rem;
   }
 
   .produced-units-progress {
@@ -96,7 +117,7 @@
     text-align: center;
     margin-top:8px;
   }
-  
+
 }
 
 .kpi-widget:hover {
@@ -106,10 +127,10 @@
 :host ::ng-deep .produced-units-progress {
   height: 0.75rem;
   border-radius: 999px;
-  background: vars.$white2;
+  background: $light-white;
   overflow: hidden;
 }
 
 :host ::ng-deep .produced-units-progress .p-progressbar-value {
-  background: vars.$blue2;
+  background: $blue;
 }

@@ -27,7 +27,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      background: $white2;
+      background: $light-white;
       border-radius: 8px;
       overflow-y: auto;
 
@@ -39,11 +39,11 @@
         top: 0;
         left: 0;
         height: 3rem;
-        background-color: $blue3;
+        background-color: $light-blue;
         margin-bottom: 0.5rem;
 
         h4 {
-          color: $black2;
+          color: $darkgrey;
           font-size: 1.1rem;
           flex-shrink: 0;
         }
@@ -54,7 +54,7 @@
         border-radius: 6px;
         padding: 0.75rem;
         margin-bottom: 0.5rem;
-        border: 1px solid $grey3;
+        border: 1px solid $stop-grey3;
         box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         flex-shrink: 0;
         user-select: none;
@@ -71,7 +71,7 @@
       bottom: 0;
       left: 0;
       width: 100%;
-      background: $white2;
+      background: $light-white;
       margin-top: auto;
       margin-bottom: 0;
 
@@ -84,7 +84,7 @@
 }
 
 ::ng-deep .p-dialog {
-  background-color: $blue4;
+  background-color: $lighter-blue;
   border: none;
 }
 
@@ -129,7 +129,7 @@
     .assigned-user-chip {
       display: inline-block;
       padding: 0.1rem 0.5rem;
-      border: 1px solid $grey3;
+      border: 1px solid $stop-grey3;
       border-radius: 16px;
       font-size: 0.875rem;
       background-color: $white;
@@ -138,8 +138,8 @@
 }
 
 ::ng-deep .delete button {
-  background-color: $red;
-  border-color: $red;
+  background-color: $stop-red;
+  border-color: $stop-red;
 }
 
 .assignee-count {
@@ -147,7 +147,7 @@
   align-items: center;
   gap: 0.35rem;
   margin-top: 0.5rem;
-  color: $grey2;
+  color: $stop-grey2;
   font-size: 0.85rem;
 
   i {

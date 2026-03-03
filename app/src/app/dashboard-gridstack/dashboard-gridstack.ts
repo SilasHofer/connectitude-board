@@ -73,30 +73,30 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'green-cross': {
       label: 'Green Cross',
       defaultW: 4,
-      defaultH: 8,
+      defaultH: 9,
     },
     'calendar-quality':  {
       label: 'Quality',
       defaultW: 4,
-      defaultH: 8,
+      defaultH: 9,
       defaultInputs: { type: 'Quality' }
     },
     'calendar-cost':     {
       label: 'Cost',
       defaultW: 4,
-      defaultH: 8,
+      defaultH: 9,
       defaultInputs: { type: 'Cost' }
     },
     'calendar-delivery': {
       label: 'Delivery',
       defaultW: 4,
-      defaultH: 8,
+      defaultH: 9,
       defaultInputs: { type: 'Delivery' }
     },
     'calendar-people':   {
       label: 'People',
       defaultW: 4,
-      defaultH: 8,
+      defaultH: 9,
       defaultInputs: { type: 'People' }
     },
     'three-week-attendance': {
@@ -376,6 +376,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }));
   }
 
+  private getNextYPosition(): number {
+    if (this.widgets.length === 0) return 0;
+    return Math.max(...this.widgets.map(w => w.y + w.h));
+  }
+
   addWidget() {
     if (!this.selectedWidgetType) return;
 
@@ -384,7 +389,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     const newWidget: WidgetConfig = {
       id: `widget-${this.widgetCounter++}`,
       x: 0,
-      y: 0,
+      y: this.getNextYPosition(),
       w: meta?.defaultW ?? 8,
       h: meta?.defaultH ?? 5,
       componentType: this.selectedWidgetType,

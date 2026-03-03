@@ -22,11 +22,11 @@
     gap: 1rem;
     margin-bottom: 1rem;
     padding-bottom: 0.5rem;
-    border-bottom: 2px solid $blue3;
+    border-bottom: 2px solid $light-blue;
 
     h3 {
       margin: 0;
-      color: $black2;
+      color: $darkgrey;
     }
   }
 
@@ -44,7 +44,7 @@
       align-items: center;
       justify-content: center;
       padding: 3rem;
-      color: $grey2;
+      color: $stop-grey2;
 
       i {
         font-size: 3rem;
@@ -60,7 +60,7 @@
 
     .audit-card {
       background: $white;
-      border: 1px solid $grey3;
+      border: 1px solid $stop-grey3;
       border-radius: 8px;
       padding: 1rem;
       cursor: pointer;
@@ -85,7 +85,7 @@
         align-items: center;
         margin-bottom: 1rem;
         padding-bottom: 0.5rem;
-        border-bottom: 1px solid $grey3;
+        border-bottom: 1px solid $stop-grey3;
 
         h4 {
           margin: 0;
@@ -95,7 +95,7 @@
 
         .date {
           font-size: 0.8rem;
-          color: $grey2;
+          color: $stop-grey2;
         }
       }
 
@@ -113,7 +113,7 @@
 
           label {
             font-size: 0.75rem;
-            color: $black3;
+            color: $grey;
             text-align: center;
             font-weight: 500;
             min-height: 2rem;
@@ -134,15 +134,15 @@
             color: $black;
 
             &.score-good {
-              background-color: $green2;
+              background-color: $stop-green2;
             }
 
             &.score-medium {
-              background-color: color.adjust($yellow, $lightness: 20%);
+              background-color: color.adjust($stop-yellow, $lightness: 20%);
             }
 
             &.score-poor {
-              background-color: color.adjust($red, $lightness: 20%);
+              background-color: color.adjust($stop-red, $lightness: 20%);
             }
           }
         }
@@ -167,18 +167,18 @@
           }
 
           &.total-good {
-            background-color: color.adjust($green, $lightness: 40%);
-            color: color.adjust($green, $lightness: -10%);
+            background-color: color.adjust($stop-green, $lightness: 40%);
+            color: color.adjust($stop-green, $lightness: -10%);
           }
 
           &.total-medium {
-            background-color: color.adjust($yellow, $lightness: 30%);
-            color: color.adjust($yellow, $lightness: -20%);
+            background-color: color.adjust($stop-yellow, $lightness: 30%);
+            color: color.adjust($stop-yellow, $lightness: -20%);
           }
 
           &.total-poor {
-            background-color: color.adjust($red, $lightness: 30%);
-            color: color.adjust($red, $lightness: -10%);
+            background-color: color.adjust($stop-red, $lightness: 30%);
+            color: color.adjust($stop-red, $lightness: -10%);
           }
         }
 
@@ -187,10 +187,10 @@
           align-items: flex-start;
           gap: 0.5rem;
           padding: 0.5rem;
-          background-color: $white2;
+          background-color: $light-white;
           border-radius: 4px;
           font-size: 0.85rem;
-          color: $black2;
+          color: $darkgrey;
 
           margin-bottom: 0.5rem;
 
@@ -201,5 +201,64 @@
         }
       }
     }
+  }
+}
+
+// Dialog specific styling
+::ng-deep .p-dialog {
+  .p-dialog-content {
+    background-color: $white;
+  }
+}
+
+.p-fluid {
+  .p-field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+
+    label {
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: $darkgrey;
+    }
+  }
+
+  .scores-section {
+    margin: 1rem 0;
+    padding: 1rem;
+    background-color: $light-white;
+    border-radius: 8px;
+
+    h4 {
+      margin: 0 0 1rem 0;
+      color: $black;
+      font-size: 1rem;
+    }
+
+    .score-field {
+      margin-bottom: 0.75rem;
+
+      label {
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+      }
+    }
+  }
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+::ng-deep .delete button {
+  background-color: $stop-red !important;
+  border-color: $stop-red !important;
+
+  &:hover {
+    opacity: 0.9;
   }
 }

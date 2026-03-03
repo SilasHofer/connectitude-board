@@ -1,3 +1,4 @@
+@use '../../../variables' as *;
 $green: #82C341;
 $yellow: #FFEE00;
 $red: #EF5350;
@@ -34,6 +35,12 @@ $letterBackgroundColor: #00771B;
     margin-bottom: 10px;
     padding: 0 0 5px 20px;
     align-items: center;
+
+    > span {
+      font-size: 1.3rem;
+      font-weight: 500;
+      line-height: 1;
+    }
   }
 
   .monthPicker {

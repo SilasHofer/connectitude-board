@@ -7,16 +7,14 @@
   </div>
 
   <div class="widget-body">
-    <p class="widget-text">
-      <span class="widget-value">
-        {{ vm.produced ?? '-' }}
-      </span>
-      Units
+    <p class="widget-text produced">
+      <span class="widget-value produced-value">{{ vm.produced ?? '-' }}</span>
+      <span>Units</span>
     </p>
-    <p class="widget-text">
-      Target
-      <span class="widget-value"><h4>{{ vm.target }}</h4></span>
-      Units
+    <p class="widget-text target">
+      <span>Target</span>
+      <span class="widget-value">{{ vm.target }}</span>
+      <span>Units</span>
     </p>
     <p-progressbar
       [value]="vm.percent"

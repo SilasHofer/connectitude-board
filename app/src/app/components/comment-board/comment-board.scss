@@ -30,7 +30,7 @@
 	.column {
 		flex: 1;
 		width: 100%;
-		border: 1px solid $grey3;
+		border: 1px solid $stop-grey3;
 		border-radius: 8px;
 		background-color: $white;
 		padding: 10px;
@@ -54,17 +54,17 @@
 	}
 
 	.header-add-btn {
-		border: 1px solid $grey3;
+		border: 1px solid $stop-grey3;
 		border-radius: 999px;
 		background-color: $white;
-		color: $blue2;
+		color: $blue;
 		padding: 4px 10px;
 		font-size: 12px;
 		line-height: 1.2;
 		cursor: pointer;
 
 		&:hover {
-			background-color: $white2;
+			background-color: $light-white;
 		}
 	}
 
@@ -84,10 +84,10 @@
 
 	.comment-input {
 		width: 100%;
-		border: 1px solid $grey3;
+		border: 1px solid $stop-grey3;
 		border-radius: 6px;
 		background-color: $white;
-		color: $black2;
+		color: $black;
 		padding: 8px;
 		box-sizing: border-box;
 		font-family: $font;
@@ -98,23 +98,23 @@
 		align-self: flex-start;
 		border: none;
 		border-radius: 6px;
-		background-color: $blue2;
+		background-color: $blue;
 		color: $white;
 		padding: 6px 12px;
 		cursor: pointer;
 	}
 
 	.card {
-		border: 1px solid $grey3;
+		border: 1px solid $stop-grey3;
 		border-radius: 8px;
 		padding: 8px;
 		margin-bottom: 8px;
-		background-color: $white2;
+		background-color: $light-white;
 
 		.comment-day {
 			display: block;
 			margin-top: 4px;
-			color: $black3;
+			color: $grey;
 			font-size: 12px;
 		}
 
@@ -134,23 +134,23 @@
 		}
 
 		.comment-status.good {
-			background-color: $green2;
+			background-color: $stop-green2;
 			color: $black;
 		}
 
 		.comment-status.ok {
-			background-color: $yellow;
+			background-color: $stop-yellow;
 			color: $black;
 		}
 
 		.comment-status.bad {
-			background-color: $red;
+			background-color: $stop-red;
 			color: $white;
 		}
 
 		.comment-status.no-data {
-			background-color: $grey3;
-			color: $black2;
+			background-color: $stop-grey3;
+			color: $black;
 		}
 
 		p {
@@ -164,7 +164,7 @@
 }
 
 ::ng-deep .p-dialog {
-	background-color: $blue4;
+	background-color: $lighter-blue;
 	border: none;
 }
 
@@ -183,10 +183,10 @@
 	}
 
 	.secondary-btn {
-		border: 1px solid $grey3;
+		border: 1px solid $stop-grey3;
 		border-radius: 6px;
 		background-color: $white;
-		color: $black2;
+		color: $black;
 		padding: 6px 12px;
 		cursor: pointer;
 	}
