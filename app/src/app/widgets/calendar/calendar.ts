@@ -1,0 +1,177 @@
+import { Component, Input, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Observable } from 'rxjs';
+import { QualityService } from '../../services/quality.service';
+import { CostService } from '../../services/cost.service';
+import { DeliveryService } from '../../services/delivery.service';
+import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
+
+@Component({
+  selector: 'app-calendar',
+  standalone: true,
+  imports: [CommonModule, CommentBoardComponent],
+  templateUrl: './calendar.html',
+  styleUrl: './calendar.scss',
+  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+})
+
+export class CalendarComponent implements  OnInit {
+  // Don't know how the type will look yet so I just put the variable here :)
+  @Input()type: string = "Default Calendar";
+  @Input()commentToggle: boolean = true
+  @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
+
+  productionData: Record<string, number> = {};
+  isLoading = false;
+  loadedMonths = new Set<string>();
+
+  today: Date = new Date();
+  currentMonth: number = this.today.getMonth();
+  currentYear: number = this.today.getFullYear();
+
+  typeFirstLetter = this.type[0]
+
+  months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  commentBoard: CommentBoard = {
+    id: 'calendar-comments-board',
+    name: 'Comments',
+    columns: [
+      {
+        id: 'calendar-comments-column',
+        name: 'Comments',
+        order: 0,
+        tasks: []
+      }
+    ]
+  };
+
+  constructor(
+    private qualityService: QualityService,
+    private costService: CostService,
+    private deliveryService: DeliveryService
+  ) {}
+
+  ngOnInit() {
+    this.fetchData = this.resolveFetchData();
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
+  }
+
+  private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
+    switch (this.type) {
+      case 'Quality':  return (y, m) => this.qualityService.getMonthData(y, m);
+      case 'Cost':     return (y, m) => this.costService.getMonthData(y, m);
+      case 'Delivery': return (y, m) => this.deliveryService.getMonthData(y, m);
+      case 'People':   return (y, m) => this.costService.getMonthData(y, m);
+      default:         return (y, m) => this.qualityService.getMonthData(y, m);
+    }
+  }
+
+  loadMonth(year: number, month: number) {
+    const monthKey = `${year}-${month}`;
+    if (this.loadedMonths.has(monthKey)) {
+      console.log(`${this.type}: data for ${monthKey} already loaded`);
+      return;
+    }
+
+    this.isLoading = true;
+    console.log(`${this.type}: loading data for ${monthKey}`);
+
+    this.fetchData(year, month).subscribe({
+      next: (response) => {
+        this.productionData = { ...this.productionData, ...response };
+        this.loadedMonths.add(monthKey);
+        this.isLoading = false;
+        console.log(`${this.type}: data loaded for ${monthKey}`, this.productionData);
+      },
+      error: (error) => {
+        console.error(`${this.type}: error loading data for ${monthKey}`, error);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  // This will get all the day numbers :)
+  get daysInMonth(): number[] {
+    const date = new Date(this.currentYear, this.currentMonth, 1);
+    const days: number[] = []
+    while (date.getMonth() === this.currentMonth) {
+        days.push(date.getDate())
+        date.setDate(date.getDate() + 1)
+    }
+    return days
+  }
+
+  // Here we have the first day of the month
+  get firstDayOfWeek(): number {
+    const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
+    return jsDay === 0 ? 6 : jsDay - 1;
+  }
+
+  isToday(day: number): boolean {
+    return(
+      day == this.today.getDate() &&
+      this.currentMonth === this.today.getMonth() &&
+      this.currentYear === this.today.getFullYear()
+    )
+  }
+
+  // This is where we can change the months
+
+  nextMonth() {
+    if (this.currentMonth === 11){
+      this.currentMonth = 0;
+      this.currentYear++
+    } else {
+      this.currentMonth++
+    }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
+  }
+
+  prevMonth() {
+    if (this.currentMonth === 0) {
+      this.currentMonth = 11;
+      this.currentYear--;
+    } else {
+      this.currentMonth--;
+    }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
+  }
+
+  // get the current month
+  get displayedDate(): string {
+      return `${this.months[this.currentMonth]} ${this.currentYear}`;
+  }
+
+  // Do calculations for if the day is OK GOOD or BAD
+  calculateDay(production: number | undefined): string {
+    if (production === undefined) return 'no-data';
+    if (production < 80) return 'bad';
+    if (production < 90) return 'ok';
+    if (production < 100) return 'good';
+    return 'good'; // >100 also considered good
+  }
+
+  // Get status for a day based on productionData
+  getDayStatus(day: number): string {
+    const key = this.getDateKey(day);
+    return this.calculateDay(this.productionData[key]);
+  }
+
+  isSelectedDay(day: number): boolean {
+    return day === this.today.getDate() && this.currentMonth === this.today.getMonth() && this.currentYear === this.today.getFullYear();
+  }
+
+  private getDateKey(day: number): string {
+    const y = this.currentYear;
+    const m = (this.currentMonth + 1).toString().padStart(2, '0');
+    const d = day.toString().padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+}
+
+export class Calendar {
+
+}

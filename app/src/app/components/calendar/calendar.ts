@@ -28,8 +28,6 @@ export class CalendarComponent implements  OnInit {
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-  skeletonDays: number[] = Array(42).fill(0);
-
   ngOnInit() {
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }

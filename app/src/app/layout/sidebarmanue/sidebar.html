@@ -1,31 +1,67 @@
 <div class="sidebar body-large" [class.collapsed]="isCollapsed">
   <div class="sidebar-content">
+
     <div class="menu">
+
+      <!-- SAVE -->
+      <a
+        class="menu-item"
+        (click)="onSaveClick()"
+        pTooltip="Save Layout"
+        tooltipPosition="right"
+        type="button"
+      >
+        <img src="/icons/Saveicon.png" class="icon" />
+        <span class="label">Save</span>
+      </a>
+
+      <!-- LOAD -->
+      <a
+        class="menu-item"
+        (click)="onLoadClick()"
+        pTooltip="Load Layout"
+        tooltipPosition="right"
+        type="button"
+      >
+        <img src="/icons/Layouticon.png" class="icon" />
+        <span class="label">Load</span>
+      </a>
+
+      <!-- EXISTING MENU ITEMS -->
       <a
         class="menu-item"
         *ngFor="let item of items"
-        [routerLink]="item.routerLink"
         [pTooltip]="item.label"
         tooltipPosition="right"
+        type="button"
+        [routerLink]="item.routerLink"
       >
         <img [src]="item.icon" class="icon" />
         <span class="label">{{ item.label }}</span>
       </a>
+
     </div>
+
+    <!-- TOGGLE BUTTON -->
     <button
       class="toggle-btn"
       (click)="toggleSidebar()"
     >
-    <img
-      *ngIf="isCollapsed"
-      src="/icons/Openarrows.png"
-      alt="Open"/>
-    <img
-      *ngIf="!isCollapsed"
-      src="/icons/CLoseingarrows.png"
-      alt="Collapse"/>
+      <img
+        *ngIf="isCollapsed"
+        src="/icons/Openarrows.png"
+        alt="Open"
+      />
+      <img
+        *ngIf="!isCollapsed"
+        src="/icons/CLoseingarrows.png"
+        alt="Collapse"
+      />
     </button>
+
   </div>
+
+  <!-- DELETE (UNCHANGED) -->
   <a
     class="menu-item delete"
     id="widget-trash"
@@ -33,7 +69,7 @@
     pTooltip="Delete widget"
     tooltipPosition="right"
   >
-    <img src="/icons/delete.png" class="icon"/>
+    <img src="/icons/delete.png" class="icon" />
     <span class="label">Delete widget</span>
   </a>
 </div>

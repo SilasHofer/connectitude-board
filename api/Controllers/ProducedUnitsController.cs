@@ -25,12 +25,18 @@ public class ProducedUnitsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetProducedUnits([FromQuery] string nodeid)
+    public async Task<IActionResult> GetProducedUnits([FromQuery] string nodeid,[FromQuery] int daysago)
     {
         if (string.IsNullOrEmpty(nodeid))
         {
             _logger.LogWarning("ProducedUnits requested without nodeid.");
             return BadRequest("nodeid is required");
+        }
+
+        if (daysago < 0)
+        {
+            _logger.LogWarning("ProducedUnits requested with invalid daysago: {daysago}", daysago);
+            return BadRequest("daysago must be 0 or greater");
         }
 
         var apiKey = Environment.GetEnvironmentVariable("API_KEY");
@@ -52,7 +58,7 @@ public class ProducedUnitsController : ControllerBase
                 return Ok(new { producedUnits = 0 });
             }
 
-            var from = DateTime.UtcNow.Date.AddDays(-1);
+            var from = DateTime.UtcNow.Date.AddDays(-daysago);
             var to = from.AddDays(1).AddTicks(-1);
 
             var valueUrl =

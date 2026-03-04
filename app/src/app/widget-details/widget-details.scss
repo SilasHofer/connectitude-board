@@ -1,0 +1,39 @@
+@use '../../variables.scss' as *;
+
+.widget-details-holder {
+  display: flex;
+  flex-direction: row;
+  gap: 8rem;
+  margin: 4rem 4rem;
+
+  .widget-description {
+    max-width: 35rem;
+  }
+
+  .chip-holder {
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  #add-widget-btn {
+    margin-top: 2rem;
+    float: right;
+  }
+}
+
+.back-btn {
+  color: $black;
+  position: relative;
+  top: 1rem;
+  left: 1rem;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+  color: $black;
+}
+
+.back {
+    height: 15px;
+    width: 15px;
+    padding-right: 5px;
+  }

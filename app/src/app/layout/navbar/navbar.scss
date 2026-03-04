@@ -1,40 +1,39 @@
 @use '../../../variables' as *;
 
 .container {
-    display: flex;
-    flex-direction: row;
-    background-color: #ffffff;
-    align-items: center;
-    padding: 3px;
-    font-family: $font;
-    color:  #3E3E3D;
-    border-bottom: 1px solid #4BAEE2;
+  display: flex;
+  flex-direction: row;
+  background-color: #ffffff;
+  align-items: center;
+  padding: 3px;
+  font-family: $font;
+  color: #3E3E3D;
+  border-bottom: 1px solid #4BAEE2;
 }
 
 .container ul {
   display: flex;
-  gap: 20%;      
+  gap: 25px;
   margin: 0;
   padding: 0;
   margin-left: 4%;
-
 }
 
 img {
-    size: 1rem;
+  size: 1rem;
 }
 
 .container a {
-    text-decoration: none;
+  text-decoration: none;
 }
 
 .container li {
-    padding: 5px;
-    list-style-type: none;
+  padding: 5px;
+  list-style-type: none;
 }
 
 .container img {
-    width: 55px;
-    height: 55px;
-    margin-left: 1em;
+  width: 55px;
+  height: 55px;
+  margin-left: 1em;
 }

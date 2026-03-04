@@ -20,7 +20,6 @@ namespace Api.Services {
             });
 
             var wasteByDay = new Dictionary<DateTime, decimal>(); 
-            var WasteThreshold = 2000m;
 
             if (wasteData != null)
             {
@@ -46,20 +45,42 @@ namespace Api.Services {
             var dailyWaste = new Dictionary<string, decimal>();
             if (wasteByDay.Count > 0)
             {
-                var minDate = wasteByDay.Keys.Min();
-                var maxDate = wasteByDay.Keys.Max();
+                var firstWasteDate = wasteByDay.Keys.Min();
+                var minDate = new DateTime(firstWasteDate.Year, firstWasteDate.Month, 1);
+                var lastDayInMonth = new DateTime(firstWasteDate.Year, firstWasteDate.Month, DateTime.DaysInMonth(firstWasteDate.Year, firstWasteDate.Month));
+                var maxDate = lastDayInMonth > DateTime.Today ? DateTime.Today : lastDayInMonth;
                 
                 for (var date = minDate; date <= maxDate; date = date.AddDays(1))
                 {
                     var dateStr = date.ToString("yyyy-MM-dd");
                     var waste = wasteByDay.ContainsKey(date) ? wasteByDay[date] : 0;
-                    var withWasteThreshold = waste < WasteThreshold ? 100 : 0;
 
-                    dailyWaste[dateStr] = withWasteThreshold;
+                    dailyWaste[dateStr] = waste;
                 }
             }
 
             return JsonSerializer.Serialize(dailyWaste);
+        }
+
+
+        public string CalculateCost(string content)
+        {
+            decimal wasteThreshold = 2000m;
+            var costByDay = new Dictionary<string, decimal>();
+
+            using var doc = JsonDocument.Parse(content);
+
+            foreach (var property in doc.RootElement.EnumerateObject())
+            {
+                string date = property.Name;
+                decimal wasteAmount = property.Value.GetDecimal();
+
+                decimal cost = wasteAmount < wasteThreshold ? 100m : 0m;
+
+                costByDay[date] = cost;
+            }
+
+            return JsonSerializer.Serialize(costByDay);
         }
 
         public string CaluculateQuality(string producdeUnits, string waste)
@@ -86,7 +107,7 @@ namespace Api.Services {
                 _logger.LogError(ex, "Error parsing waste dictionary");
             }
 
-            var finalResult = producdeUnitsValues.Keys.Union(wastValues.Keys)
+            var finalResult = producdeUnitsValues.Keys.Intersect(wastValues.Keys)
                 .ToDictionary(
                     date => date,
                     date => {
@@ -125,7 +146,7 @@ namespace Api.Services {
                         if (potentialMaxUnits <= 0) return 0.0;
 
 
-                        double efficiency = (actualUnits / potentialMaxUnits) * 100;
+                        double efficiency = actualUnits / potentialMaxUnits * 100;
 
 
                         return Math.Round(efficiency, 2);
