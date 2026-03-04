@@ -63,7 +63,9 @@
   [closable]="true"
   [closeOnEscape]="true">
 
-  <div class="layout-grid">
+  <app-layout-preview (layoutSelected)="selectLayout($event)"></app-layout-preview>
+
+  <!-- <div class="layout-grid">
     <div
       *ngFor="let id of savedLayoutIds"
       class="layout-card"
@@ -74,5 +76,5 @@
     <div *ngIf="savedLayoutIds.length === 0" class="no-layouts">
       No saved layouts yet.
     </div>
-  </div>
+  </div> -->
 </p-dialog>
