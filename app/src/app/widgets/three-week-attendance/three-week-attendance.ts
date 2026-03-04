@@ -10,6 +10,7 @@ interface AttendanceCell {
 
 interface PersonAttendance {
   name: string;
+  role: string;
   days: AttendanceCell[];
   task?: string;
 }
@@ -23,6 +24,7 @@ interface PersonAttendance {
 })
 export class ThreeWeekAttendanceComponent implements OnInit {
   @Input() showTasks: boolean = false;
+  @Input() showRoles: boolean = false;
 
   private STORAGE_KEY = 'attendanceData';
   private statusRotation: AttendanceStatus[] = ['present', 'late', 'absent', 'holiday'];
@@ -97,8 +99,10 @@ export class ThreeWeekAttendanceComponent implements OnInit {
 
   private generateMockData(): PersonAttendance[] {
     const names = ['F. Cenusa', 'D. Mohagheghifard', 'E. Bakhshi', 'A. Larsson', 'A. Sundvisson', 'S. Hofer', 'M. Ahlin', 'W. Stenqvist', 'N. Moahammadi', 'D. Svensson'];
-    return names.map(name => ({
+    const roles = ['Product Owner', 'Scrum Master', 'Backend', 'Database', 'Fullstack', 'Fullstack', 'Frontend', 'UI/UX Designer', 'Frontend', 'Frontend']
+    return names.map((name, index) => ({
       name,
+      role: roles[index],
       days: this.generate21Days(),
       task: ''
     }));
