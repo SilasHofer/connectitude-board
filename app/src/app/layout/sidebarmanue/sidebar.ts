@@ -9,6 +9,7 @@ import { MenuItem } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { WidgetDeleteService } from '../../services/widget-delete.service';
+import { LayoutActionsService } from '../../services/layout-actions.service';
 import { EventEmitter,Output } from '@angular/core';
 
 @Component({
@@ -27,7 +28,11 @@ export class Sidebar implements OnInit, OnDestroy {
 
   private routerSub!: Subscription;
 
-  constructor(private router: Router, private widgetDeleteService: WidgetDeleteService) {}
+  constructor(
+    private router: Router,
+    private widgetDeleteService: WidgetDeleteService,
+    private actions: LayoutActionsService
+  ) {}
 
   ngOnInit() {
     // Close sidebar on every route change
@@ -53,11 +58,6 @@ export class Sidebar implements OnInit, OnDestroy {
     //   icon: '/icons/Layouticon.png',
     //   routerLink: '/layout'
     // },
-    {
-      label: 'Lock',
-      icon: '/icons/Lockicon.png',
-      routerLink: '/lock'
-    },
 
     ];
   }
@@ -68,6 +68,10 @@ export class Sidebar implements OnInit, OnDestroy {
 
   onDeleteClick() {
     this.widgetDeleteService.requestDelete();
+  }
+
+  onLockClick() {
+    this.actions.triggerLock();
   }
 
   ngOnDestroy() {
