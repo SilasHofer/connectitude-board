@@ -20,6 +20,10 @@ export const routes: Routes = [
         loadComponent: () => import('./dashboard-gridstack/dashboard-gridstack').then(m => m.DashboardComponent)
       },
       {
+        path: 'dashboard/:layoutId',
+        loadComponent: () => import('./dashboard-gridstack/dashboard-gridstack').then(m => m.DashboardComponent)
+      },
+      {
         path: 'calendar',
         loadComponent: () => import('./components/calendar/calendar').then(m => m.CalendarComponent)
       },
