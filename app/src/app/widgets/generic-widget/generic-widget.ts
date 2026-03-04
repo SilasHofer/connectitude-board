@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
-import { PuyService } from './services/puy.service';
+import { KpiDataFacadeService } from '../../services/kpi-data-facade.service';
 import { ProgressBarModule } from 'primeng/progressbar';
 
 @Component({
@@ -11,12 +11,14 @@ import { ProgressBarModule } from 'primeng/progressbar';
   imports: [ProgressBarModule]
 })
 export class ProducedUnits extends BaseWidget {
+  readonly metricKey = input<string>('produced-units');
   readonly day = input<string>('yesterday');
   readonly nodeId = input<number | undefined>(undefined);
-  readonly trendUp = input<boolean>(true);
+  readonly target = input<number>(1000);
 
-  private kpiService = inject(PuyService);
-  kpi = this.kpiService.producedUnits(this.nodeId);
+
+  private kpiFacade = inject(KpiDataFacadeService);
+  private kpiData = this.kpiFacade.getKpiData(this.metricKey, this.nodeId);
 
   readonly dayFormatted = computed(() => {
     if (!this.day()) return '';
@@ -27,30 +29,51 @@ export class ProducedUnits extends BaseWidget {
   });
 
   readonly progressPercent = computed(() => {
-    const produced = this.kpi.hasValue() ? (this.kpi.value()!.producedUnits ?? 0) : 0;
+    const produced = this.kpiData.current() ?? 0;
 
-    const target = 100000; // <-- set this to whatever target you want
 
-    if (target <= 0) return 0;
+    if (this.target() <= 0) return 0;
 
-    return Math.min(100, Math.round((produced / target) * 100));
+    return Math.min(100, Math.round((produced / this.target()) * 100));
+  });
+
+  readonly displayPercent = computed(() => {
+    const produced = this.kpiData.current() ?? 0;
+
+    if (this.target() <= 0) return 0;
+
+    return Math.round((produced / this.target()) * 100);
   });
 
   readonly view = computed(() => {
-    const hasKpi = this.kpi.hasValue();
-    const produced = hasKpi ? (this.kpi.value()!.producedUnits ?? 0) : null;
-    const target = 100000;
-    const percent = target > 0 && produced !== null
-      ? Math.min(100, Math.round((produced / target) * 100))
-      : 0;
-    const trendIcon = this.trendUp() ? '/icons/up-trend-icon.png' : '/icons/down-trend-icon.png';
-    const trendAlt = this.trendUp() ? 'up trend' : 'down trend';
+    const produced = this.kpiData.current();
+    const previousProduced = this.kpiData.previous();
+    const hasKpi = produced !== null;
+    const target = this.target();
+    const percent = this.progressPercent();
+    const displayPercent = this.displayPercent();
+    const resolvedTrend = this.kpiData.trend();
+
+    const trendIcon = resolvedTrend === 'up'
+      ? '/icons/up-trend-icon.png'
+      : resolvedTrend === 'down'
+        ? '/icons/down-trend-icon.png'
+        : '/icons/same-trend-icon.png';
+
+    const trendAlt = resolvedTrend === 'up'
+      ? 'up trend'
+      : resolvedTrend === 'down'
+        ? 'down trend'
+        : 'neutral trend';
 
     return {
       hasKpi,
       produced,
+      previousProduced,
+      trend: resolvedTrend,
       target,
       percent,
+      displayPercent,
       trendIcon,
       trendAlt,
     };
