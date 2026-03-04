@@ -12,6 +12,20 @@ export interface WasteStatusResponse {
 
 export type DeliveryResponse = Record<string, number>;
 
+export interface BoardLayoutWidgetDto {
+  type: string | null;
+  posX: number;
+  posY: number;
+  width: number;
+  height: number;
+}
+
+export interface BoardLayoutDto {
+  name: string;
+  companyName: string;
+  widgets: BoardLayoutWidgetDto[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   // Works for both local dev (proxied) and production (same origin)
@@ -43,5 +57,21 @@ export class ApiService {
 
   getHealth(): Observable<any> {
     return this.http.get(`${this.baseUrl}/health`);
+  }
+
+  getBoardLayouts(): Observable<BoardLayoutDto[]> {
+    return this.http.get<BoardLayoutDto[]>(`${this.baseUrl}/BoardLayout`);
+  }
+
+  getBoardLayout(name: string): Observable<BoardLayoutDto> {
+    return this.http.get<BoardLayoutDto>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`);
+  }
+
+  createBoardLayout(layout: BoardLayoutDto): Observable<BoardLayoutDto> {
+    return this.http.post<BoardLayoutDto>(`${this.baseUrl}/BoardLayout`, layout);
+  }
+
+  updateBoardLayout(name: string, layout: BoardLayoutDto): Observable<BoardLayoutDto> {
+    return this.http.put<BoardLayoutDto>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`, layout);
   }
 }

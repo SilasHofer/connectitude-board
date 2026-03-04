@@ -10,17 +10,27 @@ namespace Api.Data
         {
         }
 
-        // Used by ManageDatabase (new CBoardsContext() with no DI)
+        // Used by ManageDatabase / EF CLI tooling (new CBoardsContext() with no DI)
         public CBoardsContext() : base()
         {
         }
 
-        // Fallback: only runs when no options were injected (e.g. new CBoardsContext())
+        // Fallback: only runs when no options were injected (e.g. EF CLI tools)
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
             {
-                optionsBuilder.UseSqlite("Data Source=app.db");
+                // Check for env-var first (Docker / CI), then default to local file
+                var conn = Environment.GetEnvironmentVariable("DATABASE_CONNECTION")
+                    ?? "Data Source=app.db";
+
+                bool isSqlServer = conn.Contains("Server=", StringComparison.OrdinalIgnoreCase)
+                    || conn.Contains(".database.windows.net", StringComparison.OrdinalIgnoreCase);
+
+                if (isSqlServer)
+                    optionsBuilder.UseSqlServer(conn);
+                else
+                    optionsBuilder.UseSqlite(conn);
             }
         }
 

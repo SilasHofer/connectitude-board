@@ -13,10 +13,18 @@ services:
         backend: ./api
     container_name: connectitude-board
     env_file:
-      - ./api/.env
+      - path: ./api/.env
+        required: false          # won't fail if .env doesn't exist
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Production
+      # SQLite stored on a Docker volume so data survives container restarts
+      ConnectionStrings__DatabaseConnection: "Data Source=/app/data/app.db"
+    volumes:
+      - cboard-data:/app/data    # persistent volume for SQLite
     ports:
       - "8080:8080"
     restart: unless-stopped
+
+volumes:
+  cboard-data:

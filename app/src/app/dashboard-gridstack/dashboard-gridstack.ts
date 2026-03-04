@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 
 import { ActivatedRoute } from '@angular/router';
 import { LayoutRegistryService} from '../services/layout-registry.service';
+import { ApiService, BoardLayoutDto, BoardLayoutWidgetDto } from '../services/api.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 
 interface WidgetConfig {
@@ -53,6 +54,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private actions: LayoutActionsService,
     private route: ActivatedRoute,
     private registry: LayoutRegistryService,
+    private api: ApiService,
     private layoutRenderer: LayoutRendererService
   ) {}
 
@@ -140,15 +142,16 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
         if (paramId) {
-          const store = this.readStore();
-          const layout = store[paramId];
-          if (layout) {
-            this.currentLayoutId = paramId;
-            this.widgets = layout.widgets ?? [];
-            this.selectedWidgetId = null;
-            this.updateWidgetCounter();
-            this.rebuildGridFromWidgets();
-          }
+          this.api.getBoardLayout(paramId).subscribe({
+            next: layout => this.applyRemoteLayout(layout),
+            error: () => {
+              const store = this.readStore();
+              const localLayout = store[paramId];
+              if (localLayout) {
+                this.applyLocalLayout(paramId, localLayout.widgets ?? []);
+              }
+            }
+          });
         } else {
           this.rebuildGridFromWidgets();
         }
@@ -295,7 +298,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     };
 
     this.writeStore(store);
-    this.registry.refresh()
+    this.registry.refresh();
+    this.saveLayoutToApi(this.currentLayoutId);
   }
 
   clearLayout() {
@@ -307,9 +311,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   openLoadDialog() {
-    const store = this.readStore();
-    this.savedLayoutIds = Object.keys(store).sort((a, b) => Number(a) - Number(b));
-    this.loadDialogVisible = true;
+    this.api.getBoardLayouts().subscribe({
+      next: layouts => {
+        this.savedLayoutIds = layouts.map(layout => layout.name).sort((a, b) => this.compareLayoutIds(a, b));
+        this.loadDialogVisible = true;
+      },
+      error: () => {
+        const store = this.readStore();
+        this.savedLayoutIds = Object.keys(store).sort((a, b) => this.compareLayoutIds(a, b));
+        this.loadDialogVisible = true;
+      }
+    });
   }
 
   selectLayout(id: string) {
@@ -318,17 +330,113 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
+    this.api.getBoardLayout(id).subscribe({
+      next: layout => this.applyRemoteLayout(layout),
+      error: () => {
+        const store = this.readStore();
+        const localLayout = store[id];
+        if (!localLayout) return;
+
+        this.applyLocalLayout(id, localLayout.widgets ?? []);
+      }
+    });
+  }
+
+  private saveLayoutToApi(layoutId: string): void {
+    const payload = this.toLayoutDto(layoutId);
+
+    this.api.updateBoardLayout(layoutId, payload).subscribe({
+      next: () => {
+        console.log(`Layout ${layoutId} saved in database`);
+      },
+      error: (error) => {
+        if (error?.status === 404) {
+          this.api.createBoardLayout(payload).subscribe({
+            next: () => {
+              console.log(`Layout ${layoutId} created in database`);
+            },
+            error: createError => {
+              console.error('Failed to create layout in database', createError);
+            }
+          });
+          return;
+        }
+
+        console.error('Failed to save layout in database', error);
+      }
+    });
+  }
+
+  private toLayoutDto(layoutId: string): BoardLayoutDto {
+    return {
+      name: layoutId,
+      companyName: 'Default Company',
+      widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
+    };
+  }
+
+  private toLayoutWidgetDto(widget: WidgetConfig): BoardLayoutWidgetDto {
+    return {
+      type: widget.componentType ?? null,
+      posX: widget.x,
+      posY: widget.y,
+      width: widget.w,
+      height: widget.h,
+    };
+  }
+
+  private applyRemoteLayout(layout: BoardLayoutDto): void {
+    const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
+      id: `widget-${index + 1}`,
+      x: widget.posX,
+      y: widget.posY,
+      w: widget.width,
+      h: widget.height,
+      componentType: widget.type ?? undefined,
+      inputs: this.buildInputsFromComponentType(widget.type),
+    }));
+
+    this.applyLocalLayout(layout.name, widgets);
+
     const store = this.readStore();
-    const layout = store[id];
-    if (!layout) return;
+    store[layout.name] = { widgets };
+    this.writeStore(store);
+    this.registry.refresh();
+  }
 
+  private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
+    switch (componentType) {
+      case 'calendar-quality':
+        return { type: 'Quality' };
+      case 'calendar-cost':
+        return { type: 'Cost' };
+      case 'calendar-delivery':
+        return { type: 'Delivery' };
+      case 'calendar-people':
+        return { type: 'People' };
+      default:
+        return undefined;
+    }
+  }
+
+  private applyLocalLayout(layoutId: string, widgets: WidgetConfig[]): void {
     this.loadDialogVisible = false;
-    this.currentLayoutId = id;
-
-    this.widgets = layout.widgets ?? [];
+    this.currentLayoutId = layoutId;
+    this.widgets = widgets;
     this.selectedWidgetId = null;
     this.updateWidgetCounter();
     this.rebuildGridFromWidgets();
+  }
+
+  private compareLayoutIds(a: string, b: string): number {
+    const aNum = Number(a);
+    const bNum = Number(b);
+
+    if (Number.isFinite(aNum) && Number.isFinite(bNum)) {
+      return aNum - bNum;
+    }
+
+    return a.localeCompare(b);
   }
 
   private readStore(): LayoutStore {
