@@ -3,20 +3,16 @@ import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type } from '@a
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
-import { ThreeWeekAttendanceComponent} from '../widgets/three-week-attendance/three-week-attendance';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { LayoutActionsService } from '../services/layout-actions.service';
-import { Todo } from '../widgets/todo/todo';
-import { FiveS } from '../widgets/five-s/five-s';
-import { CalendarComponent } from '../widgets/calendar/calendar';
-import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
-import { GreenCross } from '../widgets/green-cross/greencross';
+import { LayoutRendererService } from '../services/layout-renderer.service';
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 import { ActivatedRoute } from '@angular/router';
 import { LayoutRegistryService} from '../services/layout-registry.service';
+import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 
 interface WidgetConfig {
   id: string;
@@ -38,7 +34,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, LayoutPreviewComponent, LayoutPreviewComponent],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -56,19 +52,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private widgetDeleteService: WidgetDeleteService,
     private actions: LayoutActionsService,
     private route: ActivatedRoute,
-    private registry: LayoutRegistryService
+    private registry: LayoutRegistryService,
+    private layoutRenderer: LayoutRendererService
   ) {}
-
-
-  componentMap: Record<string, Type<unknown>> = {
-    'produced-units': ProducedUnits,
-    'green-cross': GreenCross,
-    'calendar': CalendarComponent,
-    'three-week-attendance': ThreeWeekAttendanceComponent,
-    'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
-    'todo': Todo,
-    'five-s': FiveS,
-  };
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
@@ -410,9 +396,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   getComponentClass(componentType: string): Type<any> | null {
     if (componentType.startsWith('calendar-')) {
-      return this.componentMap['calendar'] || null;
+      return this.layoutRenderer.componentMap['calendar'] || null;
     }
-    return this.componentMap[componentType] || null;
+    return this.layoutRenderer.componentMap[componentType] || null;
   }
 
   getAvailableWidgetTypes() {
@@ -454,7 +440,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   selectWidget(id: string) {
-       
+
     if (this.grid?.opts.staticGrid) {
         return;
     }
@@ -470,7 +456,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (el && this.grid) {
       this.grid.removeWidget(el, true);
     }
-    
+
     this.widgets = this.widgets.filter(w => w.id !== id);
     this.selectedWidgetId = null;
 
@@ -489,6 +475,6 @@ toggleLockAllWidgets() {
     } else {
       this.grid.setStatic(true);
     }
-    
+
   }
-}
+}''
