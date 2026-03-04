@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -34,6 +34,18 @@ export interface CommentBoard {
   styleUrl: './comment-board.scss'
 })
 export class CommentBoardComponent implements OnChanges {
+  private readonly knownStatusClasses = [
+    'good',
+    'ok',
+    'bad',
+    'no-data',
+    'present',
+    'absent',
+    'late',
+    'holiday',
+    'weekend'
+  ];
+
   @Input() daysInMonth: number[] = [];
   @Input() currentYear!: number;
   @Input() currentMonth!: number; // 0-based
@@ -55,6 +67,8 @@ export class CommentBoardComponent implements OnChanges {
   selectedDay = 1;
   newCommentTitle = '';
   newCommentDescription = '';
+
+  constructor(private elementRef: ElementRef<HTMLElement>) {}
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.ensureSelectedDayIsValid();
@@ -101,7 +115,12 @@ export class CommentBoardComponent implements OnChanges {
   }
 
   getStatusForDayKey(dayKey: string): string {
-    return this.calculateDay(this.productionData[dayKey]);
+    const day = this.extractDayFromKey(dayKey);
+    if (day === null) {
+      return 'no-data';
+    }
+
+    return this.findRenderedDayStatus(day);
   }
 
   getStatusLabel(status: string): string {
@@ -111,11 +130,35 @@ export class CommentBoardComponent implements OnChanges {
     return status.charAt(0).toUpperCase() + status.slice(1);
   }
 
-  private calculateDay(production: number | undefined): string {
-    if (production === undefined) return 'no-data';
-    if (production < 80) return 'bad';
-    if (production < 90) return 'ok';
-    return 'good';
+  private extractDayFromKey(dayKey: string): number | null {
+    const parts = dayKey.split('-');
+    if (parts.length !== 3) {
+      return null;
+    }
+
+    const day = Number.parseInt(parts[2], 10);
+    return Number.isNaN(day) ? null : day;
+  }
+
+  private findRenderedDayStatus(day: number): string {
+    const host = this.elementRef.nativeElement;
+    const calendarRoot = host.closest('.calendar');
+    if (!calendarRoot) {
+      return 'no-data';
+    }
+
+    const dayElements = Array.from(calendarRoot.querySelectorAll<HTMLElement>('.days .day'));
+    const matchingDay = dayElements.find((element) => this.readDayNumber(element) === day);
+    if (!matchingDay) {
+      return 'no-data';
+    }
+
+    return this.knownStatusClasses.find((statusClass) => matchingDay.classList.contains(statusClass)) ?? 'no-data';
+  }
+
+  private readDayNumber(dayElement: HTMLElement): number | null {
+    const value = Number.parseInt(dayElement.textContent?.trim() ?? '', 10);
+    return Number.isNaN(value) ? null : value;
   }
 
   private ensureSelectedDayIsValid() {
