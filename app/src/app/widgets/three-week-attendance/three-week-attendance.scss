@@ -26,16 +26,39 @@ $day-width: 28px;
   overflow: hidden;
 }
 
+@mixin attendance-columns($prefix: null, $suffix: null) {
+  $day-columns: repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width});
+
+  grid-template-columns: #{$prefix} 200px $day-columns #{$suffix};
+}
+
 .attendance-header,
 .attendance-row {
   display: grid;
-  grid-template-columns: 200px repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width});
+  @include attendance-columns();
   align-items: center;
 }
 
-.attendance-widget.has-tasks {
-  .attendance-header, .attendance-row {
-    grid-template-columns: 200px repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) #{$divider-width} repeat(7, #{$day-width}) 1fr;
+.attendance-widget {
+  &.has-tasks {
+    .attendance-header,
+    .attendance-row {
+      @include attendance-columns($suffix: 1fr);
+    }
+  }
+
+  &.has-roles {
+    .attendance-header,
+    .attendance-row {
+      @include attendance-columns($prefix: 200px);
+    }
+  }
+
+  &.has-roles.has-tasks {
+    .attendance-header,
+    .attendance-row {
+      @include attendance-columns($prefix: 200px, $suffix: 1fr);
+    }
   }
 }
 
@@ -45,7 +68,8 @@ $day-width: 28px;
   text-align: center;
 }
 
-.name-column {
+.name-column,
+.role-column {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -57,7 +81,8 @@ $day-width: 28px;
 }
 
 .attendance-header .name-column,
-.attendance-header .task-column {
+.attendance-header .role-column,
+.attendance-header .task-column{
   font-weight: 500;
 }
 

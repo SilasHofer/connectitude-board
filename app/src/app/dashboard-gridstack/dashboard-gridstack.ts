@@ -58,6 +58,19 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private layoutRenderer: LayoutRendererService
   ) {}
 
+
+  componentMap: Record<string, Type<unknown>> = {
+    'produced-units': ProducedUnits,
+    'green-cross': GreenCross,
+    'calendar': CalendarComponent,
+    'three-week-attendance': ThreeWeekAttendanceComponent,
+    'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
+    'three-week-attendance-roles': ThreeWeekAttendanceComponent,
+    'three-week-attendance-roles+tasks': ThreeWeekAttendanceComponent,
+    'todo': Todo,
+    'five-s': FiveS,
+  };
+
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
@@ -97,15 +110,28 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     },
     'three-week-attendance': {
       label: 'Three Week Attendance',
-      defaultW: 10,
+      defaultW: 11,
       defaultH: 7,
     },
 
     'three-week-attendance-tasks': {
       label: 'Three Week Attendance (with Tasks)',
-      defaultW: 11,
+      defaultW: 14,
       defaultH: 7,
       defaultInputs: { showTasks: true }
+    },
+    'three-week-attendance-roles': {
+      label: 'Three Week Attendance (with Roles)',
+      defaultW: 13,
+      defaultH: 7,
+      defaultInputs: { showRoles: true }
+    },
+
+    'three-week-attendance-roles+tasks': {
+      label: 'Three Week Attendance (with Roles & Tasks)',
+      defaultW: 16,
+      defaultH: 7,
+      defaultInputs: { showTasks: true, showRoles: true }
     },
 
     'todo': {
