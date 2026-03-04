@@ -5,9 +5,9 @@ import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { ThreeWeekAttendanceComponent} from '../widgets/three-week-attendance/three-week-attendance';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+import { LayoutActionsService } from '../services/layout-actions.service';
 import { Todo } from '../widgets/todo/todo';
 import { FiveS } from '../widgets/five-s/five-s';
-import { LayoutActionsService } from '../services/layout-actions.service';
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
@@ -26,6 +26,7 @@ interface WidgetConfig {
   h: number;
   componentType?: string;
   inputs?: Record<string, any>;
+  isLocked?: boolean;
 }
 
 interface DashboardLayout {
@@ -173,13 +174,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.removeWidget(this.selectedWidgetId);
       }
     });
-
-    this.actions.save$.subscribe(() => {
-      this.saveLayout();
+      this.actions.save$.subscribe(() => {
+    this.saveLayout();
     });
 
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
+    });
+    this.actions.lock$.subscribe(() => {
+      this.toggleLockAllWidgets();
     });
   }
 
@@ -299,7 +302,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         w: w.w,
         h: w.h,
         componentType: w.componentType,
-        inputs: w.inputs
+        inputs: w.inputs,
+        isLocked: w.isLocked
       }))
     };
 
@@ -371,6 +375,21 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => {
       this.widgets.forEach(w => {
         this.grid?.makeWidget(`#${w.id}`);
+          if (w.isLocked) {
+
+            const el = document.getElementById(w.id);
+
+            if (el) {
+              this.grid?.update(el, {
+                locked: true,
+                noMove: true,
+                noResize: true
+              });
+
+              el.classList.add('locked');
+            }
+
+          }
       });
       this.isRebuilding = false;
     }, 50);
@@ -435,15 +454,23 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   selectWidget(id: string) {
+       
+    if (this.grid?.opts.staticGrid) {
+        return;
+    }
     this.selectedWidgetId = this.selectedWidgetId === id ? null : id;
   }
 
   removeWidget(id: string) {
+    const widget = this.widgets.find(w => w.id === id); // 🔹 find widget
+    if(widget?.isLocked) {
+      return;
+    }
     const el = document.getElementById(id);
     if (el && this.grid) {
       this.grid.removeWidget(el, true);
     }
-
+    
     this.widgets = this.widgets.filter(w => w.id !== id);
     this.selectedWidgetId = null;
 
@@ -453,5 +480,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
 
     this.saveLayout();
+  }
+toggleLockAllWidgets() {
+
+    if (!this.grid) return;
+    if(this.grid.opts.staticGrid) {
+      this.grid.setStatic(false);
+    } else {
+      this.grid.setStatic(true);
+    }
+    
   }
 }

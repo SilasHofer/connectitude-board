@@ -6,9 +6,14 @@ export class LayoutActionsService {
 
   private saveSubject = new Subject<void>();
   private loadSubject = new Subject<void>();
+  private lockSource = new Subject<void>();
+  
 
   save$ = this.saveSubject.asObservable();
   load$ = this.loadSubject.asObservable();
+
+  private lockSubject = new Subject<void>();
+  lock$ = this.lockSubject.asObservable();
 
   triggerSave() {
     this.saveSubject.next();
@@ -17,4 +22,9 @@ export class LayoutActionsService {
   triggerLoad() {
     this.loadSubject.next();
   }
+
+  triggerLock() {
+    this.lockSubject.next();
+  }
+
 }
