@@ -14,6 +14,7 @@ $day-width: 28px;
 }
 
 .attendance-widget {
+  user-select: none;
   display: flex;
   flex-direction: column;
   height: 100%;

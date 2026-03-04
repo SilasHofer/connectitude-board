@@ -6,12 +6,14 @@ $sidebar-width-collapsed: 4.5rem;
 $navbar-height: 5rem; // ~73px at default 16px root
 
 .sidebar {
+  user-select: none;
   position: fixed;
   top: $navbar-height;
   left: 0;
   height: calc(100vh - #{$navbar-height});
   width: $sidebar-width-expanded;
   background: $white;
+  border-top: 1px solid $dark-blue;
   border-right: 1px solid $dark-blue;
   transition: width 0.3s ease;
   display: flex;
@@ -44,15 +46,18 @@ $navbar-height: 5rem; // ~73px at default 16px root
 // ─── Menu list ───
 .menu {
   display: flex;
+  justify-content: space-around;
   flex-direction: column;
   width: 100%;
   z-index: 1;
 }
 
-.menu-item {
+.menu-item-expanded{
   display: flex;
   align-items: center;
-  padding: 0.75rem 1.125rem;
+  padding-left: 20px;
+  padding-right: 20px;
+  justify-content: flex-start;
   width: 100%;
   border-radius: 0.75rem;
   margin-bottom: 1rem;
@@ -64,17 +69,58 @@ $navbar-height: 5rem; // ~73px at default 16px root
   white-space: nowrap;
 }
 
-.menu-item:hover,
-.menu-item.active {
-  background: #868686;
-  box-shadow: 0 0.125rem 0.5rem rgba(33, 150, 243, 0.08);
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: 0.75rem;
+  margin-bottom: 1rem;
+  text-decoration: none;
+  color: #222;
+  background: transparent;
+  font-size: 1rem;
+  box-sizing: border-box;
+  white-space: nowrap;
 }
+
+
+
+
+// .menu-item:hover,
+// .menu-item.active {
+//   background: #868686;
+//   box-shadow: 0 0.125rem 0.5rem rgba(33, 150, 243, 0.08);
+// }
 
 .menu-item .icon {
   width: 2.25rem;
   height: 2.25rem;
   min-width: 2.25rem; // prevent icon from being crushed
+  // object-fit: contain;
+}
+
+.menu-item-expanded .icon {
+  width: 2.25rem;
+  height: 2.25rem;
   margin-right: 1rem;
+  min-width: 2.25rem; // prevent icon from being crushed
+  // object-fit: contain;
+}
+
+.add-widget {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+
+
+.menu-item-expanded .add-widget  {
+  margin-left: -0.4rem;
+  width: 3rem;
+  height: 3rem;
+  margin-right: 0.8rem;
+
   object-fit: contain;
 }
 
@@ -108,7 +154,7 @@ $navbar-height: 5rem; // ~73px at default 16px root
   border: 2px solid #ffffff;
   font-size: 1.25rem;
   cursor: pointer;
-  box-shadow: 0 0.125rem 0.5rem rgba(33, 150, 243, 0.08);
+  // box-shadow: 0 0.125rem 0.5rem rgba(33, 150, 243, 0.08);
   width: 2.5rem;
   height: 2.5rem;
   min-width: 2.5rem;
@@ -135,4 +181,8 @@ $navbar-height: 5rem; // ~73px at default 16px root
 // Hide labels when collapsed
 .sidebar.collapsed .label {
   display: none;
+}
+
+.delete-label {
+  padding-left: 1rem;
 }

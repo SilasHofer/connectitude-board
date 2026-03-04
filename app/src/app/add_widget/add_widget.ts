@@ -36,7 +36,12 @@ export class AddWidgetComponent implements OnInit {
     { id: '4', name: 'Quality Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the quality calendar', tags: ['quality', 'SQCDP'] },
     { id: '5', name: 'Cost Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the cost calendar', tags: ['cost', 'SQCDP'] },
     { id: '6', name: 'Delivery Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the delivery calendar', tags: ['delivery', 'SQCDP'] },
-    { id: '7', name: 'People Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the people calendar', tags: ['people', 'SQCDP'] }
+    { id: '7', name: 'People Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the people calendar', tags: ['people', 'SQCDP'] },
+    { id: '8', name: 'Three Week Attendance', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the three week attendance', tags: ['attendance', 'people'] },
+    { id: '9', name: 'Todo', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the todo list', tags: ['todo', 'people'] },
+    { id: '10', name: '5S', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the 5S status', tags: ['5s', 'people'] },
+
+
   ].map(w => ({
     ...w,
     img: `/widgets/${this.slugify(w.name)}.png`,

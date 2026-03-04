@@ -13,6 +13,7 @@ $People: #391675;
 .People { background-color: $People; }
 
 .calendar {
+  user-select: none;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -74,6 +75,8 @@ $People: #391675;
   .days {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
+    grid-column-gap: 2px;
+    grid-row-gap: 2px;
     text-align: center;
     width: 100%;
     user-select: none;
@@ -89,8 +92,12 @@ $People: #391675;
 
     .day {
       cursor: pointer;
-      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 0.5vh;
       border: 1px solid $black;
+      height: 35px;
       transition: background-color 0.2s;
 
       &:hover {

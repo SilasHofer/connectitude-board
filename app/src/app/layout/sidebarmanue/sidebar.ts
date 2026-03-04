@@ -25,6 +25,8 @@ export class Sidebar implements OnInit, OnDestroy {
   items: MenuItem[] = [];
 
   isCollapsed = true;
+  lockRoute = "icons/Lockicon.png";
+  Locktext = "Lock";
 
   private routerSub!: Subscription;
 
@@ -44,21 +46,11 @@ export class Sidebar implements OnInit, OnDestroy {
     this.items = [
 
     {
-      label: '',
+      label: 'Add Widget',
       icon: '/icons/Addwidgeticon.png',
-      routerLink: '/add_widget'
+      routerLink: '/add_widget',
+      css: 'add-widget'
     },
-    // {
-    //   label: 'Save',
-    //   icon: '/icons/Saveicon.png',
-    //   routerLink: '/save'
-    // },
-    // {
-    //   label: 'Layout',
-    //   icon: '/icons/Layouticon.png',
-    //   routerLink: '/layout'
-    // },
-
     ];
   }
 
@@ -72,6 +64,8 @@ export class Sidebar implements OnInit, OnDestroy {
 
   onLockClick() {
     this.actions.triggerLock();
+    this.lockRoute = this.lockRoute === "icons/unlockicon.png" ?  "icons/Lockicon.png" : "icons/unlockicon.png";
+    this.Locktext = this.Locktext === "Lock" ? "Unlock" : "Lock";
   }
 
   ngOnDestroy() {

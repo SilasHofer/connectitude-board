@@ -61,10 +61,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'Produced Units',
       defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 100000 },
       defaultW: 4,
-      defaultH: 5.5,
+      defaultH: 4.7,
     },
     'green-cross': {
       label: 'Green Cross',
+      defaultInputs: { commentToggle: true },
       defaultW: 4,
       defaultH: 12,
     },
