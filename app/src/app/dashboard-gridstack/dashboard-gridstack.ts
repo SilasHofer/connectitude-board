@@ -58,19 +58,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private layoutRenderer: LayoutRendererService
   ) {}
 
-
-  componentMap: Record<string, Type<unknown>> = {
-    'produced-units': ProducedUnits,
-    'green-cross': GreenCross,
-    'calendar': CalendarComponent,
-    'three-week-attendance': ThreeWeekAttendanceComponent,
-    'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
-    'three-week-attendance-roles': ThreeWeekAttendanceComponent,
-    'three-week-attendance-roles+tasks': ThreeWeekAttendanceComponent,
-    'todo': Todo,
-    'five-s': FiveS,
-  };
-
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',

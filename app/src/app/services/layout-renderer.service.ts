@@ -38,6 +38,8 @@ export class LayoutRendererService {
     'calendar': CalendarComponent,
     'three-week-attendance': ThreeWeekAttendanceComponent,
     'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
+    'three-week-attendance-roles': ThreeWeekAttendanceComponent,
+    'three-week-attendance-roles+tasks': ThreeWeekAttendanceComponent,
     'todo': Todo,
     'five-s': FiveS,
   };
