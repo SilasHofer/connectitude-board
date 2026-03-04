@@ -5,6 +5,7 @@ $red: #EF5350;
 $letterBackgroundColor: #00771B;
 
 .calendar {
+  user-select: none;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -57,11 +58,12 @@ $letterBackgroundColor: #00771B;
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     grid-template-rows: repeat(9, 1fr);
-    grid-column-gap: 0;
-    grid-row-gap: 0;
+    grid-column-gap: 2px;
+    grid-row-gap: 2px;
     text-align: center;
     user-select: none;
     padding-bottom: 16px;
+
 
     .day, .empty {
       padding: 4px;
@@ -74,14 +76,13 @@ $letterBackgroundColor: #00771B;
 
     .day {
       cursor: pointer;
-      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 0.5vh;
       border: 1px solid #010101;
       transition: background-color 0.2s;
-
-      &:hover {
-        background-color: #e0e0e0;
-        color: #010101;
-      }
+      height: 35px;
     }
   }
 

@@ -1,20 +1,22 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { WIDGET_DATA } from '../widgets/widget-data';
 import { ChipModule } from 'primeng/chip';
+import { Location } from '@angular/common';
 
 @Component({
   selector: 'app-widget-details',
-  imports: [RouterLink, NgOptimizedImage, ButtonModule, ChipModule],
+  imports: [NgOptimizedImage, ButtonModule, ChipModule],
   templateUrl: './widget-details.html',
   styleUrl: './widget-details.scss',
 })
 export class WidgetDetails {
+
   // Get link to page user came from
-  // referrer = document.referrer.toString() || '/home';
-  referrer = "/add_widget"
+  private location = inject(Location);
+  goBack() { this.location.back(); }
   // Get widget name from URL path
   widgetNameFromPath = window.location.pathname.split('/').pop() || 'Unknown Widget';
 

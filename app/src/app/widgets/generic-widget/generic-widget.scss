@@ -22,7 +22,8 @@
   flex-direction: column;
   align-items: center;
   overflow: hidden;
-
+  background: $light-white;
+  border-radius: 12px;
   p {
     margin: 0;
     line-height: 1.2;
@@ -36,9 +37,6 @@
     padding: 8px;
   }
 
-  .widget-header {
-    background: $light-white;
-  }
 
   .widget-body {
   flex-direction: column;
@@ -91,6 +89,7 @@
   }
 
   .widget-text.target {
+    margin-top: 20px;
     margin-bottom: 8px;
     justify-content: space-between;
     align-items: baseline;
@@ -120,17 +119,14 @@
 
 }
 
-.kpi-widget:hover {
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.2);
-}
-
 :host ::ng-deep .produced-units-progress {
   height: 0.75rem;
   border-radius: 999px;
-  background: $light-white;
+  background: $greyprogessbar;
   overflow: hidden;
 }
 
 :host ::ng-deep .produced-units-progress .p-progressbar-value {
   background: $blue;
+  border-radius: 20px;
 }

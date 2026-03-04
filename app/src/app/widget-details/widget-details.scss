@@ -23,6 +23,8 @@
 }
 
 .back-btn {
+  display: flex;
+  align-items: center;
   color: $black;
   position: relative;
   top: 1rem;

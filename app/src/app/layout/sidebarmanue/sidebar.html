@@ -1,5 +1,10 @@
-<div class="sidebar body-large" [class.collapsed]="isCollapsed">
-  <div class="sidebar-content">
+<div
+  class="sidebar body-large"
+  [ngClass]="{
+    'collapsed': isCollapsed,
+    'expanded': !isCollapsed
+  }"
+>  <div class="sidebar-content">
 
     <div class="menu">
 
@@ -10,6 +15,10 @@
         pTooltip="Save Layout"
         tooltipPosition="right"
         type="button"
+        [ngClass]="{
+          'menu-item': isCollapsed,
+          'menu-item-expanded': !isCollapsed
+        }"
       >
         <img src="/icons/Saveicon.png" class="icon" />
         <span class="label">Save</span>
@@ -22,6 +31,10 @@
         pTooltip="Load Layout"
         tooltipPosition="right"
         type="button"
+        [ngClass]="{
+          'menu-item': isCollapsed,
+          'menu-item-expanded': !isCollapsed
+        }"
       >
         <img src="/icons/Layouticon.png" class="icon" />
         <span class="label">Load</span>
@@ -34,9 +47,13 @@
         pTooltip="Lock Widget"
         tooltipPosition="right"
         type="button"
+        [ngClass]="{
+          'menu-item': isCollapsed,
+          'menu-item-expanded': !isCollapsed
+        }"
       >
-        <img src="/icons/Lockicon.png" class="icon" />
-        <span class="label">Lock</span>
+        <img [src]="lockRoute" class="icon" />
+        <span class="label">{{ Locktext }}</span>
       </a>
 
       <!-- EXISTING MENU ITEMS -->
@@ -47,8 +64,12 @@
         tooltipPosition="right"
         type="button"
         [routerLink]="item.routerLink"
+        [ngClass]="{
+          'menu-item': isCollapsed,
+          'menu-item-expanded': !isCollapsed
+        }"
       >
-        <img [src]="item.icon" class="icon" />
+        <img [src]="item.icon" class=" {{ item['css'] }}" />
         <span class="label">{{ item.label }}</span>
       </a>
 
@@ -82,6 +103,6 @@
     tooltipPosition="right"
   >
     <img src="/icons/delete.png" class="icon" />
-    <span class="label">Delete widget</span>
+    <span class="label delete-label">Delete widget</span>
   </a>
 </div>
