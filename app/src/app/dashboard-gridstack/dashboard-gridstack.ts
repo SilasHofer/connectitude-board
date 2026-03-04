@@ -80,7 +80,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'Green Cross',
       defaultW: 4,
       defaultH: 12,
-    },  
+    },
     'calendar-quality':  {
       label: 'Quality',
       defaultW: 4,
@@ -311,6 +311,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     localStorage.removeItem(this.STORAGE_KEY);
     this.savedLayoutIds = [];
     this.currentLayoutId = null;
+    this.registry.refresh();
+    window.location.reload();
   }
 
   openLoadDialog() {
