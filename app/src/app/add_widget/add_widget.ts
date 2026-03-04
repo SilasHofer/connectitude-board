@@ -1,68 +1,128 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
-import { DataViewModule } from 'primeng/dataview';
+import { FormsModule } from '@angular/forms';
+import { AutoCompleteModule } from 'primeng/autocomplete';
+import { RouterLink } from '@angular/router';
 
 interface Widget {
   id: string;
   name: string;
+  category: string;
   preview: string;
   description?: string;
+  img: string;
+  tags?: string[];
+  route: string;
 }
 
-interface PlacedWidget extends Widget {
-  x: number;
-  y: number;
+interface AutoCompleteCompleteEvent {
+  originalEvent: Event;
+  query: string;
 }
 
 @Component({
   selector: 'add-widget',
-  imports: [CommonModule, DialogModule, ButtonModule, DataViewModule],
+  standalone: true,
+  imports: [CommonModule, RouterLink, AutoCompleteModule, FormsModule],
   templateUrl: './add_widget.html',
   styleUrls: ['./add_widget.scss'],
 })
-export class AddWidgetComponent {
-  visible: boolean = false;
-  awaitingPlacement: Widget | null = null;
-  placementMessage: string | null = null;
+export class AddWidgetComponent implements OnInit {
 
   widgets: Widget[] = [
-    { id: '1', name: 'Widget 1', preview: 'Widget Preview' },
-    { id: '2', name: 'Widget 2', preview: 'Widget Preview' },
-    { id: '3', name: 'Widget 3', preview: 'Widget Preview' },
-    { id: '4', name: 'Widget 4', preview: 'Widget Preview' },
-    { id: '5', name: 'Widget 5', preview: 'Widget Preview' },
-    { id: '6', name: 'Widget 6', preview: 'Widget Preview' },
-  ];
-
-  placedWidgets: PlacedWidget[] = [];
-
-  showDialog() {
-    this.visible = true;
+    { id: '1', name: 'produced-units', category: 'Live Production Data', preview: 'Widget Preview', description: 'Shows the number of units produced yesterday', tags: ['production', 'units', 'Live Production Data'] },
+    { id: '2', name: 'All Purpose', category: 'Live Production Data', preview: 'Widget Preview', description: 'A widget for live production data were you can add any API and metric', tags: ['Live Production Data', 'Metric'] },
+    { id: '3', name: 'Green Cross', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the green cross performance indicator', tags: ['performance', 'SQCDP'] },
+    { id: '4', name: 'Quality Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the quality calendar', tags: ['quality', 'SQCDP'] },
+    { id: '5', name: 'Cost Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the cost calendar', tags: ['cost', 'SQCDP'] },
+    { id: '6', name: 'Delivery Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the delivery calendar', tags: ['delivery', 'SQCDP'] },
+    { id: '7', name: 'People Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the people calendar', tags: ['people', 'SQCDP'] }
+  ].map(w => ({
+    ...w,
+    img: `/widgets/${this.slugify(w.name)}.png`,
+    route: `/widget/${this.slugify(w.name)}`
+  }));
+  
+  // Helper function to convert to URL-friendly format
+  slugify(text: string): string {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/[^\w-]/g, '');
   }
 
-  selectWidget(widget: Widget) {
-    this.visible = false;
-    this.awaitingPlacement = widget;
-    this.placementMessage = `Click anywhere on the screen to place "${widget.name}"`;
+  // ===== FILTERED DISPLAY DATA =====
+  showcaseWidgets: Widget[] = [];
+  groupedWidgets: Map<string, Widget[]> = new Map();
+
+  // ===== TAG FILTER =====
+  allTags: string[] = [];
+  selectedTags: string[] = [];
+  filteredTags: string[] = [];
+
+  ngOnInit() {
+    // Initialize display
+    this.showcaseWidgets = [...this.widgets];
+
+    // Build unique tags
+    this.allTags = Array.from(
+      new Set(this.widgets.flatMap(w => w.tags || []))
+    );
+
+    // Group widgets by category
+    this.groupWidgetsByCategory();
   }
 
-  onScreenClick(event: MouseEvent) {
-    if (!this.awaitingPlacement) return;
+  // ==========================
+  // GROUP WIDGETS BY CATEGORY
+  // ==========================
+  groupWidgetsByCategory() {
+    this.groupedWidgets.clear();
+    
+    this.showcaseWidgets.forEach(widget => {
+      const category = widget.category;
+      if (!this.groupedWidgets.has(category)) {
+        this.groupedWidgets.set(category, []);
+      }
+      this.groupedWidgets.get(category)!.push(widget);
+    });
+  }
 
-    const placed: PlacedWidget = {
-      ...this.awaitingPlacement,
-      x: event.clientX,
-      y: event.clientY,
-    };
+  get categoriesArray() {
+    return Array.from(this.groupedWidgets.keys());
+  }
 
-    this.placedWidgets.push(placed);
+  // ==========================
+  // FILTER LOGIC (CENTRALIZED)
+  // ==========================
+  applyFilters() {
+    this.showcaseWidgets = this.widgets.filter(widget => {
 
-    setTimeout(() => {
-      this.placementMessage = null;
-    }, 3000);
+      const tagsMatch =
+        !this.selectedTags.length ||
+        this.selectedTags.every(tag =>
+          widget.tags?.includes(tag)
+        );
 
-    this.awaitingPlacement = null;
+      return tagsMatch;
+    });
+
+    // Re-group after filtering
+    this.groupWidgetsByCategory();
+  }
+
+  // ==========================
+  // TAG AUTOCOMPLETE
+  // ==========================
+  filterTags(event: AutoCompleteCompleteEvent) {
+    const query = event.query.toLowerCase();
+    this.filteredTags = this.allTags.filter(tag =>
+      tag.toLowerCase().includes(query)
+    );
+  }
+
+  onTagsChange() {
+    this.applyFilters();
   }
 }

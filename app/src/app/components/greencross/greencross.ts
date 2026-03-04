@@ -101,7 +101,7 @@ export class GreenCrossComponent implements OnInit{
     if (production === 3) return 'bad';
     if (production === 2) return 'ok';
     if (production === 1) return 'good';
-    return 'good'; // >100 also considered good
+    return 'good';
   }
 
   // Get status for a day based on productionData

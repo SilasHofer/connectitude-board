@@ -1,0 +1,21 @@
+ <a [routerLink]="referrer" class="back-btn"><img src="/icons/back.png" class="back" alt="back"><i class="pi pi-chevron-left"></i> Back</a>
+<div class="widget-details-holder">
+  <div>
+    <h2 class="widget-name">{{ widget?.name || 'Undefined Widget' }}</h2>
+    <p class="widget-description">{{ widget?.description}}</p>
+
+    <div class="chip-holder">
+      @for (tag of widget?.tags || []; track widget?.name) {
+        <p-chip [label]="tag"></p-chip>
+      }
+    </div>
+
+    <!-- <p-button label="Add Widget" id="add-widget-btn" [disabled]="!widget"></p-button> -->
+  </div>
+
+  <div>
+    @if (widget?.img) {
+      <img [ngSrc]="'/widgets/' + widget!.img" alt="Image of {{ widget?.name || 'Undefined Widget' }}" class="widget-image" width="250" height="250" />
+    }
+  </div>
+</div>

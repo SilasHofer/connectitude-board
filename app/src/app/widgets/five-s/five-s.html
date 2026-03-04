@@ -1,0 +1,206 @@
+@if (loading) {
+  <div class="five-s-board">
+    <div class="header">
+      <h3>5S Audit Board</h3>
+    </div>
+    <div class="audit-items">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="audit-card skeleton-card">
+          <p-skeleton width="100%" height="2rem" [style]="{'margin-bottom': '0.5rem'}"></p-skeleton>
+          <p-skeleton width="100%" height="1rem"></p-skeleton>
+        </div>
+      }
+    </div>
+  </div>
+} @else if (board) {
+  <div class="five-s-board">
+    <div class="header">
+      <h3>5S Audit Board</h3>
+      <p-button
+        label="Add Audit"
+        icon="pi pi-plus"
+        (click)="showAddDialog = true"
+        [style]="{'margin-left': 'auto'}" />
+    </div>
+
+    <div class="audit-items">
+      @for (item of board.auditItems; track item.id) {
+        <div class="audit-card" (click)="editItemDialog(item)">
+          <div class="card-header">
+            <h4>{{ item.area }}</h4>
+            <span class="date">{{ item.date | date:'short' }}</span>
+          </div>
+
+          <div class="scores-grid">
+            <div class="score-item">
+              <label>Sort</label>
+              <span class="score-value" [ngClass]="getScoreColor(item.scores.sort)">
+                {{ item.scores.sort }}
+              </span>
+            </div>
+            <div class="score-item">
+              <label>Set In Order</label>
+              <span class="score-value" [ngClass]="getScoreColor(item.scores.setInOrder)">
+                {{ item.scores.setInOrder }}
+              </span>
+            </div>
+            <div class="score-item">
+              <label>Shine</label>
+              <span class="score-value" [ngClass]="getScoreColor(item.scores.shine)">
+                {{ item.scores.shine }}
+              </span>
+            </div>
+            <div class="score-item">
+              <label>Standardize</label>
+              <span class="score-value" [ngClass]="getScoreColor(item.scores.standardize)">
+                {{ item.scores.standardize }}
+              </span>
+            </div>
+            <div class="score-item">
+              <label>Sustain</label>
+              <span class="score-value" [ngClass]="getScoreColor(item.scores.sustain)">
+                {{ item.scores.sustain }}
+              </span>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            @if (item.notes) {
+              <div class="notes">
+                <i class="pi pi-comment"></i>
+                {{ item.notes }}
+              </div>
+            }
+            <div class="total-score" [ngClass]="getTotalColor(calculateTotal(item))">
+              <strong>Total:</strong>
+              <span>{{ calculateTotal(item) }}/25</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (board.auditItems.length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-inbox"></i>
+          <p>No audit items yet. Click "Add Audit" to create your first one.</p>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<p-dialog
+  [header]="showEditDialog ? 'Edit Audit' : 'Add Audit'"
+  [visible]="showAddDialog || showEditDialog"
+  (visibleChange)="showAddDialog = $event; showEditDialog = $event"
+  [modal]="true"
+  [closable]="true"
+  appendTo="body"
+  [baseZIndex]="10000"
+  [style]="{ maxWidth: '600px' }"
+  (onHide)="onEditDialogClose()">
+    <div class="p-fluid">
+      <div class="p-field">
+        <label for="area">Area/Station</label>
+        <input id="area" type="text" pInputText [(ngModel)]="newArea" placeholder="e.g., Production Line 1" />
+      </div>
+
+      <div class="scores-section">
+        <h4>Scores (1-5)</h4>
+
+        <div class="p-field score-field">
+          <label for="sort">Sort (Seiri)</label>
+          <p-inputNumber
+            id="sort"
+            [(ngModel)]="newScores.sort"
+            [min]="1"
+            [max]="5"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            decrementButtonClass="p-button-secondary"
+            incrementButtonClass="p-button-secondary"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus">
+          </p-inputNumber>
+        </div>
+
+        <div class="p-field score-field">
+          <label for="setInOrder">Set In Order (Seiton)</label>
+          <p-inputNumber
+            id="setInOrder"
+            [(ngModel)]="newScores.setInOrder"
+            [min]="1"
+            [max]="5"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            decrementButtonClass="p-button-secondary"
+            incrementButtonClass="p-button-secondary"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus">
+          </p-inputNumber>
+        </div>
+
+        <div class="p-field score-field">
+          <label for="shine">Shine (Seiso)</label>
+          <p-inputNumber
+            id="shine"
+            [(ngModel)]="newScores.shine"
+            [min]="1"
+            [max]="5"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            decrementButtonClass="p-button-secondary"
+            incrementButtonClass="p-button-secondary"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus">
+          </p-inputNumber>
+        </div>
+
+        <div class="p-field score-field">
+          <label for="standardize">Standardize (Seiketsu)</label>
+          <p-inputNumber
+            id="standardize"
+            [(ngModel)]="newScores.standardize"
+            [min]="1"
+            [max]="5"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            decrementButtonClass="p-button-secondary"
+            incrementButtonClass="p-button-secondary"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus">
+          </p-inputNumber>
+        </div>
+
+        <div class="p-field score-field">
+          <label for="sustain">Sustain (Shitsuke)</label>
+          <p-inputNumber
+            id="sustain"
+            [(ngModel)]="newScores.sustain"
+            [min]="1"
+            [max]="5"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            decrementButtonClass="p-button-secondary"
+            incrementButtonClass="p-button-secondary"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus">
+          </p-inputNumber>
+        </div>
+      </div>
+
+      <div class="p-field">
+        <label for="notes">Notes (Optional)</label>
+        <input id="notes" type="text" pInputText [(ngModel)]="newNotes" placeholder="Additional comments..." />
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      @if (showEditDialog) {
+        <p-button label="Delete" class="delete" (click)="deleteItem()" />
+        <p-button label="Save" (click)="editItem()" [disabled]="!newArea || newArea.trim() === ''" />
+      } @else {
+        <p-button label="Add" (click)="addItem()" [disabled]="!newArea || newArea.trim() === ''" />
+      }
+    </div>
+</p-dialog>

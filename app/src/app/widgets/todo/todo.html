@@ -1,0 +1,112 @@
+@if (loading) {
+  <div class="todo-board">
+    <div class="columns">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="column skeleton-column">
+          <p-skeleton width="100%" height="2rem" [style]="{'margin-bottom': '0.5rem'}"></p-skeleton>
+          @for (j of [1, 2, 3]; track j) {
+            <div class="skeleton-card">
+              <p-skeleton width="80%" height="1.5rem" [style]="{'margin-bottom': '0.5rem'}"></p-skeleton>
+              <p-skeleton width="100%" height="1rem"></p-skeleton>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+} @else if (board) {
+  <div class="todo-board">
+    <div class="columns" cdkDropListGroup>
+      @for (column of board.columns; track column.id) {
+        <div class="column"
+          cdkDropList
+          [id]="column.id"
+          [cdkDropListData]="column.tasks"
+          (cdkDropListDropped)="onTaskMoved($event)">
+
+          <div class="sticky-column-header">
+            <h4>{{ column.name }}</h4>
+          </div>
+
+          @for (task of column.tasks; track task.id) {
+            <div class="card"
+              cdkDrag
+              [cdkDragData]="task"
+              (click)="editTaskDialog(task)"
+              >
+                {{ task.title }}
+              <p>{{ task.description }}</p>
+              @if (task.assignees && task.assignees.length > 0) {
+                <div class="assignee-count">
+                  <i class="pi pi-users"></i>
+                  {{ task.assignees.length }} {{ task.assignees.length === 1 ? 'assignee' : 'assignees' }}
+                </div>
+              }
+            </div>
+          }
+          @if (column.order === 0) {
+            <p-button label="Add Task" class="add-task-btn" icon="pi pi-plus" iconPos="left" (click)="showAddDialog = true" />
+          }
+        </div>
+      }
+    </div>
+  </div>
+}
+
+
+<p-dialog
+  [header]="showEditDialog ? 'Edit Task' : 'Add Task'"
+  [visible]="showAddDialog || showEditDialog"
+  (visibleChange)="showAddDialog = $event; showEditDialog = $event"
+  [modal]="true"
+  [closable]="true"
+  appendTo="body"
+  [baseZIndex]="10000"
+  [style]="{ maxWidth: '1000px' }"
+  (onHide)="onEditDialogClose()"
+  >
+    <div class="p-fluid">
+      <div class="p-field">
+        <label for="task-title">Title</label>
+        <input id="task-title" type="text" pInputText [(ngModel)]="newTaskTitle" />
+      </div>
+      <div class="p-field">
+        <label for="task-description">Description</label>
+        <input id="task-description" type="text" pInputText [(ngModel)]="newTaskDescription" />
+      </div>
+      <div class="p-field">
+        <label for="task-assignees">Assignees</label>
+        <p-multiSelect 
+          id="task-assignees"
+          [(ngModel)]="selectedAssignees"
+          [options]="availableUsers"
+          optionLabel="name"
+          placeholder="Select assignees"
+          selectedItemsLabel="{0} people assigned"
+          [filter]="true"
+          filterPlaceholder="Search users"
+          [showToggleAll]="false"
+          display="chip"
+          appendTo="body"
+          [style]="{ width: '100%' }">
+        </p-multiSelect>
+      </div>
+      @if (selectedAssignees && selectedAssignees.length > 0) {
+        <div class="assigned-users-list">
+          <div class="assigned-users">
+            @for (user of selectedAssignees; track user.id) {
+              <span class="assigned-user-chip">{{ user.name }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div class="dialog-actions">
+      @if (showEditDialog) {
+        <p-button label="Delete" class="delete" (click)="deleteTask()" />
+        <p-button label="Save" (click)="editTask()" [disabled]="!newTaskTitle || newTaskTitle.trim() === ''" />
+      } @else {
+        <p-button label="Add" (click)="addTask()" [disabled]="!newTaskTitle || newTaskTitle.trim() === ''" />
+      }
+    </div>
+</p-dialog>

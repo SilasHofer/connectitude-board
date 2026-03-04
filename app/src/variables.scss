@@ -1,37 +1,36 @@
 // Primary colors
-$blue: #4BAEE2;
-$blue2: #63BBE9;
-$blue3: #BDE0F0;
-$blue4: #DEF2F9;
+$dark-blue: #4BAEE2;
+$blue: #63BBE9;
+$light-blue: #BDE0F0;
+$lighter-blue: #DEF2F9;
 
 $black: #010101;
-$black2: #3E3E3D;
-$black3: #999A9B;
-$black4: #CECECD;
+$darkgrey: #3E3E3D;
+$grey: #999A9B;
+$light-grey: #CECECD;
 
 $white: #FFFFFF;
-$white2: #F0F8FA;
+$light-white: #F0F8FA;
 
-
-// stop colors 
-$green: #82C341;
-$green2: #B3D1A9;
-$yellow: #FDD835;
-$red: #EF5350;
-$orange: #FFA726;
-$dark-dlue: #1F3A93;
-$pink: #D279E2;
-$pink2: #E4B9B9;
-$grey: #DBD1CE;
-$grey2: #A9A9A9;
-$grey3: #D9D9D9;
+// stop colors
+$stop-green: #82C341;
+$stop-green2: #B3D1A9;
+$stop-yellow: #FDD835;
+$stop-red: #EF5350;
+$stop-orange: #FFA726;
+$stop-dark-blue: #1F3A93;
+$stop-pink: #D279E2;
+$stop-pink2: #E4B9B9;
+$stop-grey: #DBD1CE;
+$stop-grey2: #A9A9A9;
+$stop-grey3: #D9D9D9;
 
 // Font
 $font: Roboto, sans-serif;
 
 .headings {
     font-family: $font;
-    font-weight: 300;
+    font-weight: 400;
     font-size: 57px;
     font-style: normal;
     letter-spacing: 0;
@@ -46,7 +45,7 @@ h1 {
     font-style: normal;
     letter-spacing: 0;
     line-height: 100%;
-    color: #000000;
+    color: #ffffff;
 }
 
 h2 {

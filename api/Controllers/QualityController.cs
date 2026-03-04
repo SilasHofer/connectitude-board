@@ -84,6 +84,36 @@ public class QualityController : ControllerBase
 
             var dailyWaste = _calculationService.CalculateWaste(wastesJson);
 
+            try
+            {
+                var wasteDict = JsonSerializer.Deserialize<Dictionary<string, decimal>>(dailyWaste);
+                if (wasteDict == null || wasteDict.Count == 0)
+                {
+                    var generated = new Dictionary<string, decimal>();
+                    var startDate = new DateTime(from.Year, from.Month, 1);
+                    var lastDay = new DateTime(from.Year, from.Month, DateTime.DaysInMonth(from.Year, from.Month));
+                    var endDate = lastDay > DateTime.Today ? DateTime.Today : lastDay;
+                    for (var d = startDate; d <= endDate; d = d.AddDays(1))
+                    {
+                        generated[d.ToString("yyyy-MM-dd")] = 0m;
+                    }
+                    dailyWaste = JsonSerializer.Serialize(generated);
+                }
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Error deserializing daily waste; generating empty month");
+                var generated = new Dictionary<string, decimal>();
+                var startDate = new DateTime(from.Year, from.Month, 1);
+                var lastDay = new DateTime(from.Year, from.Month, DateTime.DaysInMonth(from.Year, from.Month));
+                var endDate = lastDay > DateTime.Today ? DateTime.Today : lastDay;
+                for (var d = startDate; d <= endDate; d = d.AddDays(1))
+                {
+                    generated[d.ToString("yyyy-MM-dd")] = 0m;
+                }
+                dailyWaste = JsonSerializer.Serialize(generated);
+            }
+
             var result = _calculationService.CaluculateQuality(producdeUnitsJson,dailyWaste);
 
             return Ok(result);

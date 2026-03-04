@@ -1,0 +1,40 @@
+<div class="attendance-widget" [class.has-tasks]="showTasks">
+  <div class="attendance-header">
+    <div class="name-column">Person</div>
+    <ng-container *ngFor="let day of people[0]?.days; let i = index">
+      <div class="week-divider" *ngIf="i === 7 || i === 14"></div>
+      <div class="day-header">
+        <div>{{ getDayLabel(day.date) }}</div>
+        <div>{{ getDateLabel(day.date) }}</div>
+      </div>
+    </ng-container>
+
+    <div class="task-column task-header" *ngIf="showTasks">
+      Current Task
+    </div>
+  </div>
+
+  <div class="attendance-body">
+    <div class="attendance-row" *ngFor="let person of people">
+      <div class="name-column">
+        {{ person.name }}
+      </div>
+
+      <ng-container *ngFor="let day of person.days; let i = index">
+        <div class="week-divider" *ngIf="i === 7 || i === 14"></div>
+        <div class="day-cell"
+             [ngClass]="'day-cell--' + day.status"
+             (click)="onCellClick(day)"
+             [style.cursor]="day.status === 'weekend' ? 'default' : 'pointer'">
+        </div>
+      </ng-container>
+
+      <div class="task-column" *ngIf="showTasks">
+        <input type="text"
+               [value]="person.task || ''"
+               (input)="onTaskChange(person, $event)"
+               placeholder="Enter task...">
+      </div>
+    </div>
+  </div>
+</div>
