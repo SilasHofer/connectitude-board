@@ -2,7 +2,7 @@
     <div class="container">
         <div class="logo"><h2 >Connectitude Boards</h2></div>
         <img src="/icons/connectitude-logo.png" alt="Connectitude Logo">
-        
+
         <ul>
             <li>
                 <a class="body-large" routerLink="/home"
@@ -18,6 +18,11 @@
                 <a class="body-large" routerLink="/test"
                 routerLinkActive="active"
                 ariaCurrentWhenActive="page">Test</a>
+            </li>
+            <li *ngFor="let id of registry.layoutIds()">
+              <a [routerLink]="['/dashboard', id]" routerLinkActive="active">
+                Layout {{ id }}
+              </a>
             </li>
         </ul>
     </div>

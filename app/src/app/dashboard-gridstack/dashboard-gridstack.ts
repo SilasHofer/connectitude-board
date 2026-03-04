@@ -15,6 +15,9 @@ import { GreenCross } from '../widgets/green-cross/greencross';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
+import { ActivatedRoute } from '@angular/router';
+import { LayoutRegistryService} from '../services/layout-registry.service';
+
 interface WidgetConfig {
   id: string;
   x: number;
@@ -41,6 +44,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 export class DashboardComponent implements AfterViewInit, OnDestroy {
   private grid?: GridStack;
   private deleteSub!: Subscription;
+  private routeSub!: Subscription;
 
   private readonly STORAGE_KEY = 'dashboard-layouts';
   private isRebuilding = false;
@@ -49,7 +53,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
-    private actions: LayoutActionsService
+    private actions: LayoutActionsService,
+    private route: ActivatedRoute,
+    private registry: LayoutRegistryService
   ) {}
 
 
@@ -142,7 +148,23 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     setTimeout(() => {
       this.initGrid();
-      this.rebuildGridFromWidgets();
+
+      this.routeSub = this.route.paramMap.subscribe(params => {
+        const paramId = params.get('layoutId');
+        if (paramId) {
+          const store = this.readStore();
+          const layout = store[paramId];
+          if (layout) {
+            this.currentLayoutId = paramId;
+            this.widgets = layout.widgets ?? [];
+            this.selectedWidgetId = null;
+            this.updateWidgetCounter();
+            this.rebuildGridFromWidgets();
+          }
+        } else {
+          this.rebuildGridFromWidgets();
+        }
+      });
     }, 10);
 
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
@@ -151,8 +173,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.removeWidget(this.selectedWidgetId);
       }
     });
-      this.actions.save$.subscribe(() => {
-    this.saveLayout();
+
+    this.actions.save$.subscribe(() => {
+      this.saveLayout();
     });
 
     this.actions.load$.subscribe(() => {
@@ -246,6 +269,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.selectedWidgetId = null;
 
     this.rebuildGridFromWidgets();
+    this.registry.refresh()
   }
 
   saveLayout() {
@@ -280,6 +304,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     };
 
     this.writeStore(store);
+    this.registry.refresh()
   }
 
   clearLayout() {
