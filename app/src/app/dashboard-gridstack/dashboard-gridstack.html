@@ -39,11 +39,14 @@
 
       @if (widget.componentType && getComponentClass(widget.componentType)) {
         <div class="grid-stack-item-content">
-          <div class="widget-wrapper">
-            <ng-container
-              *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: widget.inputs">
-            </ng-container>
-          </div>
+        <app-widget-wrapper
+          [editMode]="editMode"
+          [widgetType]="widgetMetadata[widget.componentType]?.label || widget.componentType"
+        >
+          <ng-container
+            *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: widget.inputs">
+          </ng-container>
+        </app-widget-wrapper>
         </div>
       }
       @else {

@@ -6,9 +6,16 @@ import { Subscription } from 'rxjs';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
+import { Todo } from '../widgets/todo/todo';
+import { FiveS } from '../widgets/five-s/five-s';
+import { CalendarComponent } from '../widgets/calendar/calendar';
+import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
+import { GreenCross } from '../widgets/green-cross/greencross';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+
 
 import { ActivatedRoute } from '@angular/router';
 import { LayoutRegistryService} from '../services/layout-registry.service';
@@ -36,6 +43,7 @@ type LayoutStore = Record<string, DashboardLayout>;
   selector: 'app-dashboard',
   standalone: true,
   imports: [CommonModule, FormsModule, DialogModule, ButtonModule, LayoutPreviewComponent, LayoutPreviewComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -47,7 +55,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private readonly STORAGE_KEY = 'dashboard-layouts';
   private isRebuilding = false;
   private suppressNextSave = false;
-
+  editMode = true;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -186,6 +194,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
     this.actions.lock$.subscribe(() => {
       this.toggleLockAllWidgets();
+      this.editMode = !this.editMode;
+      this.cdr.detectChanges();
     });
   }
 
@@ -599,4 +609,4 @@ toggleLockAllWidgets() {
     }
 
   }
-}''
+}
