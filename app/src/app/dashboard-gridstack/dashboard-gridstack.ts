@@ -12,7 +12,7 @@ import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
-
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
@@ -62,7 +62,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private route: ActivatedRoute,
     private registry: LayoutRegistryService,
     private api: ApiService,
-    private layoutRenderer: LayoutRendererService
+    private layoutRenderer: LayoutRendererService,
+    private settingsModal: WidgetSettingsModalService
   ) {}
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
@@ -191,7 +192,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
     });
-    this.actions.lock$.subscribe(() => {
+   this.actions.lock$.subscribe(() => {
+      this.settingsModal.closeAll();
       this.toggleLockAllWidgets();
       this.editMode = !this.editMode;
       this.cdr.detectChanges();

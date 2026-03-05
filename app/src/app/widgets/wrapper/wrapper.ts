@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { SettingsModalComponent } from '../../components/settings-modal/settings-modal';
+import { WidgetSettingsModalService } from '../../services/widget-settings-modal';
 
 @Component({
   selector: 'app-widget-wrapper',
@@ -12,16 +13,21 @@ import { SettingsModalComponent } from '../../components/settings-modal/settings
 export class WrapperComponent {
   @Input() editMode = false;
   @Input() widgetType = '';
+  @Input() widgetId = '';
 
-  configOpen = false;
+openWidgetId$;
 
+constructor(private modal: WidgetSettingsModalService) {
+  this.openWidgetId$ = this.modal.openWidgetId$;
+}
   openConfig(event?: MouseEvent): void {
     event?.stopPropagation();
     if (!this.editMode) return;
-    this.configOpen = true;
+    if (!this.widgetId) return;
+    this.modal.open(this.widgetId);
   }
 
   closeConfig(): void {
-    this.configOpen = false;
+    this.modal.close();
   }
 }

@@ -9,11 +9,11 @@
       <img src="/icons/settings.png" alt="" />
     </button>
   </div>
-<div class="widget-body">
-  <ng-content></ng-content>
-</div>
+  <div class="widget-body">
+    <ng-content></ng-content>
+  </div>
   <app-settings-modal
-  [open]="configOpen"
+    [open]="(openWidgetId$ | async) === widgetId"
   [widgetType]="widgetType"
     (closed)="closeConfig()"/>
 </div>

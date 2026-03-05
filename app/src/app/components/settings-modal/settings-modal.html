@@ -1,16 +1,28 @@
 <div
-  class="config-overlay"
-  *ngIf="open"
-  (click)="onOverlayClick($event)"
-  role="dialog"
-  aria-modal="true">
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  style="position: fixed; left: 50%; top: 50%; width: 0; height: 0;"
+></div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  [cdkConnectedOverlayBackdropClass]="'config-backdrop'"
+  [cdkConnectedOverlayPanelClass]="'config-panel'"
+  [cdkConnectedOverlayPositions]="positions"
+  (backdropClick)="close()"
+  (detach)="close()"
+>
   <div class="config-modal" (click)="$event.stopPropagation()">
     <div class="config-header">
       <div class="config-title">Widget settings</div>
       <button type="button" class="config-close" (click)="close()" aria-label="Close" title="Close">✕</button>
     </div>
-  <div class="config-body">
-    {{ widgetType }}
+
+    <div class="config-body">
+      {{ widgetType }}
+    </div>
   </div>
-  </div>
-</div>
+</ng-template>
