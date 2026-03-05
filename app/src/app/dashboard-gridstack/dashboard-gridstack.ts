@@ -42,8 +42,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, LayoutPreviewComponent, LayoutPreviewComponent],
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, LayoutPreviewComponent],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })

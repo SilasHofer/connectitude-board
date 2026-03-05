@@ -6,14 +6,14 @@ export class LayoutActionsService {
 
   private saveSubject = new Subject<void>();
   private loadSubject = new Subject<void>();
-  private lockSource = new Subject<void>();
-  
 
   save$ = this.saveSubject.asObservable();
   load$ = this.loadSubject.asObservable();
 
-  private lockSubject = new Subject<void>();
+  private lockSubject = new Subject<boolean>();
   lock$ = this.lockSubject.asObservable();
+
+  editMode = false;
 
   triggerSave() {
     this.saveSubject.next();
@@ -24,7 +24,7 @@ export class LayoutActionsService {
   }
 
   triggerLock() {
-    this.lockSubject.next();
+    this.editMode = !this.editMode;
+    this.lockSubject.next(this.editMode);
   }
-
 }

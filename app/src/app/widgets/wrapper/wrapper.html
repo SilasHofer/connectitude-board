@@ -1,0 +1,19 @@
+<div class="widget-wrapper">
+  <div class="widget-topbar" *ngIf="editMode">
+    <button
+      class="settings-btn"
+      type="button"
+      (click)="openConfig($event)"
+      aria-label="Widget settings"
+      title="Settings">
+      <img src="/icons/settings.png" alt="" />
+    </button>
+  </div>
+<div class="widget-body">
+  <ng-content></ng-content>
+</div>
+  <app-settings-modal
+  [open]="configOpen"
+  [widgetType]="widgetType"
+    (closed)="closeConfig()"/>
+</div>
