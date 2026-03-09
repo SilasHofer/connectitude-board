@@ -23,7 +23,7 @@ type Category = 'Live Production Data' | 'SQCDP' | 'Other';
  * Tags
  * Add more if needed
  */
-type Tag = 'production' | 'units' | 'performance' | 'SQCDP' | 'quality' | 'cost' | 'delivery' | 'people' | 'Live Production Data' | 'Metric' | 'attendance' | 'todo' | '5s';
+type Tag = 'production' | 'units' | 'performance' | 'SQCDP' | 'quality' | 'cost' | 'delivery' | 'people' | 'Live Production Data' | 'Metric' | 'attendance' | 'todo' | '5s' | 'overview';
 
 /**
  * Widget Data and Default Config
@@ -50,6 +50,15 @@ export const WIDGET_DATA: Widget[] = [
     defaultConfig: {
       type: 'HELLO',
     }
+  },
+  {
+    id: '2a',
+    name: 'SQCDP',
+    category: 'SQCDP',
+    preview: 'Widget Preview',
+    description: 'Shows all SQCDP widgets in a single view',
+    img: 'green-cross.png',
+    tags: ['SQCDP', 'overview']
   },
   {
     id: '3',

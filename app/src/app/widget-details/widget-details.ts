@@ -24,9 +24,17 @@ export class WidgetDetails {
   widget = WIDGET_DATA.find(w => w.name === this.formattedWidgetName(this.widgetNameFromPath));
 
   formattedWidgetName(name: string): string {
+    const acronyms: Record<string, string> = {
+      sqcdp: 'SQCDP'
+    };
+
     return name
-    .split('-')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+      .split('-')
+      .map(word => {
+        const lower = word.toLowerCase();
+        if (acronyms[lower]) return acronyms[lower];
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      })
+      .join(' ');
   }
 }

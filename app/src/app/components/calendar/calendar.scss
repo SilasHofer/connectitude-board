@@ -25,7 +25,8 @@ $People: #391675;
 
 .calendar {
   user-select: none;
-  width: 300px;
+  width: 100%;
+  max-width: 300px;
   font-family: "Roboto", sans-serif;
 
   .letter-header{
@@ -124,5 +125,21 @@ $People: #391675;
     height: 15px;
     width: 15px;
     padding-right: 5px;
+  }
+
+  @media (max-width: 450px) {
+    .header {
+      padding: 0 8px 5px 10px;
+    }
+
+    .weekdays {
+      font-size: 0.8rem;
+    }
+
+    .day,
+    .empty {
+      padding: 6px;
+      margin: 1px;
+    }
   }
 }
