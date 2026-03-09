@@ -9,12 +9,12 @@ services:
       - .:/app
       - /app/node_modules
 
-  frontend-prod:
-    build:
-      context: .
-      target: production
-    ports:
-      - "8080:80"
+  # frontend-prod:
+  #   build:
+  #     context: .
+  #     target: production
+  #   ports:
+  #     - "8080:80"
 
   frontend-test:
     build:

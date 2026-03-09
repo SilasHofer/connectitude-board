@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AddWidgetComponent } from './add_widget';
+import { AddWidgetComponent } from './add-widget';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { DataViewModule } from 'primeng/dataview';
