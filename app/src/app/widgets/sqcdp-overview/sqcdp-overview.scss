@@ -1,0 +1,42 @@
+.sqcdp-overview {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  grid-gap: 0.75rem;
+  height: 100%;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+.sqcdp-section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.sqcdp-section-header {
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.sqcdp-section-body {
+  flex: 1;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sqcdp-section-body app-calendar,
+.sqcdp-section-body app-greenCross {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+

@@ -98,6 +98,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultH: 10,
       defaultInputs: { type: 'People' }
     },
+    'sqcdp': {
+      label: 'SQCDP',
+      defaultW: 20,
+      defaultH: 14
+    },
     'three-week-attendance': {
       label: 'Three Week Attendance',
       defaultW: 11,

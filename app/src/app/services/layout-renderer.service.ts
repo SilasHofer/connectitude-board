@@ -7,6 +7,7 @@ import { FiveS } from '../widgets/five-s/five-s';
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
+import { SqcdpOverviewComponent } from '../widgets/sqcdp-overview/sqcdp-overview';
 
 export interface WidgetConfig {
   id: string;
@@ -35,6 +36,9 @@ export class LayoutRendererService {
   readonly componentMap: Record<string, Type<any>> = {
     'produced-units': ProducedUnits,
     'green-cross': GreenCross,
+    'sqcdp': SqcdpOverviewComponent,
+    // Backwards compatibility for older layouts
+    'sqcdp-overview': SqcdpOverviewComponent,
     'calendar': CalendarComponent,
     'three-week-attendance': ThreeWeekAttendanceComponent,
     'three-week-attendance-tasks': ThreeWeekAttendanceComponent,
