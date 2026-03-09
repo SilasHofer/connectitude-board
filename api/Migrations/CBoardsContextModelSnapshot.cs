@@ -33,6 +33,10 @@ namespace api.Migrations
                     b.Property<int>("CompanyId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -133,6 +137,20 @@ namespace api.Migrations
                     b.HasIndex("CurrentTaskId");
 
                     b.ToTable("Operators");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CurrentTaskId = 1,
+                            Name = "Elias"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CurrentTaskId = 1,
+                            Name = "Silas"
+                        });
                 });
 
             modelBuilder.Entity("Api.Models.Standup", b =>
@@ -421,6 +439,14 @@ namespace api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("WorkTasks");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Put together the components of Widget A.",
+                            Name = "Assemble Widget A"
+                        });
                 });
 
             modelBuilder.Entity("Api.Models.BoardLayout", b =>

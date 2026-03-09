@@ -115,6 +115,15 @@ namespace Api.Data
                 .WithMany()
                 .HasForeignKey(gce => gce.WidgetGreenCrossId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Example data to test
+            modelBuilder.Entity<Operator>().HasData(
+                new Operator { Id = 1, Name = "Elias", CurrentTaskId = 1 },
+                new Operator { Id = 2, Name = "Silas", CurrentTaskId = 1 }
+            );
+            modelBuilder.Entity<WorkTask>().HasData(
+                new WorkTask { Id = 1, Name = "Assemble Widget A", Description = "Put together the components of Widget A." }
+            );
         }
     }
 }
