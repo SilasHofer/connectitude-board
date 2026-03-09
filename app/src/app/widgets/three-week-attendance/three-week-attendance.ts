@@ -187,4 +187,19 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     this.daysPerWeek = days;
     this.saveData();
   }
+
+  getDayDominantStatus(dayIndex: number): AttendanceStatus {
+    const priority: Record<string, number> = { holiday: 4, absent: 3, late: 2, present: 1 };
+    const counts: Partial<Record<AttendanceStatus, number>> = {};
+    for (const person of this.people) {
+      const day = this.getVisibleDays(person)[dayIndex];
+      if (!day || day.status === 'weekend') continue;
+      counts[day.status] = (counts[day.status] ?? 0) + 1;
+    }
+    const entries = Object.entries(counts) as [AttendanceStatus, number][];
+    if (!entries.length) return 'present';
+    return entries.sort((a, b) =>
+      b[1] !== a[1] ? b[1] - a[1] : priority[b[0]] - priority[a[0]]
+    )[0][0];
+  }
 }

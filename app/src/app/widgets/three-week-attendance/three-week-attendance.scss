@@ -237,6 +237,24 @@ repeat(var(--days-per-week), #{$day-width});
   }
 }
 
+.summary-row {
+  border-top: 2px solid $lighter-grey;
+  margin-top: 2px;
+  background-color: transparent !important;
+}
+
+.summary-label {
+  font-weight: 600;
+  font-size: 11px;
+  color: $darkgrey;
+  font-style: italic;
+}
+
+.summary-cell {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
 /* Status & Legend Colors */
 .day-cell--present,
 .legend-dot--present  { background-color: $green; }
