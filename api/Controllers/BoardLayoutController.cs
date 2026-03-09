@@ -7,7 +7,7 @@ using System.ComponentModel.DataAnnotations;
 namespace api.Controllers
 {
     [ApiController]
-    [Route("api/BoardLayout")]
+    [Route("api/[controller]")]
     public class BoardLayoutController : ControllerBase
     {
         public sealed class WidgetDto
