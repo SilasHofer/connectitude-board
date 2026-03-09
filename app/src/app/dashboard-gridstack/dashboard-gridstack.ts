@@ -1,20 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
-import { WidgetDeleteService } from '../services/widget-delete.service';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
+import { WidgetDeleteService } from '../services/widget-delete.service';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 
 
 import { ActivatedRoute } from '@angular/router';
-import { LayoutRegistryService} from '../services/layout-registry.service';
 import { ApiService, BoardLayoutDto, BoardLayoutWidgetDto } from '../services/api.service';
+import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 
 interface WidgetConfig {
@@ -147,6 +147,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   savedLayoutIds: string[] = [];
 
   currentLayoutId: string | null = null;
+
+  @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
     this.updateWidgetCounter();
@@ -330,17 +332,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   openLoadDialog() {
-    this.api.getBoardLayouts().subscribe({
-      next: layouts => {
-        this.savedLayoutIds = layouts.map(layout => layout.name).sort((a, b) => this.compareLayoutIds(a, b));
-        this.loadDialogVisible = true;
-      },
-      error: () => {
-        const store = this.readStore();
-        this.savedLayoutIds = Object.keys(store).sort((a, b) => this.compareLayoutIds(a, b));
-        this.loadDialogVisible = true;
-      }
-    });
+    this.loadDialogVisible = true;
+  }
+
+  onDialogOpen() {
+    this.layoutPreview?.refresh();
   }
 
   selectLayout(id: string) {
