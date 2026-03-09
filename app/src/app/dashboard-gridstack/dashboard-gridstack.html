@@ -61,7 +61,8 @@
   [contentStyle]="{ padding: '2rem', overflow: 'auto' }"
   [dismissableMask]="true"
   [closable]="true"
-  [closeOnEscape]="true">
+  [closeOnEscape]="true"
+  (onShow)="onDialogOpen()">
 
   <app-layout-preview (layoutSelected)="selectLayout($event)"></app-layout-preview>
 
