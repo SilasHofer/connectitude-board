@@ -1,9 +1,9 @@
-<div class="attendance-widget" [class.has-tasks]="showTasks" [class.has-roles]="showRoles">
+<div class="attendance-widget" [class.has-tasks]="showTasks" [class.has-roles]="showRoles" [style.--days-per-week]="daysPerWeek">
   <div class="attendance-header">
     <div class="name-column">Person</div>
     <div class="role-column" *ngIf="showRoles">Role</div>
-    <ng-container *ngFor="let day of people[0]?.days; let i = index">
-      <div class="week-divider" *ngIf="i === 7 || i === 14"></div>
+    <ng-container *ngFor="let day of headerDays; let i = index">
+      <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
       <div class="day-header">
         <div>{{ getDayLabel(day.date) }}</div>
         <div>{{ getDateLabel(day.date) }}</div>
@@ -24,11 +24,11 @@
         {{ person.role }}
       </div>
 
-      <ng-container *ngFor="let day of person.days; let i = index">
-        <div class="week-divider" *ngIf="i === 7 || i === 14"></div>
+      <ng-container *ngFor="let day of getVisibleDays(person); let i = index">
+        <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
         <div class="day-cell"
-             [ngClass]="'day-cell--' + day.status"
-             (click)="onCellClick(day)"
+             [ngClass]="['day-cell--' + day.status, isSelected(day) ? 'day-cell--selected' : '']"
+             (click)="onCellClick(day, $event)"
              [style.cursor]="day.status === 'weekend' ? 'default' : 'pointer'">
         </div>
       </ng-container>
@@ -41,4 +41,41 @@
       </div>
     </div>
   </div>
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--present"></div>
+      <span>Present</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--absent"></div>
+      <span>Absent</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--late"></div>
+      <span>Late</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--holiday"></div>
+      <span>Holiday</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--weekend"></div>
+      <span>Weekend</span>
+    </div>
+    <div class="workday-toggle">
+      <button [class.active]="daysPerWeek === 5" (click)="setWorkdays(5)">5d</button>
+      <button [class.active]="daysPerWeek === 6" (click)="setWorkdays(6)">6d</button>
+      <button [class.active]="daysPerWeek === 7" (click)="setWorkdays(7)">7d</button>
+    </div>
+  </div>
+</div>
+
+<div class="status-popup" *ngIf="popupVisible"
+     [style.left.px]="popupPosition.x"
+     [style.top.px]="popupPosition.y">
+  <button class="status-btn status-btn--present" (click)="applyStatus('present')">Present</button>
+  <button class="status-btn status-btn--absent" (click)="applyStatus('absent')">Absent</button>
+  <button class="status-btn status-btn--late" (click)="applyStatus('late')">Late</button>
+  <button class="status-btn status-btn--holiday" (click)="applyStatus('holiday')">Holiday</button>
+  <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕ Cancel</button>
 </div>
