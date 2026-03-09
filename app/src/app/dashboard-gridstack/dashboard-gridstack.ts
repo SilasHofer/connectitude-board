@@ -5,10 +5,12 @@ import { GridStack, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { WidgetDeleteService } from '../services/widget-delete.service';
-
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+
 
 import { ActivatedRoute } from '@angular/router';
 import { ApiService, BoardLayoutDto, BoardLayoutWidgetDto } from '../services/api.service';
@@ -35,7 +37,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, LayoutPreviewComponent, LayoutPreviewComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, LayoutPreviewComponent],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -47,7 +49,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private readonly STORAGE_KEY = 'dashboard-layouts';
   private isRebuilding = false;
   private suppressNextSave = false;
-
+  editMode = true;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -55,7 +57,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private route: ActivatedRoute,
     private registry: LayoutRegistryService,
     private api: ApiService,
-    private layoutRenderer: LayoutRendererService
+    private layoutRenderer: LayoutRendererService,
+    private settingsModal: WidgetSettingsModalService
   ) {}
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
@@ -186,8 +189,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
     });
-    this.actions.lock$.subscribe(() => {
+   this.actions.lock$.subscribe(() => {
+      this.settingsModal.closeAll();
       this.toggleLockAllWidgets();
+      this.editMode = !this.editMode;
+      this.cdr.detectChanges();
     });
   }
 
@@ -595,4 +601,4 @@ toggleLockAllWidgets() {
     }
 
   }
-}''
+}
