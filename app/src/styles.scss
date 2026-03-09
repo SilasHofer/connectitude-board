@@ -146,3 +146,11 @@
   padding-left: 5px
 }
 }
+
+.cdk-overlay-backdrop.config-backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.cdk-overlay-container {
+  z-index: 999999;
+}

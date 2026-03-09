@@ -71,6 +71,7 @@ export class Sidebar implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.routerSub?.unsubscribe();
   }
+
   onSaveClick() {
     console.log('SAVE CLICKED');
     this.saveLayout.emit();
