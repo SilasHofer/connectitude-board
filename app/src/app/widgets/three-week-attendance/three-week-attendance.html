@@ -41,6 +41,17 @@
       </div>
     </div>
   </div>
+
+  <div class="attendance-row summary-row">
+    <div class="name-column summary-label">Dominant Status</div>
+    <div class="role-column" *ngIf="showRoles"></div>
+    <ng-container *ngFor="let day of headerDays; let i = index">
+      <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
+      <div class="day-cell day-cell--{{ getDayDominantStatus(i) }} summary-cell"></div>
+    </ng-container>
+    <div class="task-column" *ngIf="showTasks"></div>
+  </div>
+
   <div class="legend">
     <div class="legend-item">
       <div class="legend-dot legend-dot--present"></div>
@@ -57,10 +68,6 @@
     <div class="legend-item">
       <div class="legend-dot legend-dot--holiday"></div>
       <span>Holiday</span>
-    </div>
-    <div class="legend-item">
-      <div class="legend-dot legend-dot--weekend"></div>
-      <span>Weekend</span>
     </div>
     <div class="workday-toggle">
       <button [class.active]="daysPerWeek === 5" (click)="setWorkdays(5)">5d</button>
