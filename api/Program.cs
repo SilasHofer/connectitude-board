@@ -3,6 +3,7 @@ using Api.Services;
 using Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Internal;
+using Internal;
 
 // Load .env file (only loads if it exists - won't fail in Azure)
 Env.Load();
