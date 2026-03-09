@@ -26,8 +26,14 @@ export class ThreeWeekAttendanceComponent implements OnInit {
   @Input() showTasks: boolean = false;
   @Input() showRoles: boolean = false;
 
+  daysPerWeek: 5 | 6 | 7 = 5;
+
+
   private STORAGE_KEY = 'attendanceData';
-  private statusRotation: AttendanceStatus[] = ['present', 'late', 'absent', 'holiday'];
+
+  selected: Set<AttendanceCell> = new Set();
+  popupVisible = false;
+  popupPosition = {x: 0, y: 0};
 
   startMonday = this.getMonday(new Date());
   people: PersonAttendance[] = [];
@@ -42,6 +48,7 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     this.saveData();
   }
 
+
   private loadData() {
     const saved = localStorage.getItem(this.STORAGE_KEY);
     const currentMonday = this.getMonday(new Date()).toISOString();
@@ -49,38 +56,30 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-
         if (parsed.startMonday !== currentMonday) {
           this.resetData(currentMonday);
           return;
         }
-
         this.startMonday = new Date(parsed.startMonday);
-
+        this.daysPerWeek = parsed.daysPerWeek ?? 5;
         this.people = parsed.people.map((person: PersonAttendance) => ({
           ...person,
-          days: person.days.map(day => ({
-            ...day,
-            date: new Date(day.date)
-          }))
+          days: person.days.map((day: AttendanceCell) => ({ ...day, date: new Date(day.date) }))
         }));
-
         return;
       } catch (e) {
-        console.error("Failed to parse attendance data", e);
+        console.error('Failed to parse attendance data', e);
       }
     }
     this.resetData(currentMonday);
   }
 
   private saveData() {
-    localStorage.setItem(
-      this.STORAGE_KEY,
-      JSON.stringify({
-        startMonday: this.startMonday.toISOString(),
-        people: this.people
-      })
-    );
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
+      startMonday: this.startMonday.toISOString(),
+      daysPerWeek: this.daysPerWeek,
+      people: this.people
+    }));
   }
 
   private resetData(startMonday: string) {
@@ -89,12 +88,36 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     this.saveData();
   }
 
-  onCellClick(day: AttendanceCell) {
-    const currentIndex = this.statusRotation.indexOf(day.status);
-    const nextIndex = (currentIndex + 1) % this.statusRotation.length;
+  onCellClick(day: AttendanceCell, event: MouseEvent) {
+    if (day.status === 'weekend') return;
 
-    day.status = this.statusRotation[nextIndex];
+    if (this.selected.has(day)) {
+      this.selected.delete(day);
+    } else {
+      this.selected.add(day);
+    }
+
+    if (this.selected.size > 0) {
+      this.popupPosition = {x: event.clientX, y: event.clientY };
+      this.popupVisible = true;
+    } else {
+      this.popupVisible = false;
+    }
+  }
+
+  applyStatus(status: AttendanceStatus) {
+    this.selected.forEach(cell => cell.status = status);
     this.saveData();
+    this.cancelSelection();
+  }
+
+  cancelSelection() {
+    this.selected.clear();
+    this.popupVisible = false;
+  }
+
+  isSelected(day: AttendanceCell) {
+    return this.selected.has(day);
   }
 
   private generateMockData(): PersonAttendance[] {
@@ -103,22 +126,29 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     return names.map((name, index) => ({
       name,
       role: roles[index],
-      days: this.generate21Days(),
+      days: this.generateDays(),
       task: ''
     }));
   }
 
-  private generate21Days(): AttendanceCell[] {
+  private generateDays(): AttendanceCell[] {
     const days: AttendanceCell[] = [];
     for (let i = 0; i < 21; i++) {
       const date = new Date(this.startMonday);
       date.setDate(this.startMonday.getDate() + i);
-      days.push({
-        date,
-        status: this.randomStatus(),
-      });
+      days.push({ date, status: this.randomStatus() });
     }
     return days;
+  }
+
+  getVisibleDays(person: PersonAttendance): AttendanceCell[] {
+    const result: AttendanceCell[] = [];
+    for (let week = 0; week < 3; week++) {
+      for (let d = 0; d < this.daysPerWeek; d++) {
+        result.push(person.days[week * 7 + d]);
+      }
+    }
+    return result;
   }
 
   private randomStatus(): AttendanceStatus {
@@ -141,5 +171,20 @@ export class ThreeWeekAttendanceComponent implements OnInit {
 
   getDateLabel(date: Date): string {
     return date.getDate().toString();
+  }
+
+  get weekSize() { return this.daysPerWeek; }
+
+  get headerDays(): AttendanceCell[] {
+    return this.people[0] ? this.getVisibleDays(this.people[0]) : [];
+  }
+  isWeekDivider(index: number): boolean {
+    return index === this.daysPerWeek || index === this.daysPerWeek * 2;
+  }
+
+  setWorkdays(days: 5 | 6 | 7) {
+    if (this.daysPerWeek === days) return;
+    this.daysPerWeek = days;
+    this.saveData();
   }
 }
