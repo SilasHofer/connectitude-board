@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Navbar } from './navbar/navbar';
-import { Sidebar } from './sidebarmanue/sidebar';
+import { Sidebar } from './sidebar/sidebar';
 import { LayoutActionsService } from '../services/layout-actions.service';
 
 @Component({

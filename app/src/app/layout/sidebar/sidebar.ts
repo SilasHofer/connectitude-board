@@ -48,7 +48,7 @@ export class Sidebar implements OnInit, OnDestroy {
     {
       label: 'Add Widget',
       icon: '/icons/Addwidgeticon.png',
-      routerLink: '/add_widget',
+      routerLink: '/add-widget',
       css: 'add-widget'
     },
     ];

@@ -24,8 +24,8 @@ interface AutoCompleteCompleteEvent {
   selector: 'add-widget',
   standalone: true,
   imports: [CommonModule, RouterLink, AutoCompleteModule, FormsModule],
-  templateUrl: './add_widget.html',
-  styleUrls: ['./add_widget.scss'],
+  templateUrl: './add-widget.html',
+  styleUrls: ['./add-widget.scss'],
 })
 export class AddWidgetComponent implements OnInit {
 
