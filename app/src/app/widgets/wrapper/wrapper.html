@@ -1,6 +1,7 @@
 <div class="widget-wrapper">
-  <div class="widget-topbar" *ngIf="editMode">
-    <button
+   @if (editMode) {
+  <div class="widget-topbar">
+      <button
       class="settings-btn"
       type="button"
       (click)="openConfig($event)"
@@ -9,6 +10,7 @@
       <img src="/icons/settings.png" alt="" />
     </button>
   </div>
+}
   <div class="widget-body">
     <ng-content></ng-content>
   </div>
