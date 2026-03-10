@@ -39,8 +39,11 @@
               @if (task.assignees && task.assignees.length > 0) {
                 <div class="assignee-count">
                   <i class="pi pi-users"></i>
-                  {{ task.assignees.length }} {{ task.assignees.length === 1 ? 'assignee' : 'assignees' }}
+                  @for (assignee of task.assignees; track assignee.id) {
+                    {{ assignee.name }}@if(!$last) {,}
+                  }
                 </div>
+              
               }
             </div>
           }
