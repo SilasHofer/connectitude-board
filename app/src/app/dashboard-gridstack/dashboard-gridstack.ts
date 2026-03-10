@@ -457,6 +457,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       posY: widget.y,
       width: widget.w,
       height: widget.h,
+      inputs: widget.inputs,
     };
   }
 
@@ -468,7 +469,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       w: widget.width,
       h: widget.height,
       componentType: widget.type ?? undefined,
-      inputs: this.buildInputsFromComponentType(widget.type),
+      inputs: widget.inputs && Object.keys(widget.inputs).length > 0
+        ? widget.inputs as Record<string, any>
+        : this.getDefaultInputsForType(widget.type),
     }));
 
     this.applyLocalLayout(layout.name, widgets);
@@ -498,6 +501,19 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       default:
         return undefined;
     }
+  }
+
+  private getDefaultInputsForType(componentType: string | null): Record<string, any> | undefined {
+    if (!componentType) {
+      return undefined;
+    }
+
+    const metadataDefaults = this.widgetMetadata[componentType]?.defaultInputs;
+    if (metadataDefaults) {
+      return { ...metadataDefaults };
+    }
+
+    return this.buildInputsFromComponentType(componentType);
   }
 
   private applyLocalLayout(layoutId: string, widgets: WidgetConfig[]): void {

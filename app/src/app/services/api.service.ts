@@ -18,6 +18,7 @@ export interface BoardLayoutWidgetDto {
   posY: number;
   width: number;
   height: number;
+  inputs?: Record<string, unknown>;
 }
 
 export interface BoardLayoutDto {

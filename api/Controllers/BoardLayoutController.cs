@@ -3,6 +3,8 @@ using Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Text.Json;
 
 namespace api.Controllers
 {
@@ -17,6 +19,7 @@ namespace api.Controllers
             public float PosY { get; set; }
             public float Width { get; set; }
             public float Height { get; set; }
+            public Dictionary<string, object?> Inputs { get; set; } = new();
         }
 
         public sealed class BoardLayoutDto
@@ -41,10 +44,12 @@ namespace api.Controllers
             var layouts = await _context.BoardLayouts
                 .AsNoTracking()
                 .Include(b => b.Widgets)
-                .Select(layout => ToDto(layout))
                 .ToListAsync();
 
-            return Ok(layouts);
+            var inputLookup = await BuildInputLookupAsync(layouts.SelectMany(layout => layout.Widgets).Select(widget => widget.Id));
+            var dtos = layouts.Select(layout => ToDto(layout, inputLookup)).ToList();
+
+            return Ok(dtos);
         }
 
         // GET api/boardlayout/{name}
@@ -56,7 +61,14 @@ namespace api.Controllers
                 .Include(b => b.Widgets)
                 .FirstOrDefaultAsync(b => b.Name == name);
 
-            return layout == null ? NotFound() : Ok(ToDto(layout));
+            if (layout == null)
+            {
+                return NotFound();
+            }
+
+            var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
+
+            return Ok(ToDto(layout, inputLookup));
         }
 
         // POST api/boardlayout
@@ -73,18 +85,25 @@ namespace api.Controllers
             var companyName = NormalizeCompanyName(request.CompanyName);
             var company = await GetOrCreateCompanyAsync(companyName);
 
+            var mappedWidgets = MapWidgets(request.Widgets);
+
             var layout = new BoardLayout
             {
                 Name = request.Name,
                 CompanyId = company.Id,
                 CompanyName = company.Name,
-                Widgets = MapWidgets(request.Widgets)
+                Widgets = mappedWidgets.Select(item => item.Widget).ToList()
             };
 
             _context.BoardLayouts.Add(layout);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetByName), new { name = layout.Name }, ToDto(layout));
+            SaveWidgetInputs(mappedWidgets);
+            await _context.SaveChangesAsync();
+
+            var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
+
+            return CreatedAtAction(nameof(GetByName), new { name = layout.Name }, ToDto(layout, inputLookup));
         }
 
         // PUT api/boardlayout/{name}
@@ -108,12 +127,31 @@ namespace api.Controllers
             existing.CompanyId = company.Id;
             existing.CompanyName = company.Name;
 
+            var existingWidgetIds = existing.Widgets.Select(widget => widget.Id).ToList();
+            if (existingWidgetIds.Count > 0)
+            {
+                var existingInputs = await _context.WidgetsInputs
+                    .Where(input => existingWidgetIds.Contains(EF.Property<int>(input, "WidgetId")))
+                    .ToListAsync();
+
+                if (existingInputs.Count > 0)
+                {
+                    _context.WidgetsInputs.RemoveRange(existingInputs);
+                }
+            }
+
             // Replace widgets: remove old, add new
             _context.Widgets.RemoveRange(existing.Widgets);
-            existing.Widgets = MapWidgets(request.Widgets);
+            var mappedWidgets = MapWidgets(request.Widgets);
+            existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
 
             await _context.SaveChangesAsync();
-            return Ok(ToDto(existing));
+
+            SaveWidgetInputs(mappedWidgets);
+            await _context.SaveChangesAsync();
+
+            var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
+            return Ok(ToDto(existing, inputLookup));
         }
 
         // DELETE api/boardlayout/{name}
@@ -151,24 +189,124 @@ namespace api.Controllers
             return company;
         }
 
-        private static List<Widget> MapWidgets(IEnumerable<WidgetDto>? widgetDtos)
+        private sealed class WidgetWithInputs
+        {
+            public Widget Widget { get; set; } = null!;
+            public Dictionary<string, object?> Inputs { get; set; } = new();
+        }
+
+        private static List<WidgetWithInputs> MapWidgets(IEnumerable<WidgetDto>? widgetDtos)
         {
             if (widgetDtos == null)
             {
-                return new List<Widget>();
+                return new List<WidgetWithInputs>();
             }
 
-            return widgetDtos.Select(widget => new Widget
+            return widgetDtos.Select(widget => new WidgetWithInputs
             {
-                Type = widget.Type,
-                PosX = widget.PosX,
-                PosY = widget.PosY,
-                Width = widget.Width,
-                Height = widget.Height
+                Widget = new Widget
+                {
+                    Type = widget.Type,
+                    PosX = widget.PosX,
+                    PosY = widget.PosY,
+                    Width = widget.Width,
+                    Height = widget.Height
+                },
+                Inputs = widget.Inputs ?? new Dictionary<string, object?>()
             }).ToList();
         }
 
-        private static BoardLayoutDto ToDto(BoardLayout layout)
+        private void SaveWidgetInputs(IEnumerable<WidgetWithInputs> widgetsWithInputs)
+        {
+            foreach (var item in widgetsWithInputs)
+            {
+                var widgetId = item.Widget.Id;
+                if (widgetId <= 0 || item.Inputs.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (var (key, value) in item.Inputs)
+                {
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        continue;
+                    }
+
+                    _context.WidgetsInputs.Add(new WidgetInput
+                    {
+                        Widget = item.Widget,
+                        Widget_ID = widgetId.ToString(CultureInfo.InvariantCulture),
+                        Key = key,
+                        Value = JsonSerializer.Serialize(value)
+                    });
+                }
+            }
+        }
+
+        private async Task<Dictionary<int, Dictionary<string, object?>>> BuildInputLookupAsync(IEnumerable<int> widgetIds)
+        {
+            var ids = widgetIds.Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return new Dictionary<int, Dictionary<string, object?>>();
+            }
+
+            var rows = await _context.WidgetsInputs
+                .AsNoTracking()
+                .Where(input => ids.Contains(EF.Property<int>(input, "WidgetId")))
+                .Select(input => new
+                {
+                    WidgetId = EF.Property<int>(input, "WidgetId"),
+                    input.Key,
+                    input.Value
+                })
+                .ToListAsync();
+
+            var result = new Dictionary<int, Dictionary<string, object?>>();
+            foreach (var row in rows)
+            {
+                if (!result.TryGetValue(row.WidgetId, out var inputMap))
+                {
+                    inputMap = new Dictionary<string, object?>();
+                    result[row.WidgetId] = inputMap;
+                }
+
+                inputMap[row.Key] = DeserializeInputValue(row.Value);
+            }
+
+            return result;
+        }
+
+        private static object? DeserializeInputValue(string rawValue)
+        {
+            if (string.IsNullOrWhiteSpace(rawValue))
+            {
+                return rawValue;
+            }
+
+            try
+            {
+                using var doc = JsonDocument.Parse(rawValue);
+                return doc.RootElement.ValueKind switch
+                {
+                    JsonValueKind.String => doc.RootElement.GetString(),
+                    JsonValueKind.Number => doc.RootElement.TryGetInt64(out var intValue)
+                        ? intValue
+                        : doc.RootElement.GetDouble(),
+                    JsonValueKind.True => true,
+                    JsonValueKind.False => false,
+                    JsonValueKind.Null => null,
+                    _ => rawValue
+                };
+            }
+            catch
+            {
+                return rawValue;
+            }
+        }
+
+        private static BoardLayoutDto ToDto(BoardLayout layout, Dictionary<int, Dictionary<string, object?>> inputLookup)
         {
             return new BoardLayoutDto
             {
@@ -183,6 +321,9 @@ namespace api.Controllers
                     PosY = widget.PosY,
                     Width = widget.Width,
                     Height = widget.Height,
+                    Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
+                        ? inputs
+                        : new Dictionary<string, object?>()
                 }).ToList()
             };
         }
