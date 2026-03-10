@@ -11,7 +11,7 @@
       (click)="selectLayout(preview.id)"
     >
       <div class="preview-header">
-        <span class="layout-id">Layout {{ preview.id }}</span>
+        <span class="layout-id">{{ preview.name || ('Layout ' + preview.id) }}</span>
         <span class="widget-count">{{ preview.widgetCount }} widget{{ preview.widgetCount !== 1 ? 's' : '' }}</span>
       </div>
 
@@ -31,7 +31,7 @@
         @if (preview.imageUrl && !preview.loading && !preview.error) {
           <img
             [src]="preview.imageUrl"
-            alt="Layout {{ preview.id }} preview"
+            [alt]="(preview.name || ('Layout ' + preview.id)) + ' preview'"
             class="preview-image"
           />
         }

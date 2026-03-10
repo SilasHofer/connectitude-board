@@ -14,12 +14,12 @@
 
   <div class="layout-controls">
     <button (click)="newLayout()" class="btn-new">New Layout</button>
-    <button (click)="saveLayout()" class="btn-save">Save Layout</button>
+    <button (click)="openSaveDialog()" class="btn-save">Save Layout</button>
     <button (click)="openLoadDialog()" class="btn-load">Load Layout</button>
     <button (click)="clearLayout()" class="btn-clear">Clear Saved</button>
 
     <span class="current-layout">
-      Layout: {{ currentLayoutId ?? '—' }}
+      Layout: {{ currentLayoutLabel }}
     </span>
   </div>
 </div>
@@ -56,6 +56,31 @@
     </div>
   }
 </div>
+
+<p-dialog
+  header="Save Layout"
+  [(visible)]="saveDialogVisible"
+  [modal]="true"
+  [style]="{ width: '360px' }"
+  [dismissableMask]="true"
+  [closable]="true"
+  [closeOnEscape]="true"
+  (onHide)="cancelSaveDialog()">
+
+  <div class="save-dialog-content">
+    <p class="save-dialog-text">Give this layout a name (optional):</p>
+    <input
+      type="text"
+      class="save-dialog-input"
+      [(ngModel)]="saveLayoutName"
+      placeholder="e.g. Morning Shift" />
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="cancelSaveDialog()"></button>
+    <button pButton type="button" label="Save" (click)="confirmSaveDialog()"></button>
+  </ng-template>
+</p-dialog>
 
 <p-dialog
   header="Select Layout"

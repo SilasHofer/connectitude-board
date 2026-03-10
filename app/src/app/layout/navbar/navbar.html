@@ -18,9 +18,9 @@
                 routerLinkActive="active"
                 ariaCurrentWhenActive="page">Test</a>
             </li>
-            <li *ngFor="let id of registry.layoutIds()">
-              <a [routerLink]="['/dashboard', id]" routerLinkActive="active">
-                Layout {{ id }}
+            <li *ngFor="let layout of registry.layoutIds()">
+              <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+                {{ layout.name || ('Layout ' + layout.id) }}
               </a>
             </li>
         </ul>

@@ -7,12 +7,14 @@ import { LayoutRendererService, LoadableWidget, WidgetConfig } from '../../servi
 
 interface DashboardLayout {
   widgets: WidgetConfig[];
+  name?: string;
 }
 
 type LayoutStore = Record<string, DashboardLayout>;
 
 interface LayoutPreview {
   id: string;
+  name?: string;
   widgetCount: number;
   imageUrl: string | null;
   loading: boolean;
@@ -81,10 +83,22 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   }
 
   private loadLayoutIds(andGenerate = false): void {
+    const store = this.readStore();
+    const sortLayoutIds = (a: string, b: string) => {
+      const aNum = Number(a);
+      const bNum = Number(b);
+      if (Number.isFinite(aNum) && Number.isFinite(bNum)) {
+        return aNum - bNum;
+      }
+      if (Number.isFinite(aNum)) return -1;
+      if (Number.isFinite(bNum)) return 1;
+      return a.localeCompare(b);
+    };
+
     // Try to load from database first
     this.api.getBoardLayouts().subscribe({
       next: layouts => {
-        const layoutIds = layouts.map(l => l.name).sort((a, b) => Number(a) - Number(b));
+        const layoutIds = layouts.map(l => l.name).sort(sortLayoutIds);
         const existingPreviews = new Map(this.layoutPreviews.map(p => [p.id, p]));
         const toRegenerate: string[] = [];
         
@@ -92,6 +106,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
           const layout = layouts.find(l => l.name === id);
           const newWidgetCount = layout?.widgets?.length || 0;
           const existing = existingPreviews.get(id);
+          const name = store[id]?.name;
           
           // Keep existing preview if layout hasn't changed
           if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
@@ -105,6 +120,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
           
           return {
             id,
+            name,
             widgetCount: newWidgetCount,
             imageUrl: existing?.imageUrl || null,
             loading: andGenerate,
@@ -124,14 +140,14 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       },
       error: () => {
         // Fallback to localStorage if API fails
-        const store = this.readStore();
-        const layoutIds = Object.keys(store).sort((a, b) => Number(a) - Number(b));
+        const layoutIds = Object.keys(store).sort(sortLayoutIds);
         const existingPreviews = new Map(this.layoutPreviews.map(p => [p.id, p]));
         const toRegenerate: string[] = [];
 
         this.layoutPreviews = layoutIds.map(id => {
           const newWidgetCount = store[id]?.widgets?.length || 0;
           const existing = existingPreviews.get(id);
+          const name = store[id]?.name;
           
           if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
             return existing;
@@ -143,6 +159,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
           
           return {
             id,
+            name,
             widgetCount: newWidgetCount,
             imageUrl: existing?.imageUrl || null,
             loading: andGenerate,
