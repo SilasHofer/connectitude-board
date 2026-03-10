@@ -2,11 +2,27 @@
   class="sidebar body-large"
   [ngClass]="{
     'collapsed': isCollapsed,
-    'expanded': !isCollapsed
+    'expanded': !isCollapsed,
+    'hidden': actions.isLocked
   }"
 >  <div class="sidebar-content">
 
     <div class="menu">
+      <a
+        class="menu-item"
+        *ngFor="let item of items"
+        [pTooltip]="item.label"
+        tooltipPosition="right"
+        type="button"
+        [routerLink]="item.routerLink"
+        [ngClass]="{
+          'menu-item': isCollapsed,
+          'menu-item-expanded': !isCollapsed
+        }"
+      >
+        <img [src]="item.icon" class=" {{ item['css'] }}" />
+        <span class="label">{{ item.label }}</span>
+      </a>
 
       <!-- SAVE -->
       <a
@@ -41,7 +57,7 @@
       </a>
 
       <!-- LOCK -->
-      <a
+      <!-- <a
         class="menu-item"
         (click)="onLockClick()"
         pTooltip="Lock Widget"
@@ -54,24 +70,10 @@
       >
         <img [src]="lockRoute" class="icon" />
         <span class="label">{{ Locktext }}</span>
-      </a>
+      </a> -->
 
       <!-- EXISTING MENU ITEMS -->
-      <a
-        class="menu-item"
-        *ngFor="let item of items"
-        [pTooltip]="item.label"
-        tooltipPosition="right"
-        type="button"
-        [routerLink]="item.routerLink"
-        [ngClass]="{
-          'menu-item': isCollapsed,
-          'menu-item-expanded': !isCollapsed
-        }"
-      >
-        <img [src]="item.icon" class=" {{ item['css'] }}" />
-        <span class="label">{{ item.label }}</span>
-      </a>
+      
 
     </div>
 

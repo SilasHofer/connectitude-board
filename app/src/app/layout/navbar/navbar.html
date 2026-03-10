@@ -1,8 +1,7 @@
 <nav class="navbar">
     <div class="container">
         <div class="logo"><h2 >Connectitude Boards</h2></div>
-        <img src="/icons/connectitude-logo.png" alt="Connectitude Logo">
-
+        <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
         <ul>
             <li>
                 <a class="body-large" routerLink="/home"
@@ -25,5 +24,12 @@
               </a>
             </li>
         </ul>
+        <div class="mode-container" (click)="onLockClick()">
+            <img [src]="lockRoute" class="mode-icon"  />
+            <span class="label">{{ Locktext }}</span>
+        </div>
+        
+        
     </div>
+
 </nav>

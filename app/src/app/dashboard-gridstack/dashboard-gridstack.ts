@@ -64,7 +64,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
-      defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 100000 },
+      defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000 },
       defaultW: 4,
       defaultH: 4.7,
     },
