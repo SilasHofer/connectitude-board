@@ -26,7 +26,7 @@ namespace api.Controllers
             return Ok(entry);
         }
         [HttpGet("{name}")]
-        public async Task<ActionResult<GreenCrossEntry>> GetByName(string name)
+        public async Task<ActionResult<GreenCrossEntry>> GetById(string name)
         {
             GreenCrossEntry? greenCrossEntry = await _context.GreenCrossEntries.FindAsync(name);
             return greenCrossEntry == null ? NotFound() : Ok(greenCrossEntry);
@@ -39,12 +39,12 @@ namespace api.Controllers
 
             _context.GreenCrossEntries.Add(greenCrossEntry);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetByName), new { name = greenCrossEntry.Id }, greenCrossEntry);
+            return CreatedAtAction(nameof(GetById), new { name = greenCrossEntry.Id }, greenCrossEntry);
         }
         [HttpPut("{ID}")]
         public async Task<ActionResult<GreenCrossEntry>> Update(int ID, GreenCrossEntry greenCrossEntry)
         {
-            if (ID != greenCrossEntry.WidgetGreenCrossId)
+            if (ID != greenCrossEntry.Id)
                 return BadRequest("Name in URL must match name in body.");
 
             GreenCrossEntry? existingEntry = await _context.GreenCrossEntries.FindAsync(ID);
