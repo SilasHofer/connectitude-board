@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using Api.Data;
 using Api.Models;
@@ -28,7 +26,7 @@ namespace api.Controllers
         [HttpGet("{name}")]
         public async Task<ActionResult<Operator>> GetByName(string name)
         {
-            Operator? op = await _context.Operators.FindAsync(name);
+            Operator? op = await _context.Operators.FirstOrDefaultAsync(o => o.Name == name);
             return op == null ? NotFound() : Ok(op);
         }
         [HttpPost]
@@ -47,11 +45,10 @@ namespace api.Controllers
             if (name != op.Name)
                 return BadRequest("Name in URL must match name in body.");
 
-            Operator? existingOp = await _context.Operators.FindAsync(name);
+            Operator? existingOp = await _context.Operators.FirstOrDefaultAsync(o => o.Name == name);
             if (existingOp == null)
                 return NotFound();
 
-            existingOp.CurrentTaskId = op.CurrentTaskId;
             existingOp.CurrentTaskId = op.CurrentTaskId;
 
             await _context.SaveChangesAsync();
@@ -60,7 +57,7 @@ namespace api.Controllers
         [HttpDelete("{name}")]
         public async Task<ActionResult> Delete(string name)
         {
-            Operator? op = await _context.Operators.FindAsync(name);
+            Operator? op = await _context.Operators.FirstOrDefaultAsync(o => o.Name == name);
             if (op == null)
                 return NotFound();
 
