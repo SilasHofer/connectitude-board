@@ -9,7 +9,7 @@ using System.Text.Json;
 namespace api.Controllers
 {
     [ApiController]
-    [Route("api/layout")]
+    [Route("api/[controller]")]
     public class LayoutController : ControllerBase
     {
         private sealed class WidgetWithInputs
@@ -24,6 +24,7 @@ namespace api.Controllers
             public float PosY { get; set; }
             public float Width { get; set; }
             public float Height { get; set; }
+            public string? Comment { get; set; }
             public Dictionary<string, object?> Inputs { get; set; } = new();
         }
 
@@ -31,6 +32,7 @@ namespace api.Controllers
         {
             [Required]
             public string Name { get; set; } = string.Empty;
+            public string DisplayName { get; set; } = string.Empty;
             public int? BoardId { get; set; }
             public List<WidgetDto> Widgets { get; set; } = new();
         }
@@ -92,6 +94,7 @@ namespace api.Controllers
             var layout = new Layout
             {
                 Name = request.Name,
+                DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? request.Name : request.DisplayName,
                 BoardId = request.BoardId,
                 Widgets = mappedWidgets.Select(item => item.Widget).ToList()
             };
@@ -125,11 +128,14 @@ namespace api.Controllers
                 return NotFound();
 
             existing.BoardId = request.BoardId;
+            existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
 
             // Replace widgets: remove old, add new
             _context.Widgets.RemoveRange(existing.Widgets);
             var mappedWidgets = MapWidgets(request.Widgets);
             existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
+
+
 
             await _context.SaveChangesAsync();
 
@@ -171,7 +177,8 @@ namespace api.Controllers
                     PosX = widget.PosX,
                     PosY = widget.PosY,
                     Width = widget.Width,
-                    Height = widget.Height
+                    Height = widget.Height,
+                    Comment = widget.Comment
                 },
                 Inputs = widget.Inputs ?? new Dictionary<string, object?>()
             }).ToList();
@@ -182,6 +189,7 @@ namespace api.Controllers
             return new LayoutDto
             {
                 Name = layout.Name,
+                DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
                 BoardId = layout.BoardId,
                 Widgets = layout.Widgets.Select(widget => new WidgetDto
                 {
@@ -190,6 +198,7 @@ namespace api.Controllers
                     PosY = widget.PosY,
                     Width = widget.Width,
                     Height = widget.Height,
+                    Comment = widget.Comment,
                     Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
                         ? inputs
                         : new Dictionary<string, object?>()

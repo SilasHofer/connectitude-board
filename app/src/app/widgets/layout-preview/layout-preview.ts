@@ -106,18 +106,20 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
           const layout = layouts.find(l => l.name === id);
           const newWidgetCount = layout?.widgets?.length || 0;
           const existing = existingPreviews.get(id);
-          const name = store[id]?.name;
-          
+
+          // Prefer display name from API, fallback to local store
+          const name = layout?.displayName || store[id]?.name;
+
           // Keep existing preview if layout hasn't changed
           if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
             return existing;
           }
-          
+
           // Mark for regeneration if new or changed
           if (andGenerate) {
             toRegenerate.push(id);
           }
-          
+
           return {
             id,
             name,

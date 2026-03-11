@@ -50,6 +50,7 @@ export interface LayoutWidgetDto {
 
 export interface LayoutDto {
   name: string;
+  displayName?: string;
   widgets: LayoutWidgetDto[];
 }
 

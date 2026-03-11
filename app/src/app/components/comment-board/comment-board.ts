@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -63,6 +63,9 @@ export class CommentBoardComponent implements OnChanges {
     ]
   };
 
+  @Output() commentBoardChange = new EventEmitter<CommentBoard>();
+
+
   showCommentDialog = false;
   selectedDay = 1;
   newCommentTitle = '';
@@ -97,6 +100,7 @@ export class CommentBoardComponent implements OnChanges {
     };
 
     this.commentBoard.columns[0].tasks.push(newComment);
+    this.commentBoardChange.emit(this.commentBoard);
     this.closeCommentDialog();
   }
 
