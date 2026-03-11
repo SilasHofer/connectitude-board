@@ -1,10 +1,10 @@
 <div
+  *ngIf="!actions.isLocked"
   class="sidebar body-large"
   [ngClass]="{
     'collapsed': isCollapsed,
-    'expanded': !isCollapsed,
-    'hidden': actions.isLocked
-  }"
+    'expanded': !isCollapsed
+    }"
 >  <div class="sidebar-content">
 
     <div class="menu">

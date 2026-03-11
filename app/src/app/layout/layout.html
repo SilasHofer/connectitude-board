@@ -12,7 +12,11 @@
     <app-navbar></app-navbar>
 
     <!-- Page Content -->
-    <div class="page-content">
+    <div class="page-content" 
+    [ngClass]="{
+    'edit': !actions.isLocked,
+    'production': actions.isLocked
+    }">
       <router-outlet></router-outlet>
     </div>
 

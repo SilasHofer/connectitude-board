@@ -68,37 +68,37 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'Produced Units',
       defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000 },
       defaultW: 4,
-      defaultH: 4.7,
+      defaultH: 5,
     },
     'green-cross': {
       label: 'Green Cross',
       defaultInputs: { commentToggle: true },
       defaultW: 4,
-      defaultH: 12,
+      defaultH: 11,
     },
     'calendar-quality':  {
       label: 'Quality',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'Quality' }
+      defaultH: 9,
+      defaultInputs: { type: 'Quality', commentToggle: true }
     },
     'calendar-cost':     {
       label: 'Cost',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'Cost' }
+      defaultH: 9,
+      defaultInputs: { type: 'Cost', commentToggle: true }
     },
     'calendar-delivery': {
       label: 'Delivery',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'Delivery' }
+      defaultH: 9,
+      defaultInputs: { type: 'Delivery', commentToggle: true }
     },
     'calendar-people':   {
       label: 'People',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'People' }
+      defaultH: 9,
+      defaultInputs: { type: 'People', commentToggle: true }
     },
     'sqcdp': {
       label: 'SQCDP',
@@ -607,13 +607,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (!this.selectedWidgetType) return;
 
     const meta = this.widgetMetadata[this.selectedWidgetType];
-
+    const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
     const newWidget: WidgetConfig = {
       id: `widget-${this.widgetCounter++}`,
       x: 0,
       y: this.getNextYPosition(),
       w: meta?.defaultW ?? 8,
-      h: meta?.defaultH ?? 5,
+      h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
       componentType: this.selectedWidgetType,
       inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
     };
