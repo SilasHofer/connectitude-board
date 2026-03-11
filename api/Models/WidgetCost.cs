@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Api.Models
 {
-    public class WidgetCost
+    public class WidgetCost : ISqcdpWidget
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -12,6 +12,7 @@ namespace Api.Models
         public float PosX { get; set; }
         public float PosY { get; set; }
         public bool Exists { get; set; }
+        public string? Comments { get; set; }
         public Company Company { get; set; } = null!;
     }
 }

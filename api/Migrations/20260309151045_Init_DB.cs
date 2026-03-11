@@ -96,7 +96,8 @@ namespace api.Migrations
                     CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
-                    Exists = table.Column<bool>(type: "bit", nullable: false)
+                    Exists = table.Column<bool>(type: "bit", nullable: false),
+                    Comments = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -118,7 +119,8 @@ namespace api.Migrations
                     CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
-                    Exists = table.Column<bool>(type: "bit", nullable: false)
+                    Exists = table.Column<bool>(type: "bit", nullable: false),
+                    Comments = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -140,7 +142,8 @@ namespace api.Migrations
                     CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
-                    Exists = table.Column<bool>(type: "bit", nullable: false)
+                    Exists = table.Column<bool>(type: "bit", nullable: false),
+                    Comments = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -162,7 +165,8 @@ namespace api.Migrations
                     CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
-                    Exists = table.Column<bool>(type: "bit", nullable: false)
+                    Exists = table.Column<bool>(type: "bit", nullable: false),
+                    Comments = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -184,7 +188,8 @@ namespace api.Migrations
                     CompanyId = table.Column<int>(type: "int", nullable: false),
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
-                    Exists = table.Column<bool>(type: "bit", nullable: false)
+                    Exists = table.Column<bool>(type: "bit", nullable: false),
+                    Comments = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -275,7 +280,8 @@ namespace api.Migrations
                     PosX = table.Column<float>(type: "real", nullable: false),
                     PosY = table.Column<float>(type: "real", nullable: false),
                     Width = table.Column<float>(type: "real", nullable: false),
-                    Height = table.Column<float>(type: "real", nullable: false)
+                    Height = table.Column<float>(type: "real", nullable: false),
+                    Comment = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {

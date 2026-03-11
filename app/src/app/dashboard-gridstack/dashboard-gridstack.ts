@@ -460,8 +460,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   private toLayoutDto(layoutId: string): LayoutDto {
+    const store = this.readStore();
+    const displayName = store[layoutId]?.name;
+
     return {
       name: layoutId,
+      displayName: displayName,
       widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
     };
   }
@@ -494,10 +498,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     const store = this.readStore();
     const existingName = store[layout.name]?.name;
+    const nameFromApi = layout.displayName ?? layout.name;
 
     store[layout.name] = {
       widgets,
-      ...(existingName ? { name: existingName } : {}),
+      name: existingName ?? nameFromApi,
     };
 
     this.writeStore(store);

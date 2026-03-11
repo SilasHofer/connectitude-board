@@ -233,6 +233,9 @@ namespace api.Migrations
                     b.Property<float>("Width")
                         .HasColumnType("real");
 
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BoardLayoutId");
@@ -259,6 +262,9 @@ namespace api.Migrations
 
                     b.Property<float>("PosY")
                         .HasColumnType("real");
+
+                    b.Property<string>("Comments")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -288,6 +294,9 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
+                    b.Property<string>("Comments")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId")
@@ -315,6 +324,9 @@ namespace api.Migrations
 
                     b.Property<float>("PosY")
                         .HasColumnType("real");
+
+                    b.Property<string>("Comments")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -374,6 +386,9 @@ namespace api.Migrations
                     b.Property<float>("PosY")
                         .HasColumnType("real");
 
+                    b.Property<string>("Comments")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId")
@@ -401,6 +416,9 @@ namespace api.Migrations
 
                     b.Property<float>("PosY")
                         .HasColumnType("real");
+
+                    b.Property<string>("Comments")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
