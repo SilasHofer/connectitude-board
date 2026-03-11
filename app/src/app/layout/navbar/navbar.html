@@ -24,10 +24,22 @@
               </a>
             </li>
         </ul>
-        <div class="mode-container" (click)="onLockClick()">
-            <img [src]="lockRoute" class="mode-icon"  />
-            <span class="label">{{ Locktext }}</span>
-        </div>
+            <div class="mode-container">
+            <p-selectButton
+            [options]="stateOptions"
+            [(ngModel)]="value"
+            optionLabel="label"
+            optionValue="value"
+            optionDisabled="constant"
+            styleClass="mode-select-btn"
+            (onChange)="onLockClick($event.value)"
+            >
+            <ng-template let-item pTemplate="item">
+                <img [src]="item.icon" style="width: 20px; height: 20px;" />
+                <span style="margin-left: 6px;">{{ item.label }}</span>
+            </ng-template>
+            </p-selectButton>
+            </div>
         
         
     </div>

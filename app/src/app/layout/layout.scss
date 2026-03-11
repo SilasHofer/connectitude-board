@@ -19,10 +19,18 @@ app-sidebar {
   width: 100%;
 }
 
+.production{
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem;
+}
+
 /* Page content scrolls — no left margin since sidebar overlays */
-.page-content {
+.edit {
   margin-left: 4vw;
   flex: 1;
   padding: 1.25rem;
   overflow-y: auto;
 }
+
+

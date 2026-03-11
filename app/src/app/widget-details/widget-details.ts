@@ -1,6 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { WIDGET_DATA } from '../widgets/widget-data';
 import { ChipModule } from 'primeng/chip';
@@ -8,7 +7,7 @@ import { Location } from '@angular/common';
 
 @Component({
   selector: 'app-widget-details',
-  imports: [NgOptimizedImage, ButtonModule, ChipModule],
+  imports: [ButtonModule, ChipModule],
   templateUrl: './widget-details.html',
   styleUrl: './widget-details.scss',
 })
