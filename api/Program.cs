@@ -37,9 +37,20 @@ if (string.IsNullOrEmpty(connectionString))
 
 
 builder.Services.AddDbContext<CBoardsContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sqlOptions =>
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 10,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorNumbersToAdd: null)));
 
 var app = builder.Build();
+
+// Apply pending migrations at startup (creates DB if missing)
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<CBoardsContext>();
+    db.Database.Migrate();
+}
 
 app.MapHealthChecks("/api/health");
 
