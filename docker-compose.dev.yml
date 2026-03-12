@@ -1,0 +1,46 @@
+services:
+    sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        container_name: connectitude-sqlserver
+        environment:
+            ACCEPT_EULA: "Y"
+            MSSQL_SA_PASSWORD: "C-BTH@Password1010"
+        volumes:
+            - sqlserver-data:/var/opt/mssql
+        ports:
+            - "1433:1433"
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'C-BTH@Password1010' -C -Q 'SELECT 1' || exit 1"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+            start_period: 30s
+
+    connectitude-board:
+        build:
+            context: .
+            dockerfile: Dockerfile
+            target: final
+            args:
+                VERSION: "0.0.1-local"
+            additional_contexts:
+                frontend: ./app
+                backend: ./api
+        container_name: ${COMPOSE_PROJECT_NAME:-connectitude-board}
+        env_file:
+            - path: ./api/.env
+              required: false
+        environment:
+            ASPNETCORE_URLS: http://+:8080
+            ASPNETCORE_ENVIRONMENT: Development
+            DATABASE_CONNECTION: ${DATABASE_CONNECTION_DOCKER}
+        ports:
+            - "8080:8080"
+        depends_on:
+            sqlserver:
+                condition: service_healthy
+        restart: unless-stopped
+
+volumes:
+    sqlserver-data:

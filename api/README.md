@@ -5,7 +5,7 @@ A .NET 10.0 ASP.NET Core Web API that serves as the backend for the Connectitude
 ## Features
 
 - **RESTful API Endpoints**: Provides endpoints for fetching machine data, production metrics, costs, quality indicators, and delivery information
-- **Connectitude Integration**: Authenticates and communicates with Connectitude Cloud API (`https://portal.connectitude.com/api/v1`)
+- **Connectitude Integration**: Authenticates and communicates with Connectitude Cloud API (<a href="https://portal.connectitude.com/api/v1" target="_blank">https://portal.connectitude.com/api/v1</a>)
 - **Data Processing**: Calculates and aggregates industrial metrics from raw API data
 - **Frontend Serving**: Serves the Angular dashboard application with SPA fallback routing
 - **Database Integration**: Uses Entity Framework Core with SQL Server for storing dashboard layouts and widget configurations
@@ -125,7 +125,7 @@ cd api
 dotnet watch run
 ```
 
-The API will be available at `https://localhost:5001` (HTTPS) and `http://localhost:5000` (HTTP).
+The API will be available at <a href="https://localhost:5001" target="_blank">https://localhost:5001</a> (HTTPS) and <a href="http://localhost:500" target="_blank">http://localhost:5000</a> (HTTP).
 
 
 ### 4. Run the application
@@ -136,7 +136,7 @@ npm install
 npm run start
 ```
 
-The API will be available at `https://localhost:4200`.
+The API will be available at <a href="http://localhost:4200" target="_blank">http://localhost:4200</a>.
 
 
 
