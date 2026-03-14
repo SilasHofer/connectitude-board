@@ -74,4 +74,8 @@ export class ApiService {
   updateBoardLayout(name: string, layout: BoardLayoutDto): Observable<BoardLayoutDto> {
     return this.http.put<BoardLayoutDto>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`, layout);
   }
+
+  deleteBoardLayout(name: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`);
+  }
 }

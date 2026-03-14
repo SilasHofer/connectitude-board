@@ -1,8 +1,7 @@
 <nav class="navbar">
     <div class="container">
         <div class="logo"><h2 >Connectitude Boards</h2></div>
-        <img src="/icons/connectitude-logo.png" alt="Connectitude Logo">
-
+        <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
         <ul>
             <li>
                 <a class="body-large" routerLink="/home"
@@ -19,11 +18,30 @@
                 routerLinkActive="active"
                 ariaCurrentWhenActive="page">Test</a>
             </li>
-            <li *ngFor="let id of registry.layoutIds()">
-              <a [routerLink]="['/dashboard', id]" routerLinkActive="active">
-                Layout {{ id }}
+            <li *ngFor="let layout of registry.layoutIds()">
+              <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+                {{ layout.name || ('Layout ' + layout.id) }}
               </a>
             </li>
         </ul>
+            <div class="mode-container">
+            <p-selectButton
+            [options]="stateOptions"
+            [(ngModel)]="value"
+            optionLabel="label"
+            optionValue="value"
+            optionDisabled="constant"
+            styleClass="mode-select-btn"
+            (onChange)="onLockClick($event.value)"
+            >
+            <ng-template let-item pTemplate="item">
+                <img [src]="item.icon" style="width: 20px; height: 20px;" />
+                <span style="margin-left: 6px;">{{ item.label }}</span>
+            </ng-template>
+            </p-selectButton>
+            </div>
+        
+        
     </div>
+
 </nav>

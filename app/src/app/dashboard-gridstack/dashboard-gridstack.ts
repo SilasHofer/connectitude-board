@@ -2,7 +2,8 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
-import { Subscription } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
@@ -30,6 +31,7 @@ interface WidgetConfig {
 
 interface DashboardLayout {
   widgets: WidgetConfig[];
+  name?: string;
 }
 
 type LayoutStore = Record<string, DashboardLayout>;
@@ -64,39 +66,44 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
-      defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 100000 },
+      defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000 },
       defaultW: 4,
-      defaultH: 4.7,
+      defaultH: 5,
     },
     'green-cross': {
       label: 'Green Cross',
       defaultInputs: { commentToggle: true },
       defaultW: 4,
-      defaultH: 12,
+      defaultH: 11,
     },
     'calendar-quality':  {
       label: 'Quality',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'Quality' }
+      defaultH: 9,
+      defaultInputs: { type: 'Quality', commentToggle: true }
     },
     'calendar-cost':     {
       label: 'Cost',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'Cost' }
+      defaultH: 9,
+      defaultInputs: { type: 'Cost', commentToggle: true }
     },
     'calendar-delivery': {
       label: 'Delivery',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'Delivery' }
+      defaultH: 9,
+      defaultInputs: { type: 'Delivery', commentToggle: true }
     },
     'calendar-people':   {
       label: 'People',
       defaultW: 4,
-      defaultH: 10,
-      defaultInputs: { type: 'People' }
+      defaultH: 9,
+      defaultInputs: { type: 'People', commentToggle: true }
+    },
+    'sqcdp': {
+      label: 'SQCDP',
+      defaultW: 20,
+      defaultH: 14
     },
     'three-week-attendance': {
       label: 'Three Week Attendance',
@@ -144,6 +151,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   widgets: WidgetConfig[] = [];
 
   loadDialogVisible = false;
+  saveDialogVisible = false;
+  saveLayoutName = '';
   savedLayoutIds: string[] = [];
 
   currentLayoutId: string | null = null;
@@ -182,8 +191,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.removeWidget(this.selectedWidgetId);
       }
     });
-      this.actions.save$.subscribe(() => {
-    this.saveLayout();
+
+    this.actions.save$.subscribe(() => {
+      this.openSaveDialog();
     });
 
     this.actions.load$.subscribe(() => {
@@ -286,7 +296,26 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.registry.refresh()
   }
 
-  saveLayout() {
+  openSaveDialog() {
+    const store = this.readStore();
+    const entry = this.currentLayoutId ? store[this.currentLayoutId] : undefined;
+    this.saveLayoutName = entry?.name ?? '';
+    this.saveDialogVisible = true;
+  }
+
+  cancelSaveDialog() {
+    this.saveDialogVisible = false;
+    this.saveLayoutName = '';
+  }
+
+  confirmSaveDialog() {
+    const name = this.saveLayoutName?.trim();
+    this.saveLayout(name || undefined);
+    this.saveDialogVisible = false;
+    this.saveLayoutName = '';
+  }
+
+  saveLayout(name?: string) {
     const raw = localStorage.getItem(this.STORAGE_KEY);
     let store: LayoutStore;
 
@@ -296,7 +325,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    if (!this.currentLayoutId) this.currentLayoutId = '1';
+    if (!this.currentLayoutId) this.currentLayoutId = this.getNextLayoutId(store);
 
     const savingEmpty = this.widgets.length === 0;
     const exists = !!store[this.currentLayoutId];
@@ -315,7 +344,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         componentType: w.componentType,
         inputs: w.inputs,
         isLocked: w.isLocked
-      }))
+      })),
+      ...(name ? { name } : {})
     };
 
     this.writeStore(store);
@@ -324,9 +354,27 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   clearLayout() {
+    // Delete from backend first (best effort) so it does not reappear later.
+    this.api.getBoardLayouts().subscribe({
+      next: layouts => {
+        const requests = layouts.map(layout =>
+          this.api.deleteBoardLayout(layout.name).pipe(catchError(() => of(null)))
+        );
+
+        forkJoin(requests).subscribe({
+          next: () => this.finishClearLayout(),
+          error: () => this.finishClearLayout(),
+        });
+      },
+      error: () => this.finishClearLayout(),
+    });
+  }
+
+  private finishClearLayout() {
     localStorage.removeItem(this.STORAGE_KEY);
     this.savedLayoutIds = [];
     this.currentLayoutId = null;
+    this.saveLayoutName = '';
     this.registry.refresh();
     window.location.reload();
   }
@@ -337,6 +385,18 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   onDialogOpen() {
     this.layoutPreview?.refresh();
+  }
+
+  get currentLayoutLabel(): string {
+    if (!this.currentLayoutId) return '—';
+
+    const store = this.readStore();
+    const entry = store[this.currentLayoutId];
+    if (entry?.name) {
+      return entry.name;
+    }
+
+    return `Layout ${this.currentLayoutId}`;
   }
 
   selectLayout(id: string) {
@@ -414,7 +474,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.applyLocalLayout(layout.name, widgets);
 
     const store = this.readStore();
-    store[layout.name] = { widgets };
+    const existingName = store[layout.name]?.name;
+
+    store[layout.name] = {
+      widgets,
+      ...(existingName ? { name: existingName } : {}),
+    };
+
     this.writeStore(store);
     this.registry.refresh();
   }
@@ -541,13 +607,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (!this.selectedWidgetType) return;
 
     const meta = this.widgetMetadata[this.selectedWidgetType];
-
+    const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
     const newWidget: WidgetConfig = {
       id: `widget-${this.widgetCounter++}`,
       x: 0,
       y: this.getNextYPosition(),
       w: meta?.defaultW ?? 8,
-      h: meta?.defaultH ?? 5,
+      h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
       componentType: this.selectedWidgetType,
       inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
     };

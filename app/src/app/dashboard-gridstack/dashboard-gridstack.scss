@@ -246,6 +246,26 @@
   font-size: 15px;
 }
 
+.save-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.save-dialog-text {
+  margin: 0;
+  font-weight: 600;
+  color: #333;
+}
+
+.save-dialog-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
 :host ::ng-deep .p-dialog {
   border-radius: 8px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);

@@ -42,23 +42,23 @@ CMD ["npm", "run", "test", "--", "--watch=false", "--browsers=ChromeHeadlessNoSa
 
 
 
-FROM base AS build
-USER root
-COPY . .
-ENV NODE_ENV=production
-RUN npm run build -- --configuration production
+# FROM base AS build
+# USER root
+# COPY . .
+# ENV NODE_ENV=production
+# RUN npm run build -- --configuration production
 
 
-FROM nginx:alpine AS production
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chown -R nginx:nginx /var/cache/nginx && \
-    chown -R nginx:nginx /var/log/nginx && \
-    touch /var/run/nginx.pid && \
-    chown -R nginx:nginx /var/run/nginx.pid
-COPY --from=build --chown=nginx:nginx /app/dist/frontend/browser /usr/share/nginx/html
-COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
+# FROM nginx:alpine AS production
+# RUN chown -R nginx:nginx /usr/share/nginx/html && \
+#     chown -R nginx:nginx /var/cache/nginx && \
+#     chown -R nginx:nginx /var/log/nginx && \
+#     touch /var/run/nginx.pid && \
+#     chown -R nginx:nginx /var/run/nginx.pid
+# COPY --from=build --chown=nginx:nginx /app/dist/frontend/browser /usr/share/nginx/html
+# COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 
-USER nginx
-ENV NODE_ENV=production
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+# USER nginx
+# ENV NODE_ENV=production
+# EXPOSE 80
+# CMD ["nginx", "-g", "daemon off;"]

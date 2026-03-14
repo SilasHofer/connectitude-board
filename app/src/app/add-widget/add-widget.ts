@@ -24,8 +24,8 @@ interface AutoCompleteCompleteEvent {
   selector: 'add-widget',
   standalone: true,
   imports: [CommonModule, RouterLink, AutoCompleteModule, FormsModule],
-  templateUrl: './add_widget.html',
-  styleUrls: ['./add_widget.scss'],
+  templateUrl: './add-widget.html',
+  styleUrls: ['./add-widget.scss'],
 })
 export class AddWidgetComponent implements OnInit {
 
@@ -33,6 +33,7 @@ export class AddWidgetComponent implements OnInit {
     { id: '1', name: 'produced-units', category: 'Live Production Data', preview: 'Widget Preview', description: 'Shows the number of units produced yesterday', tags: ['production', 'units', 'Live Production Data'] },
     { id: '2', name: 'All Purpose', category: 'Live Production Data', preview: 'Widget Preview', description: 'A widget for live production data were you can add any API and metric', tags: ['Live Production Data', 'Metric'] },
     { id: '3', name: 'Green Cross', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the green cross performance indicator', tags: ['performance', 'SQCDP'] },
+    { id: '3a', name: 'SQCDP', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows all SQCDP widgets in a single view', img: '/widgets/green-cross.png', tags: ['SQCDP', 'overview'] },
     { id: '4', name: 'Quality Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the quality calendar', tags: ['quality', 'SQCDP'] },
     { id: '5', name: 'Cost Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the cost calendar', tags: ['cost', 'SQCDP'] },
     { id: '6', name: 'Delivery Calendar', category: 'SQCDP', preview: 'Widget Preview', description: 'Shows the delivery calendar', tags: ['delivery', 'SQCDP'] },
@@ -44,7 +45,7 @@ export class AddWidgetComponent implements OnInit {
 
   ].map(w => ({
     ...w,
-    img: `/widgets/${this.slugify(w.name)}.png`,
+    img: w.img ?? `/widgets/${this.slugify(w.name)}.png`,
     route: `/widget/${this.slugify(w.name)}`
   }));
   

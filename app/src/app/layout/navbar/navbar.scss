@@ -32,8 +32,31 @@ img {
   list-style-type: none;
 }
 
-.container img {
+.logo-img {
   width: 55px;
   height: 55px;
   margin-left: 1em;
+}
+
+.mode-container {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding-right: 30px;
+  cursor: pointer;
+  user-select: none;
+  }
+
+.mode-icon {
+  width: 24px;
+  height: 24px;
+
+  margin-right: 5px;
+}
+
+.p-button-label-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
 }
