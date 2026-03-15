@@ -19,6 +19,9 @@ export class GreenCross implements OnInit{
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
+  selected: Set<string> = new Set();
+  popupVisible = false;
+  popupPosition = { x: 0, y: 0 };
 
   private STORAGE_KEY = 'greenCrossProductionData';
 
@@ -86,6 +89,7 @@ export class GreenCross implements OnInit{
     } else {
       this.currentMonth++
     }
+    this.cancelSelection();
   }
 
   prevMonth() {
@@ -95,6 +99,7 @@ export class GreenCross implements OnInit{
     } else {
       this.currentMonth--;
     }
+    this.cancelSelection();
   }
 
   // get the current month
@@ -125,22 +130,45 @@ export class GreenCross implements OnInit{
     return this.calculateDay(this.productionData[key]);
   }
 
-  //Make the value of the day change when we click on it, this is will also have a save function later on to save the data to the backend, but for now it will just change the value in the productionData object
-  onDayClick(day: number) {
-  const key = this.formatDateKey(day);
-  const current = this.productionData[key] ?? 0;
+  onDayClick(day: number, event: MouseEvent) {
+    const key = this.formatDateKey(day);
 
-  let nextValue = 1;
-  if (current === 1) nextValue = 2;
-  else if (current === 2) nextValue = 3;
-  else nextValue = 1;
+    if (this.selected.has(key)) {
+      this.selected.delete(key);
+    } else {
+      this.selected.add(key);
+    }
 
-  this.productionData[key] = nextValue;
+    if (this.selected.size > 0) {
+      this.popupPosition = { x: event.clientX, y: event.clientY };
+      this.popupVisible = true;
+    } else {
+      this.popupVisible = false;
+    }
+  }
 
-  localStorage.setItem(
-    this.STORAGE_KEY,
-    JSON.stringify(this.productionData)
-  );
-}
+  applyStatus(status: 'good' | 'bad' | 'ok') {
+    const valueMap = {
+      good: 1,
+      ok: 2,
+      bad: 3
+    };
+
+    this.selected.forEach((key) => {
+      this.productionData[key] = valueMap[status];
+    });
+
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.productionData));
+    this.cancelSelection();
+  }
+
+  cancelSelection() {
+    this.selected.clear();
+    this.popupVisible = false;
+  }
+
+  isSelected(day: number) {
+    return this.selected.has(this.formatDateKey(day));
+  }
 
 }

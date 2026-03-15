@@ -16,13 +16,14 @@
     <div
         class="day"
         *ngFor="let day of daysInMonth"
-        (click)="onDayClick(day)"
+        (click)="onDayClick(day, $event)"
         [class]="'day div' + day"
         [ngClass]="{
           current: isToday(day),
           good: getDayStatus(day) === 'good',
           ok: getDayStatus(day) === 'ok',
-          bad: getDayStatus(day) === 'bad'
+          bad: getDayStatus(day) === 'bad',
+          selected: isSelected(day)
         }"
       >
         {{ day }}
@@ -39,3 +40,11 @@
   </app-comment-board>
 </div>
 
+<div class="status-popup" *ngIf="popupVisible"
+     [style.left.px]="popupPosition.x"
+     [style.top.px]="popupPosition.y">
+  <button class="status-btn status-btn--good" (click)="applyStatus('good')">Good</button>
+  <button class="status-btn status-btn--bad" (click)="applyStatus('bad')">Bad</button>
+  <button class="status-btn status-btn--ok" (click)="applyStatus('ok')">Ok</button>
+  <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕ Cancel</button>
+</div>

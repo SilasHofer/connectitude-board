@@ -17,6 +17,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ApiService, BoardLayoutDto, BoardLayoutWidgetDto } from '../services/api.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
+import { WarningPopup } from '../components/warning-popup/warning-popup';
 
 interface WidgetConfig {
   id: string;
@@ -39,7 +40,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, LayoutPreviewComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -154,6 +155,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   saveDialogVisible = false;
   saveLayoutName = '';
   savedLayoutIds: string[] = [];
+  warningPopupVisible = false;
+  warningPopupMessage = '';
+  warningPopupConfirmLabel = 'Delete';
+  private pendingWarningAction: 'delete' | 'clear' | null = null;
 
   currentLayoutId: string | null = null;
 
@@ -187,8 +192,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
       if (this.selectedWidgetId) {
-        this.suppressNextSave = true;
-        this.removeWidget(this.selectedWidgetId);
+        this.openWarningPopup('delete');
       }
     });
 
@@ -221,7 +225,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       },
       disableResize: false,
       alwaysShowResizeHandle: true,
-      removable: '#widget-trash',
     }, '.grid-stack');
 
     this.grid.on('change', (event, items) => {
@@ -238,6 +241,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       });
 
       this.selectedWidgetId = null;
+    });
+
+    this.grid.on('dragstop', (event, el) => {
+      if (this.isRebuilding || !el?.id) return;
+      if (!this.isPointerOverTrash(event)) return;
+
+      this.selectedWidgetId = el.id;
+      this.openWarningPopup('delete');
     });
   }
 
@@ -354,6 +365,32 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   clearLayout() {
+    this.openWarningPopup('clear');
+  }
+
+  private finishClearLayout() {
+    localStorage.removeItem(this.STORAGE_KEY);
+    this.savedLayoutIds = [];
+    this.currentLayoutId = null;
+    this.saveLayoutName = '';
+    this.registry.refresh();
+    window.location.reload();
+  }
+
+  confirmWarningPopup() {
+    const action = this.pendingWarningAction;
+    this.closeWarningPopup();
+
+    if (action === 'delete' && this.selectedWidgetId) {
+      this.suppressNextSave = true;
+      this.removeWidget(this.selectedWidgetId);
+      return;
+    }
+
+    if (action !== 'clear') {
+      return;
+    }
+
     // Delete from backend first (best effort) so it does not reappear later.
     this.api.getBoardLayouts().subscribe({
       next: layouts => {
@@ -370,13 +407,25 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private finishClearLayout() {
-    localStorage.removeItem(this.STORAGE_KEY);
-    this.savedLayoutIds = [];
-    this.currentLayoutId = null;
-    this.saveLayoutName = '';
-    this.registry.refresh();
-    window.location.reload();
+  closeWarningPopup() {
+    this.warningPopupVisible = false;
+    this.warningPopupMessage = '';
+    this.warningPopupConfirmLabel = 'Delete';
+    this.pendingWarningAction = null;
+  }
+
+  private openWarningPopup(action: 'delete' | 'clear') {
+    this.pendingWarningAction = action;
+    this.warningPopupVisible = true;
+
+    if (action === 'delete') {
+      this.warningPopupMessage = 'Are you sure you want to delete this widget?';
+      this.warningPopupConfirmLabel = 'Delete';
+      return;
+    }
+
+    this.warningPopupMessage = 'Are you sure you want to clear all saved layouts?';
+    this.warningPopupConfirmLabel = 'Clear';
   }
 
   openLoadDialog() {
@@ -657,6 +706,23 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.saveLayout();
   }
+
+  private isPointerOverTrash(event: Event): boolean {
+    const trash = document.getElementById('widget-trash');
+    if (!trash) return false;
+
+    const mouseEvent = event as MouseEvent;
+    if (typeof mouseEvent.clientX !== 'number' || typeof mouseEvent.clientY !== 'number') {
+      return false;
+    }
+
+    const rect = trash.getBoundingClientRect();
+    return mouseEvent.clientX >= rect.left
+      && mouseEvent.clientX <= rect.right
+      && mouseEvent.clientY >= rect.top
+      && mouseEvent.clientY <= rect.bottom;
+  }
+
 toggleLockAllWidgets() {
 
     if (!this.grid) return;
