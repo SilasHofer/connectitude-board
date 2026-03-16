@@ -1,0 +1,16 @@
+
+@if(isVisible) {
+  <div class="dev-role-switcher">
+    <label for="dev-role-select">Mock Role</label>
+    <p-autocomplete
+      inputId="dev-role-select"
+      [dropdown]="true"
+      [forceSelection]="true"
+      [suggestions]="filteredRoleOptions"
+      field="label"
+      [(ngModel)]="selectedRoleOption"
+      (completeMethod)="searchRoles($event)"
+      (onSelect)="onRoleChange($event.value)"
+    />
+</div>
+}
