@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LayoutRegistryService} from '../../services/layout-registry.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
+import { PermissionService } from '../../services/permission.service';
+import { APP_PERMISSIONS } from '../../services/permissions';
 import { FormsModule } from '@angular/forms';
 import { SelectButtonModule } from 'primeng/selectbutton';
 
@@ -15,6 +17,8 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 })
 export class Navbar {
   registry = inject(LayoutRegistryService);
+  permissions = inject(PermissionService);
+  protected readonly appPermissions = APP_PERMISSIONS;
   lockRoute = "icons/play.png";
   Locktext = "Production Mode";
 
@@ -26,10 +30,20 @@ export class Navbar {
   value = 'edit';
 
   constructor(public actions: LayoutActionsService) {
+    if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
+      this.stateOptions = this.stateOptions.filter(opt => opt.value === 'production');
+      this.value = 'production';
+    }
+
     this.updateDisabled();
   }
 
   onLockClick(newValue: string) {
+    if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
+      this.value = 'production';
+      return;
+    }
+
     if (!newValue) return;
     this.value = newValue;
     this.actions.triggerLock();
@@ -42,5 +56,4 @@ export class Navbar {
       constant: opt.value === this.value
     }));
   }
-
 }
