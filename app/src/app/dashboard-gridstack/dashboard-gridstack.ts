@@ -166,7 +166,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultW: 6,
       defaultH: 2.5,
       defaultInputs: { label: 'Label', value: '' },
-    },  
+    },
   };
 
   selectedWidgetType: string = '';
