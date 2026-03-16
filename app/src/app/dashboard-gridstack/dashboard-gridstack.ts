@@ -664,6 +664,7 @@ toggleLockAllWidgets() {
       this.grid.setStatic(false);
     } else {
       this.grid.setStatic(true);
+      this.selectedWidgetId = null; // Unselect widget if any is selected
     }
 
   }
