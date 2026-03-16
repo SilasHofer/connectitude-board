@@ -41,7 +41,7 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
             return CreatedAtAction(nameof(GetById), new { name = greenCrossEntry.Id }, greenCrossEntry);
         }
-        [HttpPut("{ID}")]
+        [HttpPut("{id:int}")]
         public async Task<ActionResult<GreenCrossEntry>> Update(int ID, GreenCrossEntry greenCrossEntry)
         {
             if (ID != greenCrossEntry.Id)
@@ -60,7 +60,7 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
             return Ok(existingEntry);
         }
-        [HttpDelete("{ID}")]
+        [HttpDelete("{id:int}")]
         public async Task<ActionResult> Delete(int ID)
         {
             GreenCrossEntry? greenCrossEntry = await _context.GreenCrossEntries.FindAsync(ID);
