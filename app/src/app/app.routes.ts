@@ -43,6 +43,10 @@ export const routes: Routes = [
         path: 'widget/:widget-name',
         loadComponent: () => import('./widget-details/widget-details').then(m => m.WidgetDetails)
       },
+      {
+        path: 'select',
+        loadComponent: () => import('./choose-layout/choose-layout').then(m => m.ChooseLayout)
+      }
     ]
   }
 ];
