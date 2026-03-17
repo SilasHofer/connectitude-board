@@ -40,8 +40,12 @@ export const routes: Routes = [
         loadComponent: () => import('./test/test').then(m => m.TestComponent)
       },
       {
-        path: 'widget/:widget-name',
+        path: 'widget/:name',
         loadComponent: () => import('./widget-details/widget-details').then(m => m.WidgetDetails)
+      },
+      {
+        path: 'widget/:name/settings',
+        loadComponent: () => import('./widget-settings/widget-settings').then(m => m.WidgetSettings)
       },
       {
         path: 'select',

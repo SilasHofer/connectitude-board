@@ -1,0 +1,234 @@
+@use '../../variables' as *;
+
+$green: #82C341;
+$yellow: #DACC00;
+$red: #EF5350;
+
+.settings-page {
+  padding: 2rem 4rem;
+}
+
+.settings-layout {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1rem;
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-right: 2rem;
+  }
+
+  .back {
+    height: 20px;
+    width: 20px;
+    padding-right: 5px;
+  }
+
+  h2 {
+    margin: 0;
+    color: $black;
+
+    &:first-of-type {
+      min-width: 400px;
+      max-width: 500px;
+    }
+
+    &:last-of-type {
+      flex: 1;
+    }
+  }
+}
+
+.settings-left {
+  min-width: 400px;
+  max-width: 500px;
+  flex-shrink: 0;
+  background: $light-white;
+  border-radius: 6px;
+  padding: 1.5rem;
+  border: 1px solid $lighter-blue;
+  box-shadow: 6px 6px 6px rgba(0, 0, 0, 0.1);
+}
+
+.settings-right {
+  flex: 1;
+  background: $light-white;
+  border-radius: 6px;
+  padding: 1.5rem;
+  border: 1px solid $lighter-blue;
+  box-shadow: 6px 6px 6px rgba(0, 0, 0, 0.1);
+}
+
+.preview-container {
+  border: 1px solid $lighter-blue;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  background: $white;
+}
+
+.preview-scaler {
+  transform-origin: top left;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 4px;
+  background: $white;
+
+  label {
+    font-size: 0.875rem;
+    color: $darkgrey;
+    font-family: $font;
+  }
+}
+
+.text-input {
+  width: 100%;
+  height: 34px;
+  border: 1px solid $light-grey;
+  border-radius: 4px;
+  padding: 0 0.6rem;
+  font-family: $font;
+  font-size: 0.875rem;
+  color: $black;
+  background: $white;
+
+  &:focus {
+    outline: none;
+    border-color: $blue;
+  }
+}
+
+.checkbox-input {
+  width: 16px;
+  height: 16px;
+}
+
+.add-widget-btn {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  border: 1px solid $light-grey;
+  background: $white;
+  font-family: $font;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  &:hover {
+    background: $light-white;
+  }
+
+  img {
+    height: 1em;
+    width: 1em;
+  }
+}
+
+.no-settings {
+  color: $grey;
+  margin-bottom: 1.5rem;
+  font-family: $font;
+  font-size: 0.875rem;
+}
+
+.popup {
+  position: fixed;
+  z-index: 1000;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 8px;
+  background: white;
+  border: 1px solid $lighter-grey;
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  animation: popup-in 0.12s ease-out;
+}
+
+.popup-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: white;
+  transition: filter 0.1s;
+
+  &:hover { filter: brightness(0.9); }
+
+  &--add_more  { background-color: $light-grey; color: $black; }
+  &--dashboard   { background-color: $light-grey; color: $black; }
+}
+
+@keyframes popup-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.95); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.threshold-group {
+  align-items: flex-start;
+  padding-top: 0.75rem;
+
+  label {
+    padding-top: 0.4rem;
+  }
+}
+
+.threshold-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.threshold-slider {
+  display: grid;
+  grid-template-columns: 40px 1fr 36px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.threshold-label {
+  font-size: 0.8rem;
+  font-family: $font;
+  font-weight: 600;
+
+  &.bad  { color: $green; }
+  &.ok   { color: $yellow; }
+  &.good { color: $red; }
+}
+
+.threshold-value {
+  font-size: 0.8rem;
+  font-family: $font;
+  color: $darkgrey;
+  text-align: right;
+  min-width: 36px;
+  white-space: nowrap;
+}
