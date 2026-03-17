@@ -46,7 +46,7 @@ export class LayoutRegistryService {
     this.layoutIds.set(localEntries);
 
     // Try to fetch the latest from the backend and merge display names.
-    this.api.getBoardLayouts().subscribe({
+    this.api.getLayouts().subscribe({
       next: layouts => {
         const apiEntries: LayoutEntry[] = layouts.map(l => ({
           id: l.name,
