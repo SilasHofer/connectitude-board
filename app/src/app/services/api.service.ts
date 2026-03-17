@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export interface WasteStatusResponse {
@@ -12,7 +12,7 @@ export interface WasteStatusResponse {
 
 export type DeliveryResponse = Record<string, number>;
 
-export interface BoardLayoutWidgetDto {
+export interface LayoutWidgetDto {
   type: string | null;
   posX: number;
   posY: number;
@@ -21,10 +21,9 @@ export interface BoardLayoutWidgetDto {
   inputs?: Record<string, unknown>;
 }
 
-export interface BoardLayoutDto {
+export interface LayoutDto {
   name: string;
-  companyName: string;
-  widgets: BoardLayoutWidgetDto[];
+  widgets: LayoutWidgetDto[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -60,23 +59,23 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/health`);
   }
 
-  getBoardLayouts(): Observable<BoardLayoutDto[]> {
-    return this.http.get<BoardLayoutDto[]>(`${this.baseUrl}/BoardLayout`);
+  getLayouts(): Observable<LayoutDto[]> {
+    return this.http.get<LayoutDto[]>(`${this.baseUrl}/layout`);
   }
 
-  getBoardLayout(name: string): Observable<BoardLayoutDto> {
-    return this.http.get<BoardLayoutDto>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`);
+  getLayout(name: string): Observable<LayoutDto> {
+    return this.http.get<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
   }
 
-  createBoardLayout(layout: BoardLayoutDto): Observable<BoardLayoutDto> {
-    return this.http.post<BoardLayoutDto>(`${this.baseUrl}/BoardLayout`, layout);
+  createLayout(layout: LayoutDto): Observable<LayoutDto> {
+    return this.http.post<LayoutDto>(`${this.baseUrl}/layout`, layout);
   }
 
-  updateBoardLayout(name: string, layout: BoardLayoutDto): Observable<BoardLayoutDto> {
-    return this.http.put<BoardLayoutDto>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`, layout);
+  updateLayout(name: string, layout: LayoutDto): Observable<LayoutDto> {
+    return this.http.put<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`, layout);
   }
 
-  deleteBoardLayout(name: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/BoardLayout/${encodeURIComponent(name)}`);
+  deleteLayout(name: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
   }
 }
