@@ -1,0 +1,120 @@
+
+<div class="choose-layout-wrapper">
+    <!-- @if (isLoading) {
+        <p-message severity="info" text="Loading navigation data..." />
+    } -->
+
+    @if (loadError) {
+        <div class="status-row">
+            <p-message severity="error" text="Could not load facility/room/board/layout data from the server." />
+            <p-button label="Try again" icon="pi pi-refresh" severity="danger" (onClick)="retryLoad()" />
+        </div>
+    }
+
+    <div class="stepper-shell" [class.is-disabled]="isStepperDisabled">
+    <p-stepper [value]="stepperValue">
+        <p-step-item [value]="1">
+            <p-step>Facility
+              @if (selectedFacility){
+                <span>({{ selectedFacility.name }})</span>
+              }
+
+            </p-step>
+            <p-step-panel>
+                <ng-template #content let-activateCallback="activateCallback">
+                    <div class="choice-grid">
+                        <p-button
+                            *ngFor="let facility of data.facilities"
+                            [label]="facility.name"
+                            icon="pi pi-building"
+                            iconPos="top"
+                            class="choice-card"
+                            [disabled]="isStepperDisabled"
+                            [outlined]="selectedFacility?.id !== facility.id"
+                            (onClick)="selectFacility(facility, activateCallback)"
+                        />
+                    </div>
+                </ng-template>
+            </p-step-panel>
+        </p-step-item>
+        <p-step-item [value]="2">
+            <p-step>Room
+              @if (selectedRoom){
+                <span>({{ selectedRoom.name }})</span>
+              }
+            </p-step>
+            <p-step-panel>
+                <ng-template #content let-activateCallback="activateCallback">
+                    <div class="choice-grid">
+                        <p-button
+                            *ngFor="let room of rooms"
+                            [label]="room.name"
+                            icon="pi pi-th-large"
+                            iconPos="top"
+                            class="choice-card"
+                            [disabled]="isStepperDisabled"
+                            [outlined]="selectedRoom?.id !== room.id"
+                            (onClick)="selectRoom(room, activateCallback)"
+                        />
+                    </div>
+                    <div class="back-action">
+                        <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(1)" />
+                    </div>
+                </ng-template>
+            </p-step-panel>
+        </p-step-item>
+        <p-step-item [value]="3">
+                        <p-step>Board
+                            @if (selectedBoard){
+                                <span>({{ selectedBoard.name }})</span>
+                            }
+                        </p-step>
+                        <p-step-panel>
+                                <ng-template #content let-activateCallback="activateCallback">
+                                        <div class="choice-grid">
+                                                <p-button
+                                                        *ngFor="let board of boards"
+                                                        [label]="board.name"
+                                                        icon="pi pi-sitemap"
+                                                        iconPos="top"
+                                                        class="choice-card"
+                                                        [disabled]="isStepperDisabled"
+                                                        [outlined]="selectedBoard?.id !== board.id"
+                                                        (onClick)="selectBoard(board, activateCallback)"
+                                                />
+                                        </div>
+                                        <div class="back-action">
+                                                    <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(2)" />
+                                        </div>
+                                </ng-template>
+                        </p-step-panel>
+                </p-step-item>
+                <p-step-item [value]="4">
+            <p-step>Layout
+              @if (selectedLayout){
+                <span>({{ selectedLayout.name }})</span>
+              }
+            </p-step>
+            <p-step-panel>
+                <ng-template #content let-activateCallback="activateCallback">
+                    <div class="choice-grid">
+                        <p-button
+                            *ngFor="let layout of layouts"
+                            [label]="layout.name"
+                            icon="pi pi-objects-column"
+                            iconPos="top"
+                            class="choice-card"
+                            [disabled]="isStepperDisabled"
+                            [outlined]="selectedLayout?.id !== layout.id"
+                            (onClick)="selectLayout(layout)"
+                        />
+                    </div>
+                    <div class="back-action">
+                        <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(3)" />
+                    </div>
+                </ng-template>
+            </p-step-panel>
+        </p-step-item>
+    </p-stepper>
+    </div>
+</div>

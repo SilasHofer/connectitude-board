@@ -35,13 +35,13 @@
             (onChange)="onLockClick($event.value)"
             >
             <ng-template let-item pTemplate="item">
-                <img [src]="item.icon" style="width: 20px; height: 20px;" />
+                <img [src]="item.icon" style="width: 20px; height: 20px;"  alt=""/>
                 <span style="margin-left: 6px;">{{ item.label }}</span>
             </ng-template>
             </p-selectButton>
             </div>
-        
-        
+
+
     </div>
 
 </nav>

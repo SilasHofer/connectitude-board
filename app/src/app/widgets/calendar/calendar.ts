@@ -5,6 +5,7 @@ import { QualityService } from '../../services/quality.service';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
 import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
+import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
 
 @Component({
   selector: 'app-calendar',
@@ -20,6 +21,9 @@ export class CalendarComponent implements  OnInit {
   @Input()type: string = "Default Calendar";
   @Input()commentToggle: boolean = true
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
+  @Input() thresholdBad: number = 80;
+  @Input() thresholdOk: number = 90;
+  @Input() thresholdGood: number = 100;
 
   productionData: Record<string, number> = {};
   isLoading = false;
@@ -50,11 +54,13 @@ export class CalendarComponent implements  OnInit {
   constructor(
     private qualityService: QualityService,
     private costService: CostService,
-    private deliveryService: DeliveryService
+    private deliveryService: DeliveryService,
+    private commentsService: SqcdpCommentsService
   ) {}
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
+    this.loadComments();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
@@ -147,9 +153,9 @@ export class CalendarComponent implements  OnInit {
   // Do calculations for if the day is OK GOOD or BAD
   calculateDay(production: number | undefined): string {
     if (production === undefined) return 'no-data';
-    if (production < 80) return 'bad';
-    if (production < 90) return 'ok';
-    if (production < 100) return 'good';
+    if (production < this.thresholdBad) return 'bad';
+    if (production < this.thresholdOk) return 'ok';
+    if (production < this.thresholdGood) return 'good';
     return 'good'; // >100 also considered good
   }
 
@@ -157,6 +163,32 @@ export class CalendarComponent implements  OnInit {
   getDayStatus(day: number): string {
     const key = this.getDateKey(day);
     return this.calculateDay(this.productionData[key]);
+  }
+
+  private loadComments(): void {
+    this.commentsService.getComments(this.type).subscribe({
+      next: (tasks) => {
+        this.commentBoard.columns[0].tasks = tasks.map((t) => ({
+          ...t,
+          createdAt: t.createdAt ? new Date(t.createdAt) : new Date(),
+        }));
+      },
+      error: () => {
+        // no-op
+      }
+    });
+  }
+
+  onCommentBoardChange(board: CommentBoard): void {
+    const tasks = board.columns[0]?.tasks ?? [];
+    const sanitized = tasks.map((t) => ({
+      ...t,
+      createdAt: t.createdAt instanceof Date ? t.createdAt.toISOString() : t.createdAt,
+    }));
+
+    this.commentsService.saveComments(this.type, sanitized).subscribe({
+      error: (err) => console.error('Failed to save comments', err),
+    });
   }
 
   isSelectedDay(day: number): boolean {

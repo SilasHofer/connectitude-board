@@ -8,6 +8,7 @@ import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
 import { GreenCross } from '../widgets/green-cross/greencross';
 import { SqcdpOverviewComponent } from '../widgets/sqcdp-overview/sqcdp-overview';
+import { FiveSCustomTasks } from '../widgets/five-s-custom-tasks/five-s';
 
 export interface WidgetConfig {
   id: string;
@@ -46,6 +47,7 @@ export class LayoutRendererService {
     'three-week-attendance-roles+tasks': ThreeWeekAttendanceComponent,
     'todo': Todo,
     'five-s': FiveS,
+    'five-s-custom-tasks': FiveSCustomTasks,
   };
 
   constructor(

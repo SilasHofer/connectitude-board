@@ -2,7 +2,7 @@ name: Build and push
 
 on:
   push:
-    branches: [ main, testing ]
+    branches: [ main, dev, feature/testing ]
     paths:
     - '**'
     - '!.github/**'

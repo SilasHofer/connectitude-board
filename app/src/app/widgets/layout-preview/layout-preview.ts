@@ -96,7 +96,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     };
 
     // Try to load from database first
-    this.api.getBoardLayouts().subscribe({
+    this.api.getLayouts().subscribe({
       next: layouts => {
         const layoutIds = layouts.map(l => l.name).sort(sortLayoutIds);
         const existingPreviews = new Map(this.layoutPreviews.map(p => [p.id, p]));
@@ -106,18 +106,20 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
           const layout = layouts.find(l => l.name === id);
           const newWidgetCount = layout?.widgets?.length || 0;
           const existing = existingPreviews.get(id);
-          const name = store[id]?.name;
-          
+
+          // Prefer display name from API, fallback to local store
+          const name = layout?.displayName || store[id]?.name;
+
           // Keep existing preview if layout hasn't changed
           if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
             return existing;
           }
-          
+
           // Mark for regeneration if new or changed
           if (andGenerate) {
             toRegenerate.push(id);
           }
-          
+
           return {
             id,
             name,
@@ -212,7 +214,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     let layout: DashboardLayout | null = null;
     
     try {
-      const apiLayout = await this.api.getBoardLayout(preview.id).toPromise();
+      const apiLayout = await this.api.getLayout(preview.id).toPromise();
       if (apiLayout) {
         layout = {
           widgets: apiLayout.widgets.map((w, idx) => ({

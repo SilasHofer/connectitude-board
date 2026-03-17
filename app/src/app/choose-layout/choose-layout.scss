@@ -1,0 +1,69 @@
+:host {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.choose-layout-wrapper {
+  min-width: 500px;
+  width: 40vw;
+  margin: 0 auto;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.stepper-shell.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.choice-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+
+.back-action {
+  display: flex;
+  justify-content: center;
+  padding: 1rem 0;
+}
+
+::ng-deep .choose-layout-wrapper .p-stepper {
+  width: 100%;
+}
+
+::ng-deep .choose-layout-wrapper .p-step-panel-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+::ng-deep .choice-card .p-button {
+  width: 130px;
+  height: 130px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+
+  .p-button-icon {
+    font-size: 2.25rem;
+    margin: 0;
+  }
+
+  .p-button-label {
+    font-size: 0.95rem;
+  }
+}
