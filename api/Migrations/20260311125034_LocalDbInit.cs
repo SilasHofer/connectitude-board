@@ -10,20 +10,13 @@ namespace api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "CompanyName",
-                table: "BoardLayouts",
-                type: "nvarchar(max)",
-                nullable: false,
-                defaultValue: "");
+            // No-op: BoardLayouts and CompanyName are obsolete, handled by later migrations.
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "CompanyName",
-                table: "BoardLayouts");
+            // No-op: BoardLayouts and CompanyName are obsolete, handled by later migrations.
         }
     }
 }
