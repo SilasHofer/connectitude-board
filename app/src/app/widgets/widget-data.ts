@@ -156,11 +156,12 @@ export const WIDGET_DATA: Widget[] = [
     tags: ['5s', 'people']
   },
   { id: '11',
-    slug: 'five-s-custom',
+    slug: 'five-s-custom-tasks',
     name: '5s With Custom Tasks',
     category: 'Other',
     preview: 'Widget Preview',
-    description: 'Shows the 5S status of custom tasks',
+    shortDescription: 'Displays current 5S audit scores and tracks workplace organization progress over time.',
+    description: 'Displays the current 5S (Sort, Set in Order, Shine, Standardize, Sustain) audit scores and status for the work area. Tracks scores over time to measure workplace organization progress, highlights areas requiring attention, and supports a culture of cleanliness and standardization on the shop floor.',
     img: '5s.png',
     tags: ['5s', 'people']
   },

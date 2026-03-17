@@ -11,7 +11,7 @@ import { WIDGET_DATA, Widget } from '../widgets/widget-data';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { ComponentRef, ApplicationRef, EnvironmentInjector, Injector, createComponent } from '@angular/core';
 
-const WIDGET_METADATA: Record<string, { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
+const WIDGET_METADATA: Record<string,  { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
   'produced-units':                    { inputs: { metricKey: { value: 'produced-units', editable: false }, nodeId: 18555, day: { value: 'yesterday', editable: false }, target: 90000 }, defaultW: 4, defaultH: 4.7 },
   'green-cross':                       { inputs: { commentToggle: true }, defaultW: 4, defaultH: 12 },
   'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
@@ -20,11 +20,9 @@ const WIDGET_METADATA: Record<string, { defaultW?: number; defaultH?: number; in
   'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
   'sqcdp':                             { defaultW: 20, defaultH: 12 },
   'three-week-attendance':             { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
-  'three-week-attendance-tasks':       { inputs: { showTasks: true }, defaultW: 14, defaultH: 7 },
-  'three-week-attendance-roles':       { inputs: { showRoles: true }, defaultW: 13, defaultH: 7 },
-  'three-week-attendance-roles+tasks': { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
   'todo':                              { defaultW: 10, defaultH: 4 },
   'five-s':                            { defaultW: 10, defaultH: 7 },
+  'five-s-custom-tasks':               { defaultW: 10, defaultH: 7 },
 };
 
 interface InputField {
