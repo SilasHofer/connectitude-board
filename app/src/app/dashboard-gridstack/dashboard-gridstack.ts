@@ -142,6 +142,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultW: 10,
       defaultH: 7,
     },
+
+    'five-s-custom-tasks': {
+      label: '5S with Custom Tasks',
+      defaultW: 10,
+      defaultH: 7,
+    },
   };
 
   selectedWidgetType: string = '';

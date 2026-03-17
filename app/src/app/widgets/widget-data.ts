@@ -132,4 +132,12 @@ export const WIDGET_DATA: Widget[] = [
     img: '5s.png',
     tags: ['5s', 'people']
   },
+  { id: '11',
+    name: '5s With Custom Tasks',
+    category: 'Other',
+    preview: 'Widget Preview',
+    description: 'Shows the 5S status of custom tasks',
+    img: '5s.png',
+    tags: ['5s', 'people']
+  },
 ];

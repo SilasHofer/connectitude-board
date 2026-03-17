@@ -41,7 +41,7 @@ export class AddWidgetComponent implements OnInit {
     { id: '8', name: 'Three Week Attendance', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the three week attendance', tags: ['attendance', 'people'] },
     { id: '9', name: 'Todo', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the todo list', tags: ['todo', 'people'] },
     { id: '10', name: '5S', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the 5S status', tags: ['5s', 'people'] },
-
+    { id: '11', name: '5s With Custom Tasks', category: 'Övrigt', preview: 'Widget Preview', description: 'Shows the 5S status of custom tasks', tags: ['5s', 'people'] },
 
   ].map(w => ({
     ...w,
