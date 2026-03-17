@@ -2,19 +2,19 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { forkJoin, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
-import { WrapperComponent } from '../widgets/wrapper/wrapper';
-import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { WidgetDeleteService } from '../services/widget-delete.service';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 
 import { ActivatedRoute } from '@angular/router';
-import { ApiService, BoardLayoutDto, BoardLayoutWidgetDto } from '../services/api.service';
+import { ApiService, LayoutDto, LayoutWidgetDto } from '../services/api.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 
@@ -169,7 +169,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
         if (paramId) {
-          this.api.getBoardLayout(paramId).subscribe({
+          this.api.getLayout(paramId).subscribe({
             next: layout => this.applyRemoteLayout(layout),
             error: () => {
               const store = this.readStore();
@@ -355,10 +355,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   clearLayout() {
     // Delete from backend first (best effort) so it does not reappear later.
-    this.api.getBoardLayouts().subscribe({
+    this.api.getLayouts().subscribe({
       next: layouts => {
         const requests = layouts.map(layout =>
-          this.api.deleteBoardLayout(layout.name).pipe(catchError(() => of(null)))
+          this.api.deleteLayout(layout.name).pipe(catchError(() => of(null)))
         );
 
         forkJoin(requests).subscribe({
@@ -405,7 +405,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    this.api.getBoardLayout(id).subscribe({
+    this.api.getLayout(id).subscribe({
       next: layout => this.applyRemoteLayout(layout),
       error: () => {
         const store = this.readStore();
@@ -420,13 +420,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private saveLayoutToApi(layoutId: string): void {
     const payload = this.toLayoutDto(layoutId);
 
-    this.api.updateBoardLayout(layoutId, payload).subscribe({
+    this.api.updateLayout(layoutId, payload).subscribe({
       next: () => {
         console.log(`Layout ${layoutId} saved in database`);
       },
       error: (error) => {
         if (error?.status === 404) {
-          this.api.createBoardLayout(payload).subscribe({
+          this.api.createLayout(payload).subscribe({
             next: () => {
               console.log(`Layout ${layoutId} created in database`);
             },
@@ -442,15 +442,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private toLayoutDto(layoutId: string): BoardLayoutDto {
+  private toLayoutDto(layoutId: string): LayoutDto {
     return {
       name: layoutId,
-      companyName: 'Default Company',
       widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
     };
   }
 
-  private toLayoutWidgetDto(widget: WidgetConfig): BoardLayoutWidgetDto {
+  private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
     return {
       type: widget.componentType ?? null,
       posX: widget.x,
@@ -461,7 +460,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-  private applyRemoteLayout(layout: BoardLayoutDto): void {
+  private applyRemoteLayout(layout: LayoutDto): void {
     const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
       id: `widget-${index + 1}`,
       x: widget.posX,

@@ -1,0 +1,85 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Api.Data;
+using Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class RoomController : ControllerBase
+    {
+        private readonly CBoardsContext _context;
+
+        public RoomController(CBoardsContext context)
+        {
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Room>>> GetAll()
+        {
+            List<Room> rooms = await _context.Rooms.ToListAsync();
+            return Ok(rooms);
+        }
+
+        [HttpGet("id/{id:int}")]
+        public async Task<ActionResult<Room>> GetById(int id)
+        {
+            Room? room = await _context.Rooms.FindAsync(id);
+            return room == null ? NotFound() : Ok(room);
+        }
+
+        [HttpGet("{name}")]
+        public async Task<ActionResult<Room>> GetByName(string name)
+        {
+            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            return room == null ? NotFound() : Ok(room);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Room>> Create(Room room)
+        {
+            if (await _context.Rooms.AnyAsync(r => r.Name == room.Name))
+                return Conflict($"Room with name '{room.Name}' already exists.");
+
+            // Accept FK-based payloads and ignore nested navigation objects from clients.
+            room.Facility = null;
+
+            _context.Rooms.Add(room);
+            await _context.SaveChangesAsync();
+            return CreatedAtAction(nameof(GetByName), new { name = room.Name }, room);
+        }
+
+        [HttpPut("{name}")]
+        public async Task<ActionResult<Room>> Update(string name, Room room)
+        {
+            if (name != room.Name)
+                return BadRequest("Name in URL must match name in body.");
+
+            Room? existingRoom = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            if (existingRoom == null)
+                return NotFound();
+
+            existingRoom.FacilityId = room.FacilityId;
+            existingRoom.Facility = null;
+
+            await _context.SaveChangesAsync();
+            return Ok(existingRoom);
+        }
+
+        [HttpDelete("{name}")]
+        public async Task<ActionResult> Delete(string name)
+        {
+            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            if (room == null)
+                return NotFound();
+
+            _context.Rooms.Remove(room);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+    }
+}

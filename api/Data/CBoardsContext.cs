@@ -34,7 +34,7 @@ namespace Api.Data
             }
         }
 
-        public DbSet<BoardLayout> BoardLayouts => Set<BoardLayout>();
+        public DbSet<Layout> Layouts => Set<Layout>();
         public DbSet<Widget> Widgets => Set<Widget>();
         public DbSet<WidgetInput> WidgetsInputs => Set<WidgetInput>();
         public DbSet<Standup> Standups => Set<Standup>();
@@ -50,20 +50,41 @@ namespace Api.Data
         public DbSet<WidgetPeople> WidgetPeoples => Set<WidgetPeople>();
         public DbSet<GreenCrossEntry> GreenCrossEntries => Set<GreenCrossEntry>();
         public DbSet<Company> Companies => Set<Company>();
+        public DbSet<Facility> Facilities => Set<Facility>();
+        public DbSet<Room> Rooms => Set<Room>();
+        public DbSet<Board> Boards => Set<Board>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // RELATIONSHIPS
-            modelBuilder.Entity<BoardLayout>()
-                .HasOne(b => b.Company)
-                .WithMany(c => c.BoardLayouts)
-                .HasForeignKey(b => b.CompanyId)
+            modelBuilder.Entity<Layout>()
+                .HasOne(l => l.Board)
+                .WithMany(b => b.Layouts)
+                .HasForeignKey(l => l.BoardId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Facility>()
+                .HasOne(f => f.Company)
+                .WithMany(c => c.Facilities)
+                .HasForeignKey(f => f.CompanyId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Room>()
+                .HasOne(r => r.Facility)
+                .WithMany(f => f.Rooms)
+                .HasForeignKey(r => r.FacilityId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Board>()
+                .HasOne(b => b.Room)
+                .WithMany(r => r.Boards)
+                .HasForeignKey(b => b.RoomId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Widget>()
-                .HasOne(w => w.BoardLayout)
-                .WithMany(b => b.Widgets)
-                .HasForeignKey(w => w.BoardLayoutId);
+                .HasOne(w => w.Layout)
+                .WithMany(l => l.Widgets)
+                .HasForeignKey(w => w.LayoutId);
 
             modelBuilder.Entity<UserDate>()
                 .HasOne(ud => ud.User)

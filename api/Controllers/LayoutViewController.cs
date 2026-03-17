@@ -10,82 +10,85 @@ namespace api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class BoardLayoutViewController : ControllerBase
+    public class LayoutViewController : ControllerBase
     {
         private readonly CBoardsContext _context;
 
-        public BoardLayoutViewController(CBoardsContext context)
+        public LayoutViewController(CBoardsContext context)
         {
             _context = context;
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<BoardLayoutView>>> GetAll()
+        public async Task<ActionResult<IEnumerable<LayoutView>>> GetAll()
         {
-            List<BoardLayoutView> views = await BuildBoardLayoutViewRows();
+            List<LayoutView> views = await BuildLayoutViewRows();
             return Ok(views);
         }
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<BoardLayoutView>> GetById(int id)
+        public async Task<ActionResult<LayoutView>> GetById(int id)
         {
-            List<BoardLayoutView> views = await BuildBoardLayoutViewRows();
-            BoardLayoutView? view = views.FirstOrDefault(v => v.Id == id);
+            List<LayoutView> views = await BuildLayoutViewRows();
+            LayoutView? view = views.FirstOrDefault(v => v.Id == id);
             return view == null ? NotFound() : Ok(view);
         }
 
         [HttpPost]
-        public async Task<ActionResult<BoardLayoutView>> Create(BoardLayoutView view)
+        public async Task<ActionResult<LayoutView>> Create(LayoutView view)
         {
-            return StatusCode(501, "BoardLayoutView is a computed read-only endpoint.");
+            return StatusCode(501, "LayoutViewController is a computed read-only endpoint.");
         }
 
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<BoardLayoutView>> Update(int id, BoardLayoutView view)
+        public async Task<ActionResult<LayoutView>> Update(int id, LayoutView view)
         {
-            return StatusCode(501, "BoardLayoutView is a computed read-only endpoint.");
+            return StatusCode(501, "LayoutViewController is a computed read-only endpoint.");
         }
 
         [HttpDelete("{id:int}")]
         public async Task<ActionResult> Delete(int id)
         {
-            return StatusCode(501, "BoardLayoutView is a computed read-only endpoint.");
+            return StatusCode(501, "LayoutViewController is a computed read-only endpoint.");
         }
 
-        private async Task<List<BoardLayoutView>> BuildBoardLayoutViewRows()
+        private async Task<List<LayoutView>> BuildLayoutViewRows()
         {
-            List<BoardLayout> boardLayouts = await _context.BoardLayouts.AsNoTracking().ToListAsync();
+
+
+
+            List<Layout> layouts = await _context.Layouts.AsNoTracking().ToListAsync();
             List<Widget> widgets = await _context.Widgets.AsNoTracking().ToListAsync();
             List<WidgetInput> widgetInputs = await _context.WidgetsInputs.AsNoTracking().ToListAsync();
 
-            var rows = new List<BoardLayoutView>();
+            var rows = new List<LayoutView>();
             int rowId = 1;
 
-            foreach (BoardLayout board in boardLayouts)
+            foreach (Layout layout in layouts)
             {
-                List<Widget> boardWidgets = widgets.Where(w => w.BoardLayoutId == board.Id).ToList();
+                List<Widget> layoutWidgets = widgets.Where(w => w.LayoutId == layout.Id).ToList();
 
-                if (boardWidgets.Count == 0)
+                if (layoutWidgets.Count == 0)
                 {
-                    rows.Add(new BoardLayoutView
+                    rows.Add(new LayoutView
                     {
                         Id = rowId++,
-                        BoardLayoutName = board.Name
+                        LayoutName = layout.Name
                     });
                     continue;
                 }
 
-                foreach (Widget widget in boardWidgets)
+                foreach (Widget widget in layoutWidgets)
                 {
                     string widgetId = widget.Id.ToString();
                     List<WidgetInput> inputs = widgetInputs.Where(i => i.Widget_ID == widgetId).ToList();
 
                     if (inputs.Count == 0)
                     {
-                        rows.Add(new BoardLayoutView
+                        rows.Add(new LayoutView
                         {
                             Id = rowId++,
-                            BoardLayoutName = board.Name,
+                            LayoutName = layout.Name,
                             WidgetId = widgetId,
                             WidgetType = widget.Type,
                             PosX = widget.PosX,
@@ -98,10 +101,10 @@ namespace api.Controllers
 
                     foreach (WidgetInput input in inputs)
                     {
-                        rows.Add(new BoardLayoutView
+                        rows.Add(new LayoutView
                         {
                             Id = rowId++,
-                            BoardLayoutName = board.Name,
+                            LayoutName = layout.Name,
                             WidgetId = widgetId,
                             WidgetType = widget.Type,
                             PosX = widget.PosX,

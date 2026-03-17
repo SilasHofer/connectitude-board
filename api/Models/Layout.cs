@@ -4,17 +4,15 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Api.Models
 {
-    public class BoardLayout
+    public class Layout
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
         public string Name { get; set; } = null!;
 
-        public int CompanyId { get; set; }
-        public Company Company { get; set; } = null!;
-
-        public string CompanyName { get; set; } = string.Empty;
+        public int? BoardId { get; set; }
+        public Board? Board { get; set; }
 
         public ICollection<Widget> Widgets { get; set; } = new List<Widget>();
     }
