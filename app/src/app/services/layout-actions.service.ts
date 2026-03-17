@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, BehaviorSubject } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class LayoutActionsService {
@@ -8,6 +8,8 @@ export class LayoutActionsService {
   private loadSubject = new Subject<void>();
   private lockSource = new Subject<void>();
 
+  private collapsedState = new BehaviorSubject<boolean>(true);
+  isCollapsed$ = this.collapsedState.asObservable();
 
   save$ = this.saveSubject.asObservable();
   load$ = this.loadSubject.asObservable();
@@ -24,9 +26,14 @@ export class LayoutActionsService {
     this.loadSubject.next();
   }
 
-   triggerLock() {
+  triggerLock() {
     this.isLocked = !this.isLocked;
     this.lockSubject.next();
   }
+
+  setCollapsed(value: boolean) {
+    this.collapsedState.next(value);
+  }
+
 
 }

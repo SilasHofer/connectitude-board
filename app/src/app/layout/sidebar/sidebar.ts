@@ -11,13 +11,14 @@ import { filter } from 'rxjs/operators';
 import { WidgetDeleteService } from '../../services/widget-delete.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
 import { EventEmitter,Output } from '@angular/core';
+import { NavigationComponent } from '../../components/navigation-component/navigation-component';
 
 @Component({
     selector: 'app-sidebar',
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.scss',
     standalone: true,
-    imports: [DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
+    imports: [NavigationComponent,  DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
 })
 export class Sidebar implements OnInit, OnDestroy {
   @Output() saveLayout = new EventEmitter<void>();
@@ -37,12 +38,17 @@ export class Sidebar implements OnInit, OnDestroy {
     public actions: LayoutActionsService
   ) {}
 
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed;
+    this.actions.setCollapsed(this.isCollapsed);
+  }
+
   ngOnInit() {
     // Close sidebar on every route change
     this.routerSub = this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe(() => {
-        this.isCollapsed = true;
+          this.toggleSidebar()
       });
     this.items = [
 
@@ -55,9 +61,7 @@ export class Sidebar implements OnInit, OnDestroy {
     ];
   }
 
-  toggleSidebar() {
-    this.isCollapsed = !this.isCollapsed;
-  }
+
 
   onDeleteClick() {
     this.widgetDeleteService.requestDelete();
@@ -80,4 +84,6 @@ export class Sidebar implements OnInit, OnDestroy {
   onLoadClick() {
     this.loadLayout.emit();
   }
+
+
 }
