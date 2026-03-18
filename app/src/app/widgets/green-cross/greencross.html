@@ -13,7 +13,7 @@
 
   <div class="parent">
     <div class="days">
-    <div
+      <div
         class="day"
         *ngFor="let day of daysInMonth"
         (click)="onDayClick(day, $event)"
@@ -27,10 +27,26 @@
         }"
       >
         {{ day }}
+      </div>
     </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-dot legend-dot--good"></div>
+        <span>Good</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot legend-dot--ok"></div>
+        <span>Ok</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot legend-dot--bad"></div>
+        <span>Bad</span>
+      </div>
+    </div>
+
   </div>
-  </div>
-    <app-comment-board
+  <app-comment-board
     *ngIf="commentToggle"
     [daysInMonth]="daysInMonth"
     [currentYear]="currentYear"
