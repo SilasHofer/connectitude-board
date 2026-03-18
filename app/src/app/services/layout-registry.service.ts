@@ -72,4 +72,17 @@ export class LayoutRegistryService {
       }
     });
   }
+
+  removeLayout(layoutId: string): void {
+    // Only remove from local UI registry; do not delete from the database.
+    this.layoutIds.update(current => current.filter(layout => layout.id !== layoutId));
+
+    try {
+      const store = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '{}');
+      delete store[layoutId];
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(store));
+    } catch {
+      // ignore localStorage write errors
+    }
+  }
 }

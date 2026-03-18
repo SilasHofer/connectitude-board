@@ -220,6 +220,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.editMode = !this.editMode;
       this.cdr.detectChanges();
     });
+
+    this.actions.newLayout$.subscribe(() => {
+      this.newLayout();
+    });
   }
 
 

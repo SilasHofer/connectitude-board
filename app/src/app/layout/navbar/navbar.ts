@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LayoutRegistryService} from '../../services/layout-registry.service';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { LayoutRegistryService } from '../../services/layout-registry.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
 import { FormsModule } from '@angular/forms';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -15,6 +15,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 })
 export class Navbar {
   registry = inject(LayoutRegistryService);
+  router = inject(Router);
   lockRoute = "icons/play.png";
   Locktext = "Production Mode";
 
@@ -41,6 +42,15 @@ export class Navbar {
       ...opt,
       constant: opt.value === this.value
     }));
+  }
+
+  removeLayout(layoutId: string, event: MouseEvent) {
+    event.stopPropagation();
+    this.registry.removeLayout(layoutId);
+  }
+
+  addWidgetFromNav() {
+    this.router.navigate(['/add-widget']);
   }
 
 }
