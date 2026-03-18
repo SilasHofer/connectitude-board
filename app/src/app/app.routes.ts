@@ -12,10 +12,6 @@ export const routes: Routes = [
         pathMatch: 'full'
       },
       {
-        path: 'home',
-        loadComponent: () => import('./home/home').then(m => m.Home)
-      },
-      {
         path: 'dashboard',
         loadComponent: () => import('./dashboard-gridstack/dashboard-gridstack').then(m => m.DashboardComponent)
       },
@@ -34,10 +30,6 @@ export const routes: Routes = [
       {
         path: 'add-widget',
         loadComponent: () => import('./add-widget/add-widget').then(m => m.AddWidgetComponent)
-      },
-      {
-        path: 'test',
-        loadComponent: () => import('./test/test').then(m => m.TestComponent)
       },
       {
         path: 'widget/:name',
