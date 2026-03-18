@@ -761,7 +761,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       && mouseEvent.clientY <= rect.bottom;
   }
 
-toggleLockAllWidgets() {
 
   toggleLockAllWidgets() {
     if (!this.grid) return;
