@@ -75,6 +75,14 @@
   </ng-template>
 </p-dialog>
 
+<app-warning-popup
+  [visible]="warningPopupVisible"
+  [message]="warningPopupMessage"
+  [confirmLabel]="warningPopupConfirmLabel"
+  (confirmed)="confirmWarningPopup()"
+  (cancelled)="closeWarningPopup()">
+</app-warning-popup>
+
 <p-dialog
   header="Select Layout"
   [(visible)]="loadDialogVisible"
