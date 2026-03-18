@@ -57,11 +57,10 @@ namespace Api.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // RELATIONSHIPS
-            modelBuilder.Entity<Layout>()
-                .HasOne(l => l.Board)
-                .WithMany(b => b.Layouts)
-                .HasForeignKey(l => l.BoardId)
-                .OnDelete(DeleteBehavior.SetNull);
+            modelBuilder.Entity<Board>()
+                .HasMany(b => b.Layouts)
+                .WithMany(l => l.Boards)
+                .UsingEntity(j => j.ToTable("BoardLayouts"));
 
             modelBuilder.Entity<Facility>()
                 .HasOne(f => f.Company)

@@ -122,9 +122,6 @@ namespace api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("BoardId")
-                        .HasColumnType("int");
-
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -134,8 +131,6 @@ namespace api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("BoardId");
 
                     b.ToTable("Layouts");
                 });
@@ -533,6 +528,21 @@ namespace api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BoardLayout", b =>
+                {
+                    b.Property<int>("BoardsId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LayoutsId")
+                        .HasColumnType("int");
+
+                    b.HasKey("BoardsId", "LayoutsId");
+
+                    b.HasIndex("LayoutsId");
+
+                    b.ToTable("BoardLayouts", (string)null);
+                });
+
             modelBuilder.Entity("Api.Models.Board", b =>
                 {
                     b.HasOne("Api.Models.Room", "Room")
@@ -563,16 +573,6 @@ namespace api.Migrations
                         .IsRequired();
 
                     b.Navigation("WidgetGreenCross");
-                });
-
-            modelBuilder.Entity("Api.Models.Layout", b =>
-                {
-                    b.HasOne("Api.Models.Board", "Board")
-                        .WithMany("Layouts")
-                        .HasForeignKey("BoardId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Board");
                 });
 
             modelBuilder.Entity("Api.Models.LogEntry", b =>
@@ -704,9 +704,19 @@ namespace api.Migrations
                     b.Navigation("Company");
                 });
 
-            modelBuilder.Entity("Api.Models.Board", b =>
+            modelBuilder.Entity("BoardLayout", b =>
                 {
-                    b.Navigation("Layouts");
+                    b.HasOne("Api.Models.Board", null)
+                        .WithMany()
+                        .HasForeignKey("BoardsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Api.Models.Layout", null)
+                        .WithMany()
+                        .HasForeignKey("LayoutsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Api.Models.Company", b =>
