@@ -12,6 +12,7 @@ import { WidgetDeleteService } from '../../services/widget-delete.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
 import { EventEmitter,Output } from '@angular/core';
 import { NavigationComponent } from '../../components/navigation-component/navigation-component';
+import { skip } from 'rxjs/operators';
 
 @Component({
     selector: 'app-sidebar',
@@ -48,7 +49,9 @@ export class Sidebar implements OnInit, OnDestroy {
     this.routerSub = this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe(() => {
-          this.toggleSidebar()
+        if (!this.isCollapsed) {
+          this.toggleSidebar();
+        }
       });
     this.items = [
 
@@ -60,8 +63,6 @@ export class Sidebar implements OnInit, OnDestroy {
     },
     ];
   }
-
-
 
   onDeleteClick() {
     this.widgetDeleteService.requestDelete();
