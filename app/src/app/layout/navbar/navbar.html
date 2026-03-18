@@ -1,47 +1,45 @@
 <nav class="navbar">
-    <div class="container">
-        <div class="logo"><h2 >Connectitude Boards</h2></div>
-        <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
-        <ul>
-            <!-- <li>
-                <a class="body-large" routerLink="/home"
-                routerLinkActive="active"
-                ariaCurrentWhenActive="page">Home</a>
-            </li> -->
-            <li>
-                <a class="body-large" routerLink="/dashboard"
-                routerLinkActive="active"
-                ariaCurrentWhenActive="page">Dashboard</a>
-            </li>
-            <!-- <li>
-                <a class="body-large" routerLink="/test"
-                routerLinkActive="active"
-                ariaCurrentWhenActive="page">Test</a>
-            </li> -->
-            <li *ngFor="let layout of registry.layoutIds()">
-              <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
-                {{ layout.name || ('Layout ' + layout.id) }}
-              </a>
-            </li>
-        </ul>
-            <div class="mode-container">
-            <p-selectButton
-            [options]="stateOptions"
-            [(ngModel)]="value"
-            optionLabel="label"
-            optionValue="value"
-            optionDisabled="constant"
-            styleClass="mode-select-btn"
-            (onChange)="onLockClick($event.value)"
-            >
-            <ng-template let-item pTemplate="item">
-                <img [src]="item.icon" style="width: 20px; height: 20px;"  alt=""/>
-                <span style="margin-left: 6px;">{{ item.label }}</span>
-            </ng-template>
-            </p-selectButton>
-            </div>
-
-
+  <div class="container">
+    <div class="logo"><h2>Connectitude Boards</h2></div>
+    <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
+    <ul>
+      <li>
+        <a class="body-large" routerLink="/dashboard"
+           routerLinkActive="active"
+           ariaCurrentWhenActive="page">Dashboard</a>
+      </li>
+      <li *ngFor="let layout of registry.layoutIds()" class="layout-chip">
+        <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+          {{ layout.name || ('Layout ' + layout.id) }}
+        </a>
+        <button class="layout-remove" type="button" aria-label="Remove {{ layout.name || ('Layout ' + layout.id) }}"
+                (click)="removeLayout(layout.id, $event)">×
+        </button>
+      </li>
+      <li class="layout-chip add-chip">
+        <button type="button" class="layout-add" aria-label="New layout"
+                (click)="actions.triggerNewLayout(); router.navigate(['/dashboard']);">+
+        </button>
+      </li>
+    </ul>
+    <div class="mode-container">
+      <p-selectButton
+        [options]="stateOptions"
+        [(ngModel)]="value"
+        optionLabel="label"
+        optionValue="value"
+        optionDisabled="constant"
+        styleClass="mode-select-btn"
+        (onChange)="onLockClick($event.value)"
+      >
+        <ng-template let-item pTemplate="item">
+          <img [src]="item.icon" style="width: 20px; height: 20px;" alt=""/>
+          <span style="margin-left: 6px;">{{ item.label }}</span>
+        </ng-template>
+      </p-selectButton>
     </div>
+
+
+  </div>
 
 </nav>
