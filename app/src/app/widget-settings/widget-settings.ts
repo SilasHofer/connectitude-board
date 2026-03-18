@@ -14,10 +14,10 @@ import { ComponentRef, ApplicationRef, EnvironmentInjector, Injector, createComp
 const WIDGET_METADATA: Record<string, { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
   'produced-units':                    { inputs: { metricKey: { value: 'produced-units', editable: false }, nodeId: 18555, day: { value: 'yesterday', editable: false }, target: 90000 }, defaultW: 4, defaultH: 4.7 },
   'green-cross':                       { inputs: { commentToggle: true }, defaultW: 4, defaultH: 12 },
-  'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-cost':                     { inputs: { commentToggle: true, type: { value: 'Cost', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-delivery':                 { inputs: { commentToggle: true, type: { value: 'Delivery', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
+  'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
+  'calendar-cost':                     { inputs: { commentToggle: true, type: { value: 'Cost', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
+  'calendar-delivery':                 { inputs: { commentToggle: true, type: { value: 'Delivery', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
+  'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
   'sqcdp':                             { defaultW: 20, defaultH: 12 },
   'three-week-attendance':             { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
   'three-week-attendance-tasks':       { inputs: { showTasks: true }, defaultW: 14, defaultH: 7 },
@@ -225,14 +225,11 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   }
 
   isThresholdField(key: string): boolean {
-    return ['thresholdBad', 'thresholdOk', 'thresholdGood'].includes(key);
+    return ['thresholdBad', 'thresholdGood'].includes(key);
   }
 
   get thresholdBad(): number { return this.getThreshold('thresholdBad', 80); }
   set thresholdBad(v: number) { this.setThreshold('thresholdBad', v); }
-
-  get thresholdOk(): number { return this.getThreshold('thresholdOk', 90); }
-  set thresholdOk(v: number) { this.setThreshold('thresholdOk', v); }
 
   get thresholdGood(): number { return this.getThreshold('thresholdGood', 100); }
   set thresholdGood(v: number) { this.setThreshold('thresholdGood', v); }
@@ -246,16 +243,11 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     if (field) field.value = value;
   }
 
-  onThresholdChange(changed: 'bad' | 'ok' | 'good') {
-    if (changed === 'bad') {
-      if (this.thresholdBad >= this.thresholdOk) this.thresholdOk = this.thresholdBad + 1;
-      if (this.thresholdOk >= this.thresholdGood) this.thresholdGood = this.thresholdOk + 1;
-    } else if (changed === 'ok') {
-      if (this.thresholdOk <= this.thresholdBad) this.thresholdBad = this.thresholdOk - 1;
-      if (this.thresholdOk >= this.thresholdGood) this.thresholdGood = this.thresholdOk + 1;
-    } else {
-      if (this.thresholdGood <= this.thresholdOk) this.thresholdOk = this.thresholdGood - 1;
-      if (this.thresholdOk <= this.thresholdBad) this.thresholdBad = this.thresholdOk - 1;
+  onThresholdChange(changed: 'bad' | 'good') {
+    if (changed === 'bad' && this.thresholdBad >= this.thresholdGood) {
+      this.thresholdGood = this.thresholdBad + 1;
+    } else if (changed === 'good' && this.thresholdGood <= this.thresholdBad) {
+      this.thresholdBad = this.thresholdGood - 1;
     }
     this.onFieldChange();
   }

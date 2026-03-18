@@ -140,4 +140,33 @@ $People: #391675;
     width: 15px;
     padding-right: 5px;
   }
+
+  .legend {
+    flex-shrink: 0;
+    display: flex;
+    gap: 24px;
+    padding: 6px 12px 0;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    color: $darkgrey;
+    white-space: nowrap;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid $black;
+    flex-shrink: 0;
+  }
+
+  .legend-dot--good     { background-color: $green; }
+  .legend-dot--ok       { background-color: $yellow; }
+  .legend-dot--bad      { background-color: $red; }
 }

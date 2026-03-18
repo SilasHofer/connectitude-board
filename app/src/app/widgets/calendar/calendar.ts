@@ -22,7 +22,6 @@ export class CalendarComponent implements  OnInit {
   @Input()commentToggle: boolean = true
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
-  @Input() thresholdOk: number = 90;
   @Input() thresholdGood: number = 100;
 
   productionData: Record<string, number> = {};
@@ -153,10 +152,9 @@ export class CalendarComponent implements  OnInit {
   // Do calculations for if the day is OK GOOD or BAD
   calculateDay(production: number | undefined): string {
     if (production === undefined) return 'no-data';
-    if (production < this.thresholdBad) return 'bad';
-    if (production < this.thresholdOk) return 'ok';
-    if (production < this.thresholdGood) return 'good';
-    return 'good'; // >100 also considered good
+    if (production <= this.thresholdBad) return 'bad';
+    if (production >= this.thresholdGood) return 'good';
+    return 'ok';
   }
 
   // Get status for a day based on productionData

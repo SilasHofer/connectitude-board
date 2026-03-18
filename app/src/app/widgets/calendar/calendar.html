@@ -37,6 +37,21 @@
     </div>
   </div>
 
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--good"></div>
+      <span>>={{ thresholdGood }}</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--ok"></div>
+      <span>{{ thresholdGood-1 }} - {{ thresholdBad+1 }}</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--bad"></div>
+      <span><={{ thresholdBad }}</span>
+    </div>
+  </div>
+
   <app-comment-board
     *ngIf="commentToggle"
     [daysInMonth]="daysInMonth"

@@ -31,11 +31,6 @@
                   <span class="threshold-value">{{ thresholdBad }}</span>
                 </div>
                 <div class="threshold-slider">
-                  <span class="threshold-label ok">Ok</span>
-                  <input type="range" min="0" max="100" [(ngModel)]="thresholdOk" (input)="onThresholdChange('ok')" />
-                  <span class="threshold-value">{{ thresholdOk }}</span>
-                </div>
-                <div class="threshold-slider">
                   <span class="threshold-label good">Good</span>
                   <input type="range" min="0" max="100" [(ngModel)]="thresholdGood" (input)="onThresholdChange('good')" />
                   <span class="threshold-value">{{ thresholdGood }}</span>
