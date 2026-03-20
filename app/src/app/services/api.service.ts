@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 
 export interface WasteStatusResponse {
   flag: string;
@@ -39,6 +39,76 @@ export interface NavigationTree {
   facilities: NavFacility[];
 }
 
+export type HierarchyNodeType = 'facility' | 'room' | 'board' | 'layout';
+
+export interface FacilityNode {
+  id: number;
+  name: string;
+  companyId: number | null;
+  company: unknown | null;
+  rooms: RoomNode[];
+}
+
+//NEW CODE ALERT ! 
+export interface CreateFacilityBody {
+  name: string;
+  companyId: number | null;
+}
+
+export interface CreateRoomBody {
+  name: string;
+  facilityId: number;
+}
+
+export interface CreateBoardBody {
+  name: string;
+  roomId: number;
+}
+
+export interface CreateLayoutBody {
+  name: string;
+  boardId: number;
+}
+
+interface CreateNodeMap {
+  facility: CreateFacilityBody;
+  room: CreateRoomBody;
+  board: CreateBoardBody;
+  layout: CreateLayoutBody;
+}
+
+export interface BoardDto {
+  layoutId: number;
+}
+
+////////////////////
+
+
+export interface RoomNode {
+  id: number;
+  name: string;
+  facilityId: number;
+  facility: unknown | null;
+  boards: BoardNode[];
+}
+
+export interface BoardNode {
+  id: number;
+  name: string;
+  roomId: number;
+  room: unknown | null;
+  layouts: LayoutNode[];
+}
+
+export interface LayoutNode {
+  id: number;
+  name: string;
+  boardId: number | null;
+  board: unknown | null;
+}
+
+export type HierarchyNodeResponse = FacilityNode | RoomNode | BoardNode | LayoutNode;
+
 export interface LayoutWidgetDto {
   type: string | null;
   posX: number;
@@ -54,11 +124,18 @@ export interface LayoutDto {
   widgets: LayoutWidgetDto[];
 }
 
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   // Works for both local dev (proxied) and production (same origin)
   private readonly baseUrl = '/api';
   private readonly useNavigationTreeMock = false;
+  private readonly hierarchyEndpointMap: Record<HierarchyNodeType, string> = {
+    facility: 'Facility',
+    room: 'Room',
+    board: 'Board',
+    layout: 'Layout',
+  };
 
   private readonly mockNavigationTree: NavigationTree = {
     facilities: [
@@ -214,6 +291,25 @@ export class ApiService {
     return this.http.delete<void>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
   }
 
+  // For add-navigation-point, 
+  // ASLSO NEW CODE ALERT
+  updateBoardLayout(layoutId: string, boardId: string): Observable<BoardDto> {
+  return this.http.put<BoardDto>(
+    `${this.baseUrl}/board/${encodeURIComponent(boardId)}`,
+    { layoutId }
+  );
+}
+
+  addNewNavigationPoint<K extends HierarchyNodeType>(
+    type: K,
+    body: CreateNodeMap[K]
+  ): Observable<any> {
+    return this.http.post<any>(
+      `${this.baseUrl}/${type}`,
+      body
+    );
+  }
+
   getNavigationTree(): Observable<NavigationTree> {
     if (this.useNavigationTreeMock) {
       return of(this.mockNavigationTree);
@@ -221,4 +317,29 @@ export class ApiService {
 
     return this.http.get<NavigationTree>(`${this.baseUrl}/navigation-tree`);
   }
+
+  getNodeByTypeAndId<TNode = HierarchyNodeResponse>(type: string, id: number): Observable<TNode> {
+    const normalizedType = this.normalizeHierarchyType(type);
+    if (!normalizedType) {
+      return throwError(() => new Error(`Unsupported node type '${type}'.`));
+    }
+
+    return this.http.get<TNode>(`${this.baseUrl}/${this.hierarchyEndpointMap[normalizedType]}/id/${id}`);
+  }
+
+  private normalizeHierarchyType(type: string): HierarchyNodeType | null {
+    const normalized = type.trim().toLowerCase();
+    if (
+      normalized === 'facility' ||
+      normalized === 'room' ||
+      normalized === 'board' ||
+      normalized === 'layout'
+    ) {
+      return normalized;
+    }
+
+    return null;
+  }
+
+  
 }

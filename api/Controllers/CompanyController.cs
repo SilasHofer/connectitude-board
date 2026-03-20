@@ -21,14 +21,20 @@ namespace api.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Company>>> GetAll()
         {
-            List<Company> companies = await _context.Companies.ToListAsync();
+            // Eagerly load Facilities navigation property
+            List<Company> companies = await _context.Companies
+                .Include(c => c.Facilities)
+                .ToListAsync();
             return Ok(companies);
         }
 
         [HttpGet("{id:int}")]
         public async Task<ActionResult<Company>> GetById(int id)
         {
-            Company? company = await _context.Companies.FindAsync(id);
+            // Eagerly load Facilities navigation property
+            Company? company = await _context.Companies
+                .Include(c => c.Facilities)
+                .FirstOrDefaultAsync(c => c.Id == id);
             return company == null ? NotFound() : Ok(company);
         }
 

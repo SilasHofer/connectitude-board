@@ -49,7 +49,19 @@ export const routes: Routes = [
       {
         path: 'select',
         loadComponent: () => import('./choose-layout/choose-layout').then(m => m.ChooseLayout)
-      }
+      },
+      {
+        path: 'board-settings',
+        loadComponent: () => import('./board-settings/board-settings').then(m => m.BoardSettings)
+      },
+      {
+        path: 'add-navigation-point/:type',
+        loadComponent: () => import('./add-navigation-point/add-navigation-point').then(m => m.AddNavigationPoint)
+      },
+      {
+        path: 'board-settings/:type/:id',
+        loadComponent: () => import('./board-settings/board-settings').then(m => m.BoardSettings)
+      },
     ]
   }
 ];

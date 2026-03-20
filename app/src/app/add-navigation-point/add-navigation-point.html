@@ -1,0 +1,18 @@
+<h2>Add new {{ type }}</h2>
+
+<div class="child-filter">
+    <input
+      type="text"
+      pInputText
+      placeholder="Add new {{ type }}"
+      [formControl]="nameControl"
+    />
+
+  <div *ngIf="nameControl.touched && nameControl.hasError('required')">
+    Name is required
+  </div>
+  <button class="add-widget-btn" (click)="addNavigationPoint()">
+    <img src="/icons/cross.png" alt="settings" class="addnavpoint" />
+    Add {{ type }}
+  </button>
+</div>

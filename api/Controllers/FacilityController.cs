@@ -21,21 +21,27 @@ namespace api.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Facility>>> GetAll()
         {
-            List<Facility> facilities = await _context.Facilities.ToListAsync();
+            List<Facility> facilities = await _context.Facilities
+                .Include(f => f.Rooms)
+                .ToListAsync();
             return Ok(facilities);
         }
 
         [HttpGet("id/{id:int}")]
         public async Task<ActionResult<Facility>> GetById(int id)
         {
-            Facility? facility = await _context.Facilities.FindAsync(id);
+            Facility? facility = await _context.Facilities
+                .Include(f => f.Rooms)
+                .FirstOrDefaultAsync(f => f.Id == id);
             return facility == null ? NotFound() : Ok(facility);
         }
 
         [HttpGet("{name}")]
         public async Task<ActionResult<Facility>> GetByName(string name)
         {
-            Facility? facility = await _context.Facilities.FirstOrDefaultAsync(f => f.Name == name);
+            Facility? facility = await _context.Facilities
+                .Include(f => f.Rooms)
+                .FirstOrDefaultAsync(f => f.Name == name);
             return facility == null ? NotFound() : Ok(facility);
         }
 
