@@ -16,8 +16,8 @@ import { ActivatedRoute } from '@angular/router';
 import { ApiService, LayoutDto, LayoutWidgetDto } from '../services/api.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
+import { GridReferenceService } from '../services/grid-reference.service';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
-
 import { PendingWidgetService } from '../services/pending-widget.service';
 
 interface WidgetConfig {
@@ -64,9 +64,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private api: ApiService,
     private layoutRenderer: LayoutRendererService,
     private settingsModal: WidgetSettingsModalService,
+    private gridRef: GridReferenceService,
     private pendingWidgetService: PendingWidgetService
-  ) {
-  }
+  ) {}
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
@@ -246,6 +246,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       alwaysShowResizeHandle: true,
     }, '.grid-stack');
 
+    this.gridRef.setGrid(this.grid);
+
     this.grid.on('change', (event, items) => {
       if (this.isRebuilding) return;
       this.onGridChange(items);
@@ -272,6 +274,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.gridRef.setGrid(null);
     if (this.grid) {
       this.grid.off('change');
       this.grid.off('removed');

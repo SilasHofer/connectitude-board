@@ -1,0 +1,26 @@
+<div class="qr-panel">
+  <button class="close-btn" (click)="close()" aria-label="Close">&times;</button>
+
+  <h2>Remote Control</h2>
+
+  @if (isLoading()) {
+    <p class="status-text">Creating session...</p>
+  } @else if (errorMessage()) {
+    <p class="status-text error">{{ errorMessage() }}</p>
+  } @else {
+    <p class="instruction">Scan with your phone to control this board</p>
+
+    <canvas #qrCanvas class="qr-canvas"></canvas>
+
+    <p class="session-id">Session: <strong>{{ sessionId() }}</strong></p>
+
+    <div class="url-box">
+      <a class="url-text" [href]="controllerUrl()" target="_blank" rel="noopener">{{ controllerUrl() }}</a>
+    </div>
+
+    <div class="connection-status" [class.connected]="controllerConnected()">
+      <span class="dot"></span>
+      {{ controllerConnected() ? 'Controller connected' : 'Waiting for controller...' }}
+    </div>
+  }
+</div>

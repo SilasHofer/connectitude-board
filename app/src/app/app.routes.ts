@@ -2,6 +2,13 @@ import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout';
 
 export const routes: Routes = [
+  // Mobile remote controller — standalone page (no navbar/sidebar)
+  {
+    path: 'remote/:sessionId',
+    loadComponent: () =>
+      import('./features/remote-control/remote-controller/remote-controller.component')
+        .then(m => m.RemoteControllerComponent)
+  },
   {
     path: '',
     component: LayoutComponent,
