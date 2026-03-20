@@ -22,6 +22,15 @@
         </button>
       </li>
     </ul>
+    <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/>
+        <rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>
+        <rect x="10" y="2" width="4" height="4"/><rect x="2" y="10" width="4" height="4"/>
+        <rect x="18" y="10" width="4" height="4"/><rect x="10" y="18" width="4" height="4"/>
+        <rect x="10" y="10" width="4" height="4"/>
+      </svg>
+    </button>
     <div class="mode-container">
       <p-selectButton
         [options]="stateOptions"
@@ -38,8 +47,25 @@
         </ng-template>
       </p-selectButton>
     </div>
-
-
   </div>
 
+  @if (showQrOverlay()) {
+    <app-qr-overlay (closed)="closeRemoteControl()"></app-qr-overlay>
+  }
 </nav>
+
+@if (remoteActive()) {
+  <div class="rc-cursor"
+       [class.clicking]="showClickRipple()"
+       [style.left.vw]="cursorX() * 100"
+       [style.top.vh]="cursorY() * 100">
+    <svg class="rc-cursor-arrow" width="22" height="28" viewBox="0 0 22 28" xmlns="http://www.w3.org/2000/svg">
+      <path d="M 2 1 L 2 21 L 7 16 L 10.5 23.5 L 13.5 22 L 10 14.5 L 17 14.5 Z"
+            fill="rgba(220,40,40,0.92)"
+            stroke="white"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            stroke-linecap="round"/>
+    </svg>
+  </div>
+}

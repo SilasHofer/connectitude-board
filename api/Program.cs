@@ -1,6 +1,7 @@
 ﻿using DotNetEnv;
 using Api.Services;
 using Api.Data;
+using Api.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Internal;
 using Internal;
@@ -25,6 +26,11 @@ builder.Services.AddHttpClient<ConnectitudeApiService>();
 
 // Register CalculationService
 builder.Services.AddScoped<CalculationService>();
+
+// Remote-control companion feature
+builder.Services.AddSingleton<RemoteControlSessionService>();
+builder.Services.AddSingleton<NgrokService>();
+builder.Services.AddSignalR();
 
 // Configure for Azure App Services when in Production
 var connectionString = builder.Environment.IsDevelopment()
@@ -61,6 +67,9 @@ app.UseStaticFiles();
 
 // Map controllers
 app.MapControllers();
+
+// Remote-control SignalR hub
+app.MapHub<RemoteControlHub>("/api/remote-control-hub");
 
 // SPA fallback - for Angular routing (must be after API routes)
 app.MapFallbackToFile("index.html");
