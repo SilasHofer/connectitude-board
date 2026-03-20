@@ -110,8 +110,14 @@ namespace api.Controllers
             SaveWidgetInputs(mappedWidgets);
             await _context.SaveChangesAsync();
 
-            var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            return CreatedAtAction(nameof(GetByName), new { name = layout.Name }, ToDto(layout, inputLookup));
+            // Reload the layout with Boards and Widgets navigation properties
+            var createdLayout = await _context.Layouts
+                .Include(l => l.Boards)
+                .Include(l => l.Widgets)
+                .FirstOrDefaultAsync(l => l.Id == layout.Id);
+
+            var inputLookup = await BuildInputLookupAsync(createdLayout.Widgets.Select(widget => widget.Id));
+            return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, ToDto(createdLayout, inputLookup));
         }
 
         // PUT api/layout/{name}
