@@ -1,4 +1,67 @@
+@use '../../variables.scss' as *;
+.child-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 12vw;
+
+  @media (max-width: 768px) {
+    width: 30vw;
+  }
+}
+
+.input-field {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid $grey;
+    border-radius: 4px;
+    font-size: 14px;
+}
+.choices{
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    gap: 10px;
+}
+.add-nav-btn{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    background-color: $blue;
+    width: 6vw;
+    height: 4vh;
+    border-radius: 12px;
+    color: $white;
+    font-size: 14px;
+    @media (max-width: 768px) {
+    width: 30vw;
+    height: 5vh;
+    border-radius: 12px;
+  }
+}
 .addnavpoint{
     width: 16px;
     height: 16px;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    background-color: $white;
+}
+
+.cancel-btn {
+    background-color: $white;
+    width: 4vw;
+    height: 4vh;
+    border: 2px solid $grey;
+    border-radius: 12px;
+    color: $black;
+    font-size: 14px;
+    @media (max-width: 768px) {
+    width: 30vw;
+    height: 5vh;
+    border-radius: 12px;
+  }
 }

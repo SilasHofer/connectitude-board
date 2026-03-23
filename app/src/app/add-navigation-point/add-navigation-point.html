@@ -2,6 +2,7 @@
 
 <div class="child-filter">
     <input
+      class="input-field"
       type="text"
       pInputText
       placeholder="Add new {{ type }}"
@@ -11,8 +12,14 @@
   <div *ngIf="nameControl.touched && nameControl.hasError('required')">
     Name is required
   </div>
-  <button class="add-widget-btn" (click)="addNavigationPoint()">
-    <img src="/icons/cross.png" alt="settings" class="addnavpoint" />
-    Add {{ type }}
-  </button>
+  <div class="choices">
+    <button class="cancel-btn" (click)="onCancelClick()">
+      Cancel
+    </button>
+    <button class="add-nav-btn" (click)="addNavigationPoint()">
+      <img src="/icons/cross.svg" alt="plus icon" class="addnavpoint" />
+      Add {{ type }}
+    </button>
+  </div>
+
 </div>

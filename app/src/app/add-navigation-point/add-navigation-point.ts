@@ -107,6 +107,11 @@ export class AddNavigationPoint implements OnInit {
     };
     return this.type ? map[this.type] : 'children';
   }
+  onCancelClick() {
+    // Clear the input field and selected children
+    this.nameControl.reset();
+    this.selectedChildIds = [];
+  }
 
   addNavigationPoint() {
     if (this.nameControl.invalid || !this.type) {
