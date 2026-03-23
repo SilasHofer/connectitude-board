@@ -24,6 +24,10 @@ export class CalendarComponent implements  OnInit {
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
 
+  @Input() colorGood: string = '#82C341';
+  @Input() colorOk:   string = '#FFEE00';
+  @Input() colorBad:  string = '#EF5350';
+
   productionData: Record<string, number> = {};
   isLoading = false;
   loadedMonths = new Set<string>();

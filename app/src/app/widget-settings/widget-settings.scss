@@ -232,3 +232,45 @@ $red: #EF5350;
   min-width: 36px;
   white-space: nowrap;
 }
+
+.color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.5rem;
+}
+
+.color-inputs {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  transition: opacity 0.2s;
+
+  &.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+.color-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.color-label {
+  font-size: 0.75rem;
+  color: $darkgrey;
+  font-family: $font;
+}
+
+.color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid $light-grey;
+  cursor: pointer;
+  padding: 0;
+}
