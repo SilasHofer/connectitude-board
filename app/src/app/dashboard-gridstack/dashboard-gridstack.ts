@@ -505,16 +505,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       error: (error) => {
         if (error?.status === 404) {
           this.api.createLayout(payload).subscribe({
-            next: () => {
-              console.log(`Layout ${layoutName} created in database`);
+            next: (updatedLayout: any) => {
+              const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
               const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
-              this.api.updateBoardLayout(layoutId, boardId).subscribe({
+
+              this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
                 next: () => {
-                  console.log(`Added layout ${layoutId} to board ${boardId} in database`);
+                  console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
                 },
-                error: createError => {
-                  console.error('Failed to update board layout in database', createError);
-                }
+                error: err => console.error('Failed to update board layout', err)
               });
             },
             error: createError => {
