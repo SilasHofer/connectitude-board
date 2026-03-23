@@ -21,6 +21,7 @@ import { LayoutSelectionService } from '../services/layout-selection.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 
+
 interface WidgetConfig {
   id: string;
   x: number;
@@ -55,7 +56,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
-
+  showLayoutControls = true;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
