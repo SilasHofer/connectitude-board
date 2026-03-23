@@ -30,6 +30,8 @@ namespace api.Controllers
 
         public sealed class LayoutDto
         {
+            [System.Text.Json.Serialization.JsonPropertyName("id")]
+            public int Id { get; set; }
             [Required]
             public string Name { get; set; } = string.Empty;
             public string DisplayName { get; set; } = string.Empty;
@@ -203,6 +205,7 @@ namespace api.Controllers
         {
             return new LayoutDto
             {
+                Id = layout.Id, 
                 Name = layout.Name,
                 DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
                 BoardIds = layout.Boards?.Select(b => b.Id).ToList() ?? new List<int>(),
