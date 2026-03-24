@@ -9,10 +9,11 @@ import { ApiService, NavigationTree } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navigation-point';
 
 @Component({
   selector: 'app-choose-layout',
-  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, RouterLink],
+  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, RouterLink, AddNavigationPoint],
   templateUrl: './choose-layout.html',
   styleUrl: './choose-layout.scss',
 })
@@ -21,6 +22,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectedRoom: any = null;
   selectedBoard: any = null;
   selectedLayout: any = null;
+  activeNewType: LayoutStep | null = null;
   stepperValue = 1;
 
   private selectionSub!: Subscription;
@@ -59,14 +61,21 @@ export class ChooseLayout implements OnInit, OnDestroy {
     return this.isLoading || this.loadError;
   }
 
-  //new 
+  //new code for add navigation point
+  showNewForm(type: LayoutStep): void {
+    this.activeNewType = this.activeNewType === type ? null : type;
+  }
+
+  hideNewForm(): void {
+    this.activeNewType = null;
+  }
+
   linkToSettings(type: string): void {
     if (type === 'layout') {
       this.router.navigate([`/dashboard`]);
     } else {
-      this.router.navigate([`/add-navigation-point/${type}`]);
+      this.showNewForm(type as LayoutStep);
     }
-  
   }
 
   private fetchNavigationTree(): void {
@@ -112,9 +121,42 @@ export class ChooseLayout implements OnInit, OnDestroy {
     } else {
       this.stepperValue = 1;
     }
+    if (this.pendingSelection) {
+      const { type, name } = this.pendingSelection;
+      this.pendingSelection = null;
+      this.autoSelect(type, name);
+    }
   }
 
-  private resetIfSelectionMissing() {
+  private autoSelect(type: LayoutStep, name: string): void {
+  const fakeCallback = (step: number) => { this.stepperValue = step; };
+
+  switch (type) {
+    case 'facility': {
+      const item = this.data.facilities.find(f => f.name === name);
+      if (item) this.selectFacility(item, fakeCallback);
+      break;
+    }
+    case 'room': {
+      const item = this.selectedFacility?.rooms.find((r: any) => r.name === name);
+      if (item) this.selectRoom(item, fakeCallback);
+      break;
+    }
+    case 'board': {
+      const item = this.selectedRoom?.boards.find((b: any) => b.name === name);
+      if (item) this.selectBoard(item, fakeCallback);
+      break;
+    }
+    case 'layout': {
+      const item = this.selectedBoard?.layouts.find((l: any) => l.name === name);
+      if (item) this.selectLayout(item);
+      break;
+    }
+  }
+}
+
+  private resetIfSelectionMissing(): boolean {
+
     // if (this.layoutSelectionService.getSelectedFacility() && !this.selectedFacility) {
     //   this.stepperValue = this.layoutSelectionService.resetFromStep('facility');
     //   return true;
@@ -250,5 +292,12 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
     this.router.navigate([`/dashboard/${layout.name}`]);
+  }
+
+  private pendingSelection: {type: LayoutStep, name: string} | null = null;
+
+  onItemAdded(event: {type: LayoutStep, name: string}): void {
+    this.pendingSelection = event;
+    this.fetchNavigationTree();
   }
 }
