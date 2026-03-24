@@ -105,7 +105,7 @@
                         }
 
                     </div>
-                    <div class="back-action">
+                    <div *ngIf="activeNewType !== 'room'" class="back-action">
                         <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(1)" />
                     </div>
                 </ng-template>
@@ -155,8 +155,8 @@
                                                     }
                                                 }
                                         </div>
-                                        <div class="back-action">
-                                                    <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(2)" />
+                                        <div *ngIf="activeNewType !== 'board'" class="back-action">
+                                            <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(2)" />
                                         </div>
                                 </ng-template>
                         </p-step-panel>
