@@ -274,3 +274,61 @@ $red: #EF5350;
   cursor: pointer;
   padding: 0;
 }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: $blue;
+  outline: none;
+  border: 1px solid $light-grey;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    background: $white;
+    cursor: pointer;
+    border: 1px solid $grey;
+  }
+
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    background: $white;
+    cursor: pointer;
+    border: 1px solid $grey;
+  }
+}
+
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid $light-grey;
+  border-radius: 3px;
+  background: $white;
+  cursor: pointer;
+  position: relative;
+  transition: 0.3s;
+
+  &:checked {
+    background: $blue;
+    border-color: $blue;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      width: 5px;
+      height: 9px;
+      border: 2px solid $white;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg);
+    }
+  }
+}

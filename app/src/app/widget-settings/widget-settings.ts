@@ -329,4 +329,14 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   get colorFields(): InputField[] {
     return this.fields.filter(f => f.type === 'color');
   }
+
+  get badSliderGradient(): string {
+    const pct = this.thresholdBad;
+    return `linear-gradient(to right, #EF5350 0%, #EF5350 ${pct}%, #FFFFFF ${pct}%, #FFFFFF 100%)`;
+  }
+
+  get goodSliderGradient(): string {
+    const pct = this.thresholdGood;
+    return `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, #82C341 ${pct}%, #82C341 100%)`;
+  }
 }
