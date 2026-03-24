@@ -12,7 +12,11 @@
           @for (field of fields; track field.key) {
             <div class="setting-row" *ngIf="field.editable && !isThresholdField(field.key)">
               <label [for]="field.key">{{ labelFor(field.key) }}</label>
-              @if (field.type === 'boolean') {
+              @if (field.key === 'nodeId') {
+                <select [id]="field.key" [(ngModel)]="field.value" (change)="onFieldChange()" class="text-input">
+                  <option *ngFor="let machine of machines" [value]="machine.nodeId">{{ machine.name || machine.nodeId }}</option>
+                </select>
+              } @else if (field.type === 'boolean') {
                 <input type="checkbox" [id]="field.key" [(ngModel)]="field.value" (change)="onFieldChange()" class="checkbox-input" />
               } @else if (field.type === 'number') {
                 <input type="number" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()" class="text-input" />

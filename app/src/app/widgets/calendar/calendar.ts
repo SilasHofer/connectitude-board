@@ -1,10 +1,10 @@
-import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
-import { QualityService } from '../../services/quality.service';
+import { CommentBoard, CommentBoardComponent } from '../../components/comment-board/comment-board';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
-import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
+import { QualityService } from '../../services/quality.service';
 import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
 
 @Component({
@@ -17,9 +17,9 @@ import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
 })
 
 export class CalendarComponent implements  OnInit {
-  // Don't know how the type will look yet so I just put the variable here :)
-  @Input()type: string = "Default Calendar";
-  @Input()commentToggle: boolean = true
+  @Input() type: string = "Default Calendar";
+  @Input() commentToggle: boolean = true;
+  @Input() nodeId!: number;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
@@ -65,11 +65,18 @@ export class CalendarComponent implements  OnInit {
 
   private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
     switch (this.type) {
-      case 'Quality':  return (y, m) => this.qualityService.getMonthData(y, m);
-      case 'Cost':     return (y, m) => this.costService.getMonthData(y, m);
-      case 'Delivery': return (y, m) => this.deliveryService.getMonthData(y, m);
-      case 'People':   return (y, m) => this.costService.getMonthData(y, m);
-      default:         return (y, m) => this.qualityService.getMonthData(y, m);
+      case 'Quality':
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
+      case 'Cost':
+        // Cost backend does not support nodeId, keep as is
+        return (y, m) => this.costService.getMonthData(y, m);
+      case 'Delivery':
+        return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId);
+      case 'People':
+        // If People should use nodeId, update here; for now, keep as cost
+        return (y, m) => this.costService.getMonthData(y, m);
+      default:
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
     }
   }
 
