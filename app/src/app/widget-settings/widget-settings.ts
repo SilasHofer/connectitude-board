@@ -278,12 +278,20 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onThresholdChange(changed: 'bad' | 'good') {
+    this.applyThresholdConstraints(changed);
+    this.onFieldChange();
+  }
+
+  onThresholdSlide(changed: 'bad' | 'good') {
+    this.applyThresholdConstraints(changed);
+  }
+
+  private applyThresholdConstraints(changed: 'bad' | 'good') {
     if (changed === 'bad' && this.thresholdBad >= this.thresholdGood) {
       this.thresholdGood = this.thresholdBad + 1;
     } else if (changed === 'good' && this.thresholdGood <= this.thresholdBad) {
       this.thresholdBad = this.thresholdGood - 1;
     }
-    this.onFieldChange();
   }
 
   onColorToggle() {
