@@ -6,7 +6,7 @@
       <li>
         <a class="body-large" routerLink="/dashboard"
            routerLinkActive="active"
-           ariaCurrentWhenActive="page">Dashboard</a>
+           ariaCurrentWhenActive="page"></a>
       </li>
       <li *ngFor="let layout of registry.layoutIds()" class="layout-chip">
         <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
