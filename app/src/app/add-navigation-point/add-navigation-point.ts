@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, Input, OnChanges, Output, EventEmitter } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ApiService, type HierarchyNodeResponse } from '../services/api.service';
@@ -20,16 +20,17 @@ interface ChildOption {
   templateUrl: './add-navigation-point.html',
   styleUrl: './add-navigation-point.scss',
 })
-export class AddNavigationPoint implements OnInit {
-
+export class AddNavigationPoint implements OnInit, OnChanges {
+  @Input() type: LayoutStep | '' = '';
     constructor(
     private layoutSelection: LayoutSelectionService,
   ) {}
 
+  @Output() formClosed = new EventEmitter<void>();
+  @Output() itemAdded = new EventEmitter<{type: LayoutStep, name: string}>();
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
 
-  type: LayoutStep | '' = '';
 
   nameControl = new FormControl('', Validators.required);
 
@@ -38,10 +39,16 @@ export class AddNavigationPoint implements OnInit {
 
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
-      this.type = params.get('type') as LayoutStep;
       this.loadChildren();
     });
   }
+
+  ngOnChanges() {
+    this.loadChildren();
+    this.nameControl.reset();
+    this.selectedChildIds = [];
+  }
+
 
   loadChildren() {
   if (!this.type) return;
@@ -107,10 +114,11 @@ export class AddNavigationPoint implements OnInit {
     };
     return this.type ? map[this.type] : 'children';
   }
+
   onCancelClick() {
-    // Clear the input field and selected children
     this.nameControl.reset();
     this.selectedChildIds = [];
+    this.formClosed.emit();
   }
 
   addNavigationPoint() {
@@ -154,7 +162,13 @@ export class AddNavigationPoint implements OnInit {
     }
 
     this.api.addNewNavigationPoint(this.type, body).subscribe({
-      next: res => console.log('Success:', res),
+      next: res => {
+        console.log('Success:', res);
+        this.nameControl.reset();
+        this.selectedChildIds = [];
+         this.itemAdded.emit({ type: this.type as LayoutStep, name: name! });
+        this.formClosed.emit();
+      },
       error: err => console.error('Error:', err)
     });
   }
