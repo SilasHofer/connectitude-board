@@ -75,6 +75,8 @@ $red: #EF5350;
   overflow: hidden;
   position: relative;
   background: $white;
+  pointer-events: none;
+  user-select: none;
 }
 
 .preview-scaler {
@@ -166,7 +168,7 @@ $red: #EF5350;
   border: 1px solid $lighter-grey;
   border-radius: 10px;
   padding: 12px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   animation: popup-in 0.12s ease-out;
 }
 
@@ -180,15 +182,30 @@ $red: #EF5350;
   color: white;
   transition: filter 0.1s;
 
-  &:hover { filter: brightness(0.9); }
+  &:hover {
+    filter: brightness(0.9);
+  }
 
-  &--add_more  { background-color: $light-grey; color: $black; }
-  &--dashboard   { background-color: $light-grey; color: $black; }
+  &--add_more {
+    background-color: $light-grey;
+    color: $black;
+  }
+
+  &--dashboard {
+    background-color: $light-grey;
+    color: $black;
+  }
 }
 
 @keyframes popup-in {
-  from { opacity: 0; transform: translate(-50%, -48%) scale(0.95); }
-  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 
 .threshold-group {
@@ -219,9 +236,17 @@ $red: #EF5350;
   font-family: $font;
   font-weight: 600;
 
-  &.good  { color: $green; }
-  &.ok   { color: $yellow; }
-  &.bad { color: $red; }
+  &.good {
+    color: $green;
+  }
+
+  &.ok {
+    color: $yellow;
+  }
+
+  &.bad {
+    color: $red;
+  }
 }
 
 .threshold-value {
