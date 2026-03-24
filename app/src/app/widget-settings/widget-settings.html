@@ -17,7 +17,7 @@
                        class="checkbox-input"/>
               } @else if (field.type === 'number') {
                 <input type="number" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()"
-                       class="text-input"/>
+                       [step]="field.step ?? 1" class="text-input"/>
               } @else {
                 <input type="text" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()"
                        class="text-input"/>

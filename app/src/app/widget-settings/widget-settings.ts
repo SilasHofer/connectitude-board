@@ -77,6 +77,7 @@ interface InputField {
   type: 'text' | 'number' | 'boolean' | 'color';
   value: any;
   editable: any;
+  step?: number;
 }
 
 type InputMeta =
@@ -84,6 +85,10 @@ type InputMeta =
   | number
   | boolean
   | { value: string | number | boolean; editable?: boolean };
+
+const stepMap: Record<string, number> = {
+  target: 1000,
+};
 
 @Component({
   selector: 'app-widget-settings',
@@ -156,6 +161,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
               : 'text',
         value: fieldValue,
         editable,
+        step: stepMap[key] ?? 1,
       };
     });
   }
