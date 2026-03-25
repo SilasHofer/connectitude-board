@@ -30,10 +30,12 @@ namespace api.Controllers
 
         public sealed class LayoutDto
         {
+            [System.Text.Json.Serialization.JsonPropertyName("id")]
+            public int Id { get; set; }
             [Required]
             public string Name { get; set; } = string.Empty;
             public string DisplayName { get; set; } = string.Empty;
-            public int? BoardId { get; set; }
+            public List<int> BoardIds { get; set; } = new();
             public List<WidgetDto> Widgets { get; set; } = new();
         }
 
@@ -84,18 +86,23 @@ namespace api.Controllers
             if (string.IsNullOrWhiteSpace(request.Name))
                 return BadRequest("Layout name is required.");
 
-            if (request.BoardId.HasValue && !await _context.Boards.AnyAsync(b => b.Id == request.BoardId.Value))
-                return BadRequest($"Board with id '{request.BoardId.Value}' does not exist.");
+            if (request.BoardIds.Any())
+            {
+                var missing = request.BoardIds.Where(id => !_context.Boards.Any(b => b.Id == id)).ToList();
+                if (missing.Any())
+                    return BadRequest($"Board(s) with id(s) '{string.Join(", ", missing)}' do not exist.");
+            }
 
             if (await _context.Layouts.AnyAsync(l => l.Name == request.Name))
                 return Conflict($"Layout '{request.Name}' already exists.");
 
             var mappedWidgets = MapWidgets(request.Widgets);
+            var boards = request.BoardIds.Any() ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() : new List<Board>();
             var layout = new Layout
             {
                 Name = request.Name,
                 DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? request.Name : request.DisplayName,
-                BoardId = request.BoardId,
+                Boards = boards,
                 Widgets = mappedWidgets.Select(item => item.Widget).ToList()
             };
 
@@ -105,8 +112,14 @@ namespace api.Controllers
             SaveWidgetInputs(mappedWidgets);
             await _context.SaveChangesAsync();
 
-            var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            return CreatedAtAction(nameof(GetByName), new { name = layout.Name }, ToDto(layout, inputLookup));
+            // Reload the layout with Boards and Widgets navigation properties
+            var createdLayout = await _context.Layouts
+                .Include(l => l.Boards)
+                .Include(l => l.Widgets)
+                .FirstOrDefaultAsync(l => l.Id == layout.Id);
+
+            var inputLookup = await BuildInputLookupAsync(createdLayout.Widgets.Select(widget => widget.Id));
+            return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, ToDto(createdLayout, inputLookup));
         }
 
         // PUT api/layout/{name}
@@ -117,8 +130,12 @@ namespace api.Controllers
             if (name != request.Name)
                 return BadRequest("Name in URL must match name in body.");
 
-            if (request.BoardId.HasValue && !await _context.Boards.AnyAsync(b => b.Id == request.BoardId.Value))
-                return BadRequest($"Board with id '{request.BoardId.Value}' does not exist.");
+            if (request.BoardIds.Any())
+            {
+                var missing = request.BoardIds.Where(id => !_context.Boards.Any(b => b.Id == id)).ToList();
+                if (missing.Any())
+                    return BadRequest($"Board(s) with id(s) '{string.Join(", ", missing)}' do not exist.");
+            }
 
             var existing = await _context.Layouts
                 .Include(l => l.Widgets)
@@ -127,7 +144,7 @@ namespace api.Controllers
             if (existing == null)
                 return NotFound();
 
-            existing.BoardId = request.BoardId;
+            existing.Boards = request.BoardIds.Any() ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() : new List<Board>();
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
 
             // Replace widgets: remove old, add new
@@ -188,9 +205,10 @@ namespace api.Controllers
         {
             return new LayoutDto
             {
+                Id = layout.Id, 
                 Name = layout.Name,
                 DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
-                BoardId = layout.BoardId,
+                BoardIds = layout.Boards?.Select(b => b.Id).ToList() ?? new List<int>(),
                 Widgets = layout.Widgets.Select(widget => new WidgetDto
                 {
                     Type = widget.Type,

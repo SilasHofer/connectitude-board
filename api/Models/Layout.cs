@@ -13,8 +13,7 @@ namespace Api.Models
         // The unique key used for routing/storing layouts in the API.
         public string Name { get; set; } = null!;
 
-        public int? BoardId { get; set; }
-        public Board? Board { get; set; }
+        public ICollection<Board> Boards { get; set; } = new List<Board>();
         // User-facing display name (optional). Stored in DB so UI can fetch it reliably.
         public string DisplayName { get; set; } = string.Empty;
 

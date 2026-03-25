@@ -13,8 +13,9 @@ namespace Api.Models
         [Required]
         public string Name { get; set; } = null!;
 
-        public int? CompanyId { get; set; }
-        public Company? Company { get; set; }
+            public int? CompanyId { get; set; }
+            [System.Text.Json.Serialization.JsonIgnore]
+            public Company? Company { get; set; }
 
         public ICollection<Room> Rooms { get; set; } = new List<Room>();
     }

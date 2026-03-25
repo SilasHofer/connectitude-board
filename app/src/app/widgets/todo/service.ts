@@ -10,11 +10,16 @@ export class TodoService {
   board$ = this.boardSubject.asObservable();
 
   private availableUsers: User[] = [
-    { id: '1', name: 'John Doe' },
-    { id: '2', name: 'Jane Smith' },
-    { id: '3', name: 'Bob Johnson' },
-    { id: '4', name: 'Alice Williams' },
-    { id: '5', name: 'Charlie Brown' },
+    { id: '1', name: 'Felix Cenusa' },
+    { id: '2', name: 'Daniel Mohagheghifard' },
+    { id: '3', name: 'Elias Bakhshi' },
+    { id: '4', name: 'Adam Larsson' },
+    { id: '5', name: 'Alexander Sundvisson' },
+    { id: '6', name: 'Silas Hofer' },
+    { id: '7', name: 'Marcus Ahlin' },
+    { id: '8', name: 'William Stenqvist' },
+    { id: '9', name: 'Nasrollah Moahammadi' },
+    { id: '10', name: 'Daniel Svensson' },
   ];
 
   async getAvailableUsers(): Promise<User[]> {

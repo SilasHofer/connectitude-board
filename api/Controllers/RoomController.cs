@@ -21,21 +21,27 @@ namespace api.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Room>>> GetAll()
         {
-            List<Room> rooms = await _context.Rooms.ToListAsync();
+            List<Room> rooms = await _context.Rooms
+                .Include(r => r.Boards)
+                .ToListAsync();
             return Ok(rooms);
         }
 
         [HttpGet("id/{id:int}")]
         public async Task<ActionResult<Room>> GetById(int id)
         {
-            Room? room = await _context.Rooms.FindAsync(id);
+            Room? room = await _context.Rooms
+                .Include(r => r.Boards)
+                .FirstOrDefaultAsync(r => r.Id == id);
             return room == null ? NotFound() : Ok(room);
         }
 
         [HttpGet("{name}")]
         public async Task<ActionResult<Room>> GetByName(string name)
         {
-            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            Room? room = await _context.Rooms
+                .Include(r => r.Boards)
+                .FirstOrDefaultAsync(r => r.Name == name);
             return room == null ? NotFound() : Ok(room);
         }
 
@@ -44,6 +50,15 @@ namespace api.Controllers
         {
             if (await _context.Rooms.AnyAsync(r => r.Name == room.Name))
                 return Conflict($"Room with name '{room.Name}' already exists.");
+
+            // Require FacilityId
+            if (room.FacilityId == 0)
+                return BadRequest("FacilityId is required.");
+
+            // Validate Facility exists
+            var facility = await _context.Facilities.FindAsync(room.FacilityId);
+            if (facility == null)
+                return BadRequest($"Facility with id {room.FacilityId} does not exist.");
 
             // Accept FK-based payloads and ignore nested navigation objects from clients.
             room.Facility = null;

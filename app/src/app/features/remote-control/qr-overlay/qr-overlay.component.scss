@@ -1,0 +1,97 @@
+.qr-panel {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px;
+  width: auto;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+}
+
+.close-btn {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #ddd;
+  font-size: 0.85rem;
+  color: #888;
+  cursor: pointer;
+  line-height: 1;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+
+  &:hover {
+    color: #333;
+    background: #f0f0f0;
+  }
+}
+
+.qr-link {
+  display: block;
+  cursor: pointer;
+  line-height: 0;
+
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
+.qr-canvas {
+  display: block;
+  width: 150px !important;
+  height: 150px !important;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  color: #999;
+  margin-top: 6px;
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ccc;
+    animation: pulse 1.5s infinite;
+    flex-shrink: 0;
+  }
+
+  &.connected {
+    color: #2e7d32;
+
+    .dot {
+      background: #4caf50;
+      animation: none;
+    }
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.status-text {
+  color: #666;
+  padding: 8px 0;
+  font-size: 0.8rem;
+  margin: 0;
+
+  &.error {
+    color: #c62828;
+  }
+}

@@ -13,12 +13,15 @@ import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 import { ActivatedRoute } from '@angular/router';
+import { WarningPopup } from '../components/warning-popup/warning-popup';
 import { ApiService, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
+import { LayoutSelectionService } from '../services/layout-selection.service';
+import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { WarningPopup } from '../components/warning-popup/warning-popup';
 
-import { PendingWidgetService } from '../services/pending-widget.service';
 
 interface WidgetConfig {
   id: string;
@@ -54,7 +57,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
-
+  showLayoutControls = true;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -64,9 +67,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private api: ApiService,
     private layoutRenderer: LayoutRendererService,
     private settingsModal: WidgetSettingsModalService,
-    private pendingWidgetService: PendingWidgetService
-  ) {
-  }
+    private gridRef: GridReferenceService,
+    private pendingWidgetService: PendingWidgetService,
+    private layoutSelection: LayoutSelectionService,
+  ) {}
+
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
@@ -224,6 +229,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.editMode = !this.editMode;
       this.cdr.detectChanges();
     });
+
+    this.actions.newLayout$.subscribe(() => {
+      this.newLayout();
+    });
   }
 
 
@@ -241,6 +250,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       disableResize: false,
       alwaysShowResizeHandle: true,
     }, '.grid-stack');
+
+    this.gridRef.setGrid(this.grid);
 
     this.grid.on('change', (event, items) => {
       if (this.isRebuilding) return;
@@ -268,6 +279,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.gridRef.setGrid(null);
     if (this.grid) {
       this.grid.off('change');
       this.grid.off('removed');
@@ -485,16 +497,26 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   private saveLayoutToApi(layoutId: string): void {
     const payload = this.toLayoutDto(layoutId);
+    // Use the actual layout name for the URL and body
+    const layoutName = payload.name;
 
-    this.api.updateLayout(layoutId, payload).subscribe({
+    this.api.updateLayout(layoutName, payload).subscribe({
       next: () => {
-        console.log(`Layout ${layoutId} saved in database`);
+        console.log(`Layout ${layoutName} saved in database`);
       },
       error: (error) => {
         if (error?.status === 404) {
           this.api.createLayout(payload).subscribe({
-            next: () => {
-              console.log(`Layout ${layoutId} created in database`);
+            next: (updatedLayout: any) => {
+              const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
+              const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+
+              this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
+                next: () => {
+                  console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
+                },
+                error: err => console.error('Failed to update board layout', err)
+              });
             },
             error: createError => {
               console.error('Failed to create layout in database', createError);
@@ -502,7 +524,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           });
           return;
         }
-
         console.error('Failed to save layout in database', error);
       }
     });
@@ -510,11 +531,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   private toLayoutDto(layoutId: string): LayoutDto {
     const store = this.readStore();
-    const displayName = store[layoutId]?.name;
+    // Use a user-provided name if available, otherwise fallback to a default
+    const userName = this.saveLayoutName?.trim() || store[layoutId]?.name || '';
+    const displayName = userName;
 
     return {
-      name: layoutId,
-      displayName: displayName,
+      name: userName || `Layout ${layoutId}`,
+      displayName: displayName || `Layout ${layoutId}`,
       widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
     };
   }

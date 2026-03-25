@@ -1,37 +1,36 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, inject, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { AfterViewInit, ApplicationRef, Component, ComponentRef, ElementRef, EnvironmentInjector, Injector, OnDestroy, OnInit, ViewChild, createComponent, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { CheckboxModule } from 'primeng/checkbox';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { ApiService } from '../services/api.service';
+import { LayoutRendererService } from '../services/layout-renderer.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { WIDGET_DATA, Widget } from '../widgets/widget-data';
-import { LayoutRendererService } from '../services/layout-renderer.service';
-import { ComponentRef, ApplicationRef, EnvironmentInjector, Injector, createComponent } from '@angular/core';
 
-const WIDGET_METADATA: Record<string, { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
+const WIDGET_METADATA: Record<string,  { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
   'produced-units':                    { inputs: { metricKey: { value: 'produced-units', editable: false }, nodeId: 18555, day: { value: 'yesterday', editable: false }, target: 90000 }, defaultW: 4, defaultH: 4.7 },
   'green-cross':                       { inputs: { commentToggle: true }, defaultW: 4, defaultH: 12 },
-  'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-cost':                     { inputs: { commentToggle: true, type: { value: 'Cost', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-delivery':                 { inputs: { commentToggle: true, type: { value: 'Delivery', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, thresholdBad: 80, thresholdOk: 90, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
+  'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, nodeId: 18555, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
+  'calendar-cost':                     { inputs: { commentToggle: true, type: { value: 'Cost', editable: false }, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
+  'calendar-delivery':                 { inputs: { commentToggle: true, type: { value: 'Delivery', editable: false }, nodeId: 18555, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
+  'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, nodeId: 18555, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
   'sqcdp':                             { defaultW: 20, defaultH: 12 },
   'three-week-attendance':             { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
-  'three-week-attendance-tasks':       { inputs: { showTasks: true }, defaultW: 14, defaultH: 7 },
-  'three-week-attendance-roles':       { inputs: { showRoles: true }, defaultW: 13, defaultH: 7 },
-  'three-week-attendance-roles+tasks': { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
   'todo':                              { defaultW: 10, defaultH: 4 },
   'five-s':                            { defaultW: 10, defaultH: 7 },
+  'five-s-custom-tasks':               { defaultW: 10, defaultH: 7 },
 };
 
 interface InputField {
   key: string;
-  type: 'text' | 'number' | 'boolean';
+  type: 'text' | 'number' | 'boolean' | 'color';
   value: any;
   editable: any;
+  step?: number;
 }
 
 type InputMeta =
@@ -39,6 +38,10 @@ type InputMeta =
   | number
   | boolean
   | { value: string | number | boolean; editable?: boolean };
+
+const stepMap: Record<string, number> = {
+  target: 1000,
+};
 
 @Component({
   selector: 'app-widget-settings',
@@ -56,6 +59,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   private appRef = inject(ApplicationRef);
   private environmentInjector = inject(EnvironmentInjector);
   private injector = inject(Injector);
+  private api = inject(ApiService);
 
   @ViewChild('previewContainer') previewContainer!: ElementRef<HTMLDivElement>;
 
@@ -63,6 +67,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   widgetName = '';
   fields: InputField[] = [];
   hasSettings = false;
+  machines: any[] = [];
 
   previewWidth = 0;
   previewHeight = 0;
@@ -74,9 +79,13 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   private previewRef?: ComponentRef<any>;
 
   popupVisible = false;
-  popupPosition = { x: 0, y: 0 };
+  popupPosition = {x: 0, y: 0};
 
-  goBack() { this.location.back(); }
+  colorOverrideEnabled = false;
+
+  goBack() {
+    this.location.back();
+  }
 
   ngOnInit() {
     this.widgetName = this.route.snapshot.paramMap.get('name') ?? '';
@@ -101,15 +110,25 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
 
       return {
         key,
-        type: typeof fieldValue === 'boolean'
-          ? 'boolean'
-          : typeof fieldValue === 'number'
-            ? 'number'
-            : 'text',
+        type: typeof fieldValue === 'boolean' ? 'boolean'
+          : typeof fieldValue === 'number' ? 'number'
+            : /^#[0-9a-fA-F]{3,6}$/.test(fieldValue) ? 'color'
+              : 'text',
         value: fieldValue,
         editable,
+        step: stepMap[key] ?? 1,
       };
     });
+
+    if (this.fields.some(f => f.key === 'nodeId')) {
+      this.api.getMachines().subscribe(machines => {
+        this.machines = Array.isArray(machines) ? machines : [];
+        const nodeIdField = this.fields.find(f => f.key === 'nodeId');
+        if (nodeIdField && this.machines.length > 0 && (nodeIdField.value === undefined || nodeIdField.value === null)) {
+          nodeIdField.value = this.machines[0].nodeId;
+        }
+      });
+    }
   }
 
   ngAfterViewInit() {
@@ -132,7 +151,11 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
 
   private getCurrentInputs(): Record<string, any> {
     return this.fields.length
-      ? Object.fromEntries(this.fields.map(f => [f.key, f.value]))
+      ? Object.fromEntries(
+        this.fields
+          .filter(f => f.type !== 'color' || this.colorOverrideEnabled)
+          .map(f => [f.key, f.value])
+      )
       : {};
   }
 
@@ -176,6 +199,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   }
 
   labelFor(key: string): string {
+    if (key === 'nodeId') return 'Machine';
     return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
   }
 
@@ -192,7 +216,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
       defaultH: meta?.defaultH,
     });
 
-    this.popupPosition = {x: event.clientX, y: event.clientY };
+    this.popupPosition = {x: event.clientX, y: event.clientY};
     this.popupVisible = true;
   }
 
@@ -202,7 +226,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     const MARGIN = 16;
     const meta = WIDGET_METADATA[this.widgetName];
 
-    this.previewWidth  = (meta?.defaultW ?? 4) * (CELL_W + MARGIN) - MARGIN;
+    this.previewWidth = (meta?.defaultW ?? 4) * (CELL_W + MARGIN) - MARGIN;
     this.previewHeight = (meta?.defaultH ?? 4) * (CELL_H + MARGIN) - MARGIN;
 
     const scaleX = this.MAX_PREVIEW_W / this.previewWidth;
@@ -225,17 +249,24 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   }
 
   isThresholdField(key: string): boolean {
-    return ['thresholdBad', 'thresholdOk', 'thresholdGood'].includes(key);
+    return ['thresholdBad', 'thresholdGood'].includes(key);
   }
 
-  get thresholdBad(): number { return this.getThreshold('thresholdBad', 80); }
-  set thresholdBad(v: number) { this.setThreshold('thresholdBad', v); }
+  get thresholdBad(): number {
+    return this.getThreshold('thresholdBad', 80);
+  }
 
-  get thresholdOk(): number { return this.getThreshold('thresholdOk', 90); }
-  set thresholdOk(v: number) { this.setThreshold('thresholdOk', v); }
+  set thresholdBad(v: number) {
+    this.setThreshold('thresholdBad', v);
+  }
 
-  get thresholdGood(): number { return this.getThreshold('thresholdGood', 100); }
-  set thresholdGood(v: number) { this.setThreshold('thresholdGood', v); }
+  get thresholdGood(): number {
+    return this.getThreshold('thresholdGood', 100);
+  }
+
+  set thresholdGood(v: number) {
+    this.setThreshold('thresholdGood', v);
+  }
 
   private getThreshold(key: string, fallback: number): number {
     return (this.fields.find(f => f.key === key)?.value as number) ?? fallback;
@@ -246,17 +277,38 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     if (field) field.value = value;
   }
 
-  onThresholdChange(changed: 'bad' | 'ok' | 'good') {
-    if (changed === 'bad') {
-      if (this.thresholdBad >= this.thresholdOk) this.thresholdOk = this.thresholdBad + 1;
-      if (this.thresholdOk >= this.thresholdGood) this.thresholdGood = this.thresholdOk + 1;
-    } else if (changed === 'ok') {
-      if (this.thresholdOk <= this.thresholdBad) this.thresholdBad = this.thresholdOk - 1;
-      if (this.thresholdOk >= this.thresholdGood) this.thresholdGood = this.thresholdOk + 1;
-    } else {
-      if (this.thresholdGood <= this.thresholdOk) this.thresholdOk = this.thresholdGood - 1;
-      if (this.thresholdOk <= this.thresholdBad) this.thresholdBad = this.thresholdOk - 1;
+  onThresholdChange(changed: 'bad' | 'good') {
+    if (changed === 'bad' && this.thresholdBad >= this.thresholdGood) {
+      this.thresholdGood = this.thresholdBad + 1;
+    } else if (changed === 'good' && this.thresholdGood <= this.thresholdBad) {
+      this.thresholdBad = this.thresholdGood - 1;
     }
     this.onFieldChange();
+  }
+
+  onColorToggle() {
+    this.onFieldChange();
+  }
+
+  isColorField(key: string): boolean {
+    return ['colorGood', 'colorOk', 'colorBad'].includes(key);
+  }
+
+  get hasColors(): boolean {
+    return this.fields.some(f => f.type === 'color');
+  }
+
+  get colorFields(): InputField[] {
+    return this.fields.filter(f => f.type === 'color');
+  }
+
+  get badSliderGradient(): string {
+    const pct = this.thresholdBad;
+    return `linear-gradient(to right, #EF5350 0%, #EF5350 ${pct}%, #FFFFFF ${pct}%, #FFFFFF 100%)`;
+  }
+
+  get goodSliderGradient(): string {
+    const pct = this.thresholdGood;
+    return `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, #82C341 ${pct}%, #82C341 100%)`;
   }
 }

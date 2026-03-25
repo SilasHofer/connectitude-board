@@ -18,12 +18,19 @@ export class LayoutActionsService {
   lock$ = this.lockSubject.asObservable();
   isLocked = false;
 
+  private newLayoutSubject = new Subject<void>();
+  newLayout$ = this.newLayoutSubject.asObservable();
+
   triggerSave() {
     this.saveSubject.next();
   }
 
   triggerLoad() {
     this.loadSubject.next();
+  }
+
+  triggerNewLayout() {
+    this.newLayoutSubject.next();
   }
 
   triggerLock() {

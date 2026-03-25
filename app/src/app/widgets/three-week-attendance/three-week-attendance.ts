@@ -40,14 +40,8 @@ export class ThreeWeekAttendanceComponent implements OnInit {
 
   ngOnInit() {
     this.loadData();
+    this.loadTasksFromTodoBoard();
   }
-
-  onTaskChange(person: PersonAttendance, event: Event) {
-    const input = event.target as HTMLInputElement;
-    person.task = input.value;
-    this.saveData();
-  }
-
 
   private loadData() {
     const saved = localStorage.getItem(this.STORAGE_KEY);
@@ -201,5 +195,52 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     return entries.sort((a, b) =>
       b[1] !== a[1] ? b[1] - a[1] : priority[b[0]] - priority[a[0]]
     )[0][0];
+  }
+
+  private loadTasksFromTodoBoard() {
+    const saved = localStorage.getItem('todo-board');
+    if (!saved) return;
+
+    const parseName = (name: string) => {
+      const parts = name.trim().split(/[\s.]+/).filter(Boolean);
+      return {
+        first: parts[0]?.toLowerCase() ?? '',
+        last: parts[parts.length - 1]?.toLowerCase() ?? ''
+      };
+    };
+
+    const matches = (personName: string, assigneeName: string) => {
+      const p = parseName(personName);
+      const a = parseName(assigneeName);
+      return p.last === a.last && p.first[0] === a.first[0];
+    };
+
+    try {
+      const board = JSON.parse(saved);
+      const tasksByPerson: Record<string, string[]> = {};
+
+      for (const column of board.columns) {
+        if (column.name === 'Done') continue;
+        for (const task of column.tasks) {
+          for (const assignee of (task.assignees ?? [])) {
+            if (!tasksByPerson[assignee.name]) tasksByPerson[assignee.name] = [];
+            tasksByPerson[assignee.name].push(task.title);
+          }
+        }
+      }
+
+      for (const person of this.people) {
+        const match = Object.entries(tasksByPerson).find(([assigneeName]) =>
+          matches(person.name, assigneeName)
+        );
+        person.task = match?.[1].join(', ') ?? '';
+      }
+    } catch (e) {
+      console.error('Failed to load tasks from todo board', e);
+    }
+  }
+
+  getTaskList(person: PersonAttendance): string[] {
+    return person.task ? person.task.split(',').map(t => t.trim()).filter(Boolean) : [];
   }
 }

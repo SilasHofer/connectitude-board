@@ -1,15 +1,16 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { StepperModule } from 'primeng/stepper';
 import { Subscription } from 'rxjs';
-import { LayoutSelectionService } from '../services/layout-selection.service';
 import { ApiService, NavigationTree } from '../services/api.service';
+import { LayoutSelectionService } from '../services/layout-selection.service';
 
 @Component({
   selector: 'app-choose-layout',
-  imports: [ButtonModule, MessageModule, StepperModule, CommonModule],
+  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, RouterLink],
   templateUrl: './choose-layout.html',
   styleUrl: './choose-layout.scss',
 })
@@ -29,7 +30,8 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   constructor(
     private layoutSelectionService: LayoutSelectionService,
-    private api: ApiService
+    private api: ApiService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -50,6 +52,16 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   get isStepperDisabled(): boolean {
     return this.isLoading || this.loadError;
+  }
+
+  //new 
+  linkToSettings(type: string): void {
+    if (type === 'layout') {
+      this.router.navigate([`/dashboard`]);
+    } else {
+      this.router.navigate([`/add-navigation-point/${type}`]);
+    }
+  
   }
 
   private fetchNavigationTree(): void {
@@ -232,5 +244,6 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectLayout(layout: any) {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
+    this.router.navigate([`/dashboard/${layout.name}`]);
   }
 }

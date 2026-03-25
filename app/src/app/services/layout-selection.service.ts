@@ -11,10 +11,10 @@ export interface LayoutSelection {
 export type LayoutStep = 'facility' | 'room' | 'board' | 'layout';
 
 interface StoredSelection {
-  facility: { facilityId: string };
-  room: { roomId: string };
-  board: { boardId: string };
-  layout: { layoutId: string };
+  facility: { facilityId: string ,facilityName: string };
+  room: { roomId: string, roomName: string };
+  board: { boardId: string, boardName: string };
+  layout: { layoutId: string, layoutName: string };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -54,38 +54,38 @@ export class LayoutSelectionService {
   }
 
   setSelectedFacility(facility: any): void {
-    this.setSelection('facility', facility?.id ? { facilityId: facility.id } : null);
+    this.setSelection('facility', facility?.id ? { facilityId: facility.id, facilityName: facility.name } : null);
     this.notify();
   }
 
-  getSelectedFacility(): { facilityId: string } | null {
+  getSelectedFacility(): { facilityId: string, facilityName: string } | null {
     return this.getSelection('facility');
   }
 
   setSelectedRoom(room: any): void {
-    this.setSelection('room', room?.id ? { roomId: room.id } : null);
+    this.setSelection('room', room?.id ? { roomId: room.id, roomName: room.name } : null);
     this.notify();
   }
 
-  getSelectedRoom(): { roomId: string } | null {
+  getSelectedRoom(): { roomId: string, roomName: string } | null {
     return this.getSelection('room');
   }
 
   setSelectedBoard(board: any): void {
-    this.setSelection('board', board?.id ? { boardId: board.id } : null);
+    this.setSelection('board', board?.id ? { boardId: board.id, boardName: board.name } : null);
     this.notify();
   }
 
-  getSelectedBoard(): { boardId: string } | null {
+  getSelectedBoard(): { boardId: string, boardName: string } | null {
     return this.getSelection('board');
   }
 
   setSelectedLayout(layout: any): void {
-    this.setSelection('layout', layout?.id ? { layoutId: layout.id } : null);
+    this.setSelection('layout', layout?.id ? { layoutId: layout.id, layoutName: layout.name } : null);
     this.notify();
   }
 
-  getSelectedLayout(): { layoutId: string } | null {
+  getSelectedLayout(): { layoutId: string, layoutName: string } | null {
     return this.getSelection('layout');
   }
 
