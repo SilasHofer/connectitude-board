@@ -38,7 +38,7 @@
             [widgetType]="widgetMetadata[widget.componentType]?.label || widget.componentType"
           >
             <ng-container
-              *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: widget.inputs">
+              *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: getComponentInputs(widget)">
             </ng-container>
           </app-widget-wrapper>
         </div>

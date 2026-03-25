@@ -1,19 +1,24 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
+import { GreenCrossStateService } from './green-cross-state.service';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 @Component({
   selector: 'app-greenCross',
   standalone: true,
+  providers: [WidgetLiveUpdatesService],
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
 })
 
-export class GreenCross implements OnInit{
+export class GreenCross implements OnInit, OnDestroy {
   // Dont know how the type will look yet so I just put the variable here :)
   @Input()type: string = "Safety"
   @Input()commentToggle: boolean = true
+  @Input()widgetId: string = 'default-widget'
+  @Input()boardId: string = 'default'
   @Input()productionData: Record<string, number> = {};
 
   today: Date = new Date();
@@ -22,8 +27,6 @@ export class GreenCross implements OnInit{
   selected: Set<string> = new Set();
   popupVisible = false;
   popupPosition = { x: 0, y: 0 };
-
-  private STORAGE_KEY = 'greenCrossProductionData';
 
     commentBoard: CommentBoard = {
     id: 'calendar-comments-board',
@@ -38,17 +41,40 @@ export class GreenCross implements OnInit{
     ]
   };
 
-  ngOnInit(): void {
-    const savedData = localStorage.getItem(this.STORAGE_KEY);
+  constructor(
+    private greenCrossState: GreenCrossStateService,
+    private liveUpdates: WidgetLiveUpdatesService
+  ) {}
 
-    if (savedData){
-      try {
-        this.productionData = JSON.parse(savedData)
-      } catch (e) {
-        console.error("Failed to pase localstorage data")
-        this.productionData = {}
+  ngOnInit(): void {
+    this.connectRealtime().catch((error) => {
+      console.warn('[GreenCross] Realtime connection failed', error);
+    });
+
+    this.greenCrossState.get(this.boardId, this.widgetId).subscribe({
+      next: (data) => {
+        this.productionData = data ?? {};
+      },
+      error: (error) => {
+        console.error('Failed to load green cross state from API', error);
+        this.productionData = {};
       }
-    }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.liveUpdates.disconnect().catch(() => {});
+  }
+
+  private async connectRealtime(): Promise<void> {
+    await this.liveUpdates.connectForWidget({
+      boardId: this.boardId,
+      widgetId: this.widgetId,
+      widgetType: 'green-cross',
+      onUpdate: (payload) => {
+        this.productionData = (payload ?? {}) as Record<string, number>;
+      }
+    });
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -158,7 +184,12 @@ export class GreenCross implements OnInit{
       this.productionData[key] = valueMap[status];
     });
 
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.productionData));
+    this.greenCrossState.save(this.boardId, this.widgetId, this.productionData).subscribe({
+      error: (error) => {
+        console.error('Failed to save green cross state', error);
+      }
+    });
+
     this.cancelSelection();
   }
 

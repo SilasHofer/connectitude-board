@@ -700,6 +700,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     return this.layoutRenderer.componentMap[componentType] || null;
   }
 
+  getComponentInputs(widget: WidgetConfig): Record<string, any> {
+    return {
+      ...(widget.inputs ?? {}),
+      widgetId: widget.id,
+      boardId: this.currentLayoutId ?? 'default',
+    };
+  }
+
   getAvailableWidgetTypes() {
     return Object.keys(this.widgetMetadata).map(key => ({
       key,
