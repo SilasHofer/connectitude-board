@@ -250,17 +250,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  toggleLockAllWidgets() {
-    if (!this.grid) return;
-
-    if (this.grid.opts.staticGrid) {
-      this.grid.setStatic(false);
-    } else {
-      this.grid.setStatic(true);
-      this.selectedWidgetId = null;
-    }
-  }
-
   private canEditLayouts(): boolean {
     return this.permissions.hasPermission(this.requiredEditPermission);
   }
