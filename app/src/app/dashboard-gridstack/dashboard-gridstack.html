@@ -23,22 +23,24 @@
 <div class="grid-stack">
   @for (widget of widgets; track widget.id) {
     <div class="grid-stack-item"
-        [id]="widget.id"
-        [attr.gs-x]="widget.x"
-        [attr.gs-y]="widget.y"
-        [attr.gs-w]="widget.w"
-        [attr.gs-h]="widget.h"
-        [attr.gs-id]="widget.id"
-        [class.selected]="selectedWidgetId === widget.id"
-        (click)="selectWidget(widget.id)"
-      >
+         [id]="widget.id"
+         [attr.gs-x]="widget.x"
+         [attr.gs-y]="widget.y"
+         [attr.gs-w]="widget.w"
+         [attr.gs-h]="widget.h"
+         [attr.gs-id]="widget.id"
+         [class.selected]="selectedWidgetId === widget.id"
+         (click)="selectWidget(widget.id)"
+    >
 
       @if (widget.componentType && getComponentClass(widget.componentType)) {
         <div class="grid-stack-item-content">
-       <app-widget-wrapper
+          <app-widget-wrapper
             [editMode]="editMode"
             [widgetId]="widget.id"
-            [widgetType]="widgetMetadata[widget.componentType]?.label || widget.componentType"
+            [widgetType]="widget.componentType"
+            [currentInputs]="widget.inputs || {}"
+            (settingsChanged)="onWidgetSettingsChanged(widget, $event)"
             (fontSizeChange)="onFontSizeChange(widget, $event)"
           >
             <ng-container
@@ -46,8 +48,7 @@
             </ng-container>
           </app-widget-wrapper>
         </div>
-      }
-      @else {
+      } @else {
         <div class="grid-stack-item-content">Unknown widget</div>
       }
     </div>
@@ -70,7 +71,7 @@
       type="text"
       class="save-dialog-input"
       [(ngModel)]="saveLayoutName"
-      placeholder="e.g. Morning Shift" />
+      placeholder="e.g. Morning Shift"/>
   </div>
 
   <ng-template pTemplate="footer">
@@ -99,17 +100,4 @@
   (onShow)="onDialogOpen()">
 
   <app-layout-preview (layoutSelected)="selectLayout($event)"></app-layout-preview>
-
-  <!-- <div class="layout-grid">
-    <div
-      *ngFor="let id of savedLayoutIds"
-      class="layout-card"
-      (click)="selectLayout(id)">
-      <div class="layout-number">{{ id }}</div>
-    </div>
-
-    <div *ngIf="savedLayoutIds.length === 0" class="no-layouts">
-      No saved layouts yet.
-    </div>
-  </div> -->
 </p-dialog>
