@@ -13,7 +13,7 @@
 
 .container ul {
   display: flex;
-  gap: 25px;
+  gap: 20px;
   margin: 0;
   padding: 0;
   margin-left: 4%;
@@ -28,9 +28,84 @@ img {
 }
 
 .container li {
-  padding: 5px;
   list-style-type: none;
+  display: inline-flex;
+  align-items: center;
 }
+
+.layout-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #4baee2;
+  border-radius: 8px;
+  background-color: #f0f8ff;
+  margin: 2px 4px;
+  padding: 4px 10px;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.layout-link {
+  color: #004a7c;
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.1;
+  padding: 2px 0;
+}
+
+.layout-link:hover {
+  text-decoration: underline;
+}
+
+.layout-remove {
+  border: none;
+  background: #d80000;
+  color: #fff;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.layout-remove:hover {
+  background: #a00000;
+}
+
+.add-chip {
+  margin-left: 4px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  min-height: 0;
+}
+
+.layout-add {
+  border: none;
+  background-color: #4baee2;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 700;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.layout-add:hover {
+  background-color: #1386d4;
+}
+
 
 .logo-img {
   width: 55px;
@@ -38,10 +113,29 @@ img {
   margin-left: 1em;
 }
 
+.rc-trigger-btn {
+  margin-left: auto;
+  margin-right: 12px;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  color: #555;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: #e8f4fc;
+    border-color: #4BAEE2;
+    color: #4BAEE2;
+  }
+}
+
 .mode-container {
   display: flex;
   align-items: center;
-  margin-left: auto;
   padding-right: 30px;
   cursor: pointer;
   user-select: none;
@@ -59,4 +153,65 @@ img {
   align-items: center;
   justify-content: center;
   width: 110px;
+}
+
+/* Remote-control pointer cursor */
+.rc-cursor {
+  position: fixed;
+  width: 22px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 99999;
+  transition: left 0.04s linear, top 0.04s linear;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  &.clicking::after {
+    animation: rc-click-ripple 0.45s ease-out forwards;
+  }
+}
+
+.rc-cursor-arrow {
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+
+  .rc-cursor.clicking & {
+    animation: rc-cursor-flash 0.25s ease-out;
+  }
+}
+
+@keyframes rc-click-ripple {
+  0%   { box-shadow: 0 0 0 0   rgba(220, 40, 40, 0.75); }
+  100% { box-shadow: 0 0 0 26px rgba(220, 40, 40, 0);   }
+}
+
+@keyframes rc-cursor-flash {
+  0%   { transform: scale(1);    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55)); }
+  40%  { transform: scale(1.25); filter: drop-shadow(0 2px 6px rgba(220,40,40,0.7)); }
+  100% { transform: scale(1);    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55)); }
+}
+
+/* Visual feedback on remotely-dragged widget */
+.rc-dragging {
+  outline: 3px dashed #4BAEE2 !important;
+  outline-offset: 2px;
+  opacity: 0.85;
+  z-index: 1000 !important;
+}
+
+/* Visual feedback when remotely resizing a widget */
+.rc-resizing {
+  outline: 3px dashed #FF9800 !important;
+  outline-offset: 2px;
+  opacity: 0.85;
+  z-index: 1000 !important;
 }

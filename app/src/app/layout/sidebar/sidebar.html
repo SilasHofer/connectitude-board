@@ -11,8 +11,6 @@
       <a
         class="menu-item"
         *ngFor="let item of items"
-        [pTooltip]="item.label"
-        tooltipPosition="right"
         type="button"
         [routerLink]="item.routerLink"
         [ngClass]="{
@@ -28,8 +26,7 @@
       <a
         class="menu-item"
         (click)="onSaveClick()"
-        pTooltip="Save Layout"
-        tooltipPosition="right"
+  
         type="button"
         [ngClass]="{
           'menu-item': isCollapsed,
@@ -44,8 +41,7 @@
       <a
         class="menu-item"
         (click)="onLoadClick()"
-        pTooltip="Load Layout"
-        tooltipPosition="right"
+  
         type="button"
         [ngClass]="{
           'menu-item': isCollapsed,
@@ -61,7 +57,7 @@
         class="menu-item"
         (click)="onLockClick()"
         pTooltip="Lock Widget"
-        tooltipPosition="right"
+  
         type="button"
         [ngClass]="{
           'menu-item': isCollapsed,
@@ -95,14 +91,14 @@
     </button>
 
   </div>
-
+  <div class="navigation">
+      <app-navigation-component></app-navigation-component>
+  </div>
   <!-- DELETE (UNCHANGED) -->
   <a
     class="menu-item delete"
     id="widget-trash"
     (click)="onDeleteClick()"
-    pTooltip="Delete widget"
-    tooltipPosition="right"
   >
     <img src="/icons/delete.png" class="icon" />
     <span class="label delete-label">Delete widget</span>

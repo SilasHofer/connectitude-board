@@ -11,6 +11,8 @@ import { filter } from 'rxjs/operators';
 import { WidgetDeleteService } from '../../services/widget-delete.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
 import { EventEmitter,Output } from '@angular/core';
+import { NavigationComponent } from '../../components/navigation-component/navigation-component';
+import { skip } from 'rxjs/operators';
 import { PermissionService } from '../../services/permission.service';
 import { APP_PERMISSIONS } from '../../services/permissions';
 
@@ -19,7 +21,7 @@ import { APP_PERMISSIONS } from '../../services/permissions';
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.scss',
     standalone: true,
-    imports: [DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
+    imports: [NavigationComponent,  DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
 })
 export class Sidebar implements OnInit, OnDestroy {
   @Output() saveLayout = new EventEmitter<void>();
@@ -41,12 +43,19 @@ export class Sidebar implements OnInit, OnDestroy {
     public actions: LayoutActionsService
   ) {}
 
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed;
+    this.actions.setCollapsed(this.isCollapsed);
+  }
+
   ngOnInit() {
     // Close sidebar on every route change
     this.routerSub = this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe(() => {
-        this.isCollapsed = true;
+        if (!this.isCollapsed) {
+          this.toggleSidebar();
+        }
       });
     this.items = [
 
@@ -57,10 +66,6 @@ export class Sidebar implements OnInit, OnDestroy {
       css: 'add-widget'
     },
     ];
-  }
-
-  toggleSidebar() {
-    this.isCollapsed = !this.isCollapsed;
   }
 
   onDeleteClick() {
@@ -83,4 +88,6 @@ export class Sidebar implements OnInit, OnDestroy {
   onLoadClick() {
     this.loadLayout.emit();
   }
+
+
 }

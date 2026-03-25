@@ -38,6 +38,11 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   layoutPreviews: LayoutPreview[] = [];
   isGenerating = false;
 
+  private generatingIds = new Set<string>();
+  private hasGenerated = false;
+  private previewCache = new Map<string, string>();
+  private readonly PREVIEW_CACHE_KEY = 'layout-preview-cache';
+
   constructor(
     private cdr: ChangeDetectorRef,
     private layoutRenderer: LayoutRendererService,
@@ -45,6 +50,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   ) {}
 
   ngOnInit(): void {
+    this.loadCache();
     this.loadLayoutIds();
   }
 
@@ -53,15 +59,11 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Wait for the component to be visible before generating previews
-    let hasGenerated = false;
-
     const generateOnce = () => {
-      if (!hasGenerated) {
-        hasGenerated = true;
-        this.generateAllPreviews();
-        observer.disconnect();
-      }
+      if (this.hasGenerated) return;
+      this.hasGenerated = true;
+      this.generateAllPreviews();
+      observer.disconnect();
     };
 
     const observer = new IntersectionObserver((entries) => {
@@ -96,28 +98,30 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     };
 
     // Try to load from database first
-    this.api.getBoardLayouts().subscribe({
+    this.api.getLayouts().subscribe({
       next: layouts => {
-        const layoutIds = layouts.map(l => l.name).sort(sortLayoutIds);
+        const layoutIds = [...new Set(layouts.map(l => l.name))].sort(sortLayoutIds);
         const existingPreviews = new Map(this.layoutPreviews.map(p => [p.id, p]));
         const toRegenerate: string[] = [];
-        
+
         this.layoutPreviews = layoutIds.map(id => {
           const layout = layouts.find(l => l.name === id);
           const newWidgetCount = layout?.widgets?.length || 0;
           const existing = existingPreviews.get(id);
-          const name = store[id]?.name;
-          
+
+          // Prefer display name from API, fallback to local store
+          const name = layout?.displayName || store[id]?.name;
+
           // Keep existing preview if layout hasn't changed
           if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
             return existing;
           }
-          
+
           // Mark for regeneration if new or changed
           if (andGenerate) {
             toRegenerate.push(id);
           }
-          
+
           return {
             id,
             name,
@@ -127,9 +131,9 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
             error: false
           };
         });
-        
+
         this.cdr.detectChanges();
-        
+
         if (andGenerate && toRegenerate.length > 0) {
           this.generatePreviewsForIds(toRegenerate);
         } else if (andGenerate && toRegenerate.length === 0) {
@@ -148,15 +152,15 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
           const newWidgetCount = store[id]?.widgets?.length || 0;
           const existing = existingPreviews.get(id);
           const name = store[id]?.name;
-          
+
           if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
             return existing;
           }
-          
+
           if (andGenerate) {
             toRegenerate.push(id);
           }
-          
+
           return {
             id,
             name,
@@ -166,9 +170,9 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
             error: false
           };
         });
-        
+
         this.cdr.detectChanges();
-        
+
         if (andGenerate && toRegenerate.length > 0) {
           this.generatePreviewsForIds(toRegenerate);
         } else if (andGenerate && toRegenerate.length === 0) {
@@ -208,113 +212,128 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   }
 
   private async generatePreviewForLayout(preview: LayoutPreview): Promise<void> {
-    // Try to get layout from API first
-    let layout: DashboardLayout | null = null;
-    
-    try {
-      const apiLayout = await this.api.getBoardLayout(preview.id).toPromise();
-      if (apiLayout) {
-        layout = {
-          widgets: apiLayout.widgets.map((w, idx) => ({
-            id: `widget-${idx + 1}`,
-            x: w.posX,
-            y: w.posY,
-            w: w.width,
-            h: w.height,
-            componentType: w.type ?? undefined,
-            inputs: this.buildInputsFromComponentType(w.type)
-          }))
-        };
-      }
-    } catch {
-      // Fallback to localStorage
-      const store = this.readStore();
-      layout = store[preview.id];
-    }
+    if (this.generatingIds.has(preview.id)) return;
 
-    if (!layout || !layout.widgets || layout.widgets.length === 0) {
-      preview.loading = false;
-      return;
-    }
+    this.generatingIds.add(preview.id);
 
     try {
-      // Create a temporary container for rendering layout
-      const container = document.createElement('div');
-      container.style.position = 'fixed';
-      container.style.left = '0';
-      container.style.top = '0';
-      container.style.width = '1200px';
-      container.style.minHeight = '800px';
-      container.style.padding = '16px';
-      container.style.opacity = '0';
-      container.style.pointerEvents = 'none';
-      container.style.zIndex = '-1000';
+      let layout: DashboardLayout | null = null;
 
-      const gridContainer = document.createElement('div');
-      gridContainer.className = 'grid-stack-preview';
-      gridContainer.style.minHeight = '800px';
-      container.appendChild(gridContainer);
-      document.body.appendChild(container);
-
-      // Use the service to render the layout
-      const { grid, componentRefs } = this.layoutRenderer.renderLayout(
-        gridContainer,
-        layout.widgets,
-        {
-          cellHeight: '55',
-          margin: 16,
-          staticGrid: true,
+      try {
+        const apiLayout = await this.api.getLayout(preview.id).toPromise();
+        if (apiLayout) {
+          layout = {
+            widgets: apiLayout.widgets.map((w, idx) => ({
+              id: `widget-${idx + 1}`,
+              x: w.posX,
+              y: w.posY,
+              w: w.width,
+              h: w.height,
+              componentType: w.type ?? undefined,
+              inputs: this.buildInputsFromComponentType(w.type)
+            }))
+          };
         }
-      );
-
-      // Wait for components to fully render and data to load
-      const readyPromises = componentRefs
-        .filter(ref => 'isReady' in ref.instance)
-        .map(ref => (ref.instance as LoadableWidget).isReady());
-
-      if (readyPromises.length > 0) {
-        await Promise.race([
-          Promise.all(readyPromises),
-          new Promise(resolve => setTimeout(resolve, 3000)) // Safety timeout
-        ]);
-      } else {
-        await new Promise(resolve => setTimeout(resolve, 1500));
+      } catch {
+        const store = this.readStore();
+        layout = store[preview.id];
       }
 
-      // Additional delay to ensure Angular change detection and DOM rendering complete
-      await new Promise(resolve => setTimeout(resolve, 300));
+      if (!layout || !layout.widgets || layout.widgets.length === 0) {
+        preview.loading = false;
+        return;
+      }
 
-      // Calculate max height needed
-      let maxY = 0;
-      layout.widgets.forEach(widget => {
-        const bottom = (widget.y || 0) + (widget.h || 1);
-        if (bottom > maxY) maxY = bottom;
-      });
-      const heightNeeded = Math.max(800, (maxY * 55) + (maxY * 16) + 32);
+      const cacheKey = this.getCacheKey(preview, layout);
 
-      // Generate image
-      const dataUrl = await domtoimage.toPng(gridContainer, {
-        width: 1200,
-        height: heightNeeded,
-        style: {
-          transform: 'scale(1)',
-          transformOrigin: 'top left',
-        },
-        cacheBust: true
-      });
+      if (this.previewCache.has(cacheKey)) {
+        preview.imageUrl = this.previewCache.get(cacheKey)!;
+        preview.loading = false;
+        return;
+      }
 
-      preview.imageUrl = dataUrl;
-      preview.loading = false;
+      try {
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = '0';
+        container.style.top = '0';
+        container.style.width = '1200px';
+        container.style.minHeight = '800px';
+        container.style.padding = '16px';
+        container.style.opacity = '0';
+        container.style.pointerEvents = 'none';
+        container.style.zIndex = '-1000';
 
-      // Cleanup
-      this.layoutRenderer.cleanupComponents(componentRefs);
-      grid.destroy(true);
-      document.body.removeChild(container);
+        const gridContainer = document.createElement('div');
+        gridContainer.className = 'grid-stack-preview';
+        gridContainer.style.minHeight = '800px';
+        container.appendChild(gridContainer);
+        document.body.appendChild(container);
 
-    } catch (error) {
-      console.error(`[Layout ${preview.id}] Error generating preview:`, error);
-      preview.error = true;
-      preview.loading = false;
+        const { grid, componentRefs } = this.layoutRenderer.renderLayout(
+          gridContainer,
+          layout.widgets,
+          {
+            cellHeight: '55',
+            margin: 16,
+            staticGrid: true,
+          }
+        );
+
+        // Wait for widgets
+        const readyPromises = componentRefs
+          .filter(ref => 'isReady' in ref.instance)
+          .map(ref => (ref.instance as LoadableWidget).isReady());
+
+        if (readyPromises.length > 0) {
+          await Promise.race([
+            Promise.all(readyPromises),
+            new Promise(resolve => setTimeout(resolve, 3000))
+          ]);
+        } else {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        // Calculate height
+        let maxY = 0;
+        layout.widgets.forEach(widget => {
+          const bottom = (widget.y || 0) + (widget.h || 1);
+          if (bottom > maxY) maxY = bottom;
+        });
+
+        const heightNeeded = Math.max(800, (maxY * 55) + (maxY * 16) + 32);
+
+        // Render image
+        const dataUrl = await domtoimage.toPng(gridContainer, {
+          width: 1200,
+          height: heightNeeded,
+          style: {
+            transform: 'scale(1)',
+            transformOrigin: 'top left',
+          },
+          cacheBust: true
+        });
+
+        preview.imageUrl = dataUrl;
+        preview.loading = false;
+
+        this.previewCache.set(cacheKey, dataUrl);
+        this.saveCache();
+
+        this.layoutRenderer.cleanupComponents(componentRefs);
+        grid.destroy(true);
+        document.body.removeChild(container);
+
+      } catch (error) {
+        console.error(`[Layout ${preview.id}] Error generating preview:`, error);
+        preview.error = true;
+        preview.loading = false;
+      }
+
+    } finally {
+      this.generatingIds.delete(preview.id);
     }
   }
 
@@ -346,7 +365,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   selectLayout(id: string): void {
     // Emit event to parent component (if used in a dialog)
     this.layoutSelected.emit(id);
-    
+
     // Also support direct navigation (if used standalone)
     // Parent can prevent default by handling the event
     setTimeout(() => {
@@ -366,6 +385,35 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         return { type: 'People' };
       default:
         return undefined;
+    }
+  }
+
+  private getCacheKey(preview: LayoutPreview, layout: DashboardLayout): string {
+    const structure = layout.widgets.map(w => ({
+      x: w.x,
+      y: w.y,
+      w: w.w,
+      h: w.h,
+      type: w.componentType
+    }));
+
+    return `${preview.id}-${JSON.stringify(structure)}`;
+  }
+
+  private saveCache(): void {
+    const obj = Object.fromEntries(this.previewCache);
+    localStorage.setItem(this.PREVIEW_CACHE_KEY, JSON.stringify(obj));
+  }
+
+  private loadCache(): void {
+    try {
+      const raw = localStorage.getItem(this.PREVIEW_CACHE_KEY);
+      if (!raw) return;
+
+      const parsed = JSON.parse(raw);
+      this.previewCache = new Map(Object.entries(parsed));
+    } catch {
+      this.previewCache = new Map();
     }
   }
 }

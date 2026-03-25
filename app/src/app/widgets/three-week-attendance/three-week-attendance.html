@@ -11,7 +11,7 @@
     </ng-container>
 
     <div class="task-column task-header" *ngIf="showTasks">
-      Current Task
+      Tasks
     </div>
   </div>
 
@@ -34,10 +34,10 @@
       </ng-container>
 
       <div class="task-column" *ngIf="showTasks">
-        <input type="text"
-               [value]="person.task || ''"
-               (input)="onTaskChange(person, $event)"
-               placeholder="Enter task...">
+        <div class="task-pills">
+          <span class="task-pill" *ngFor="let t of getTaskList(person)" [title]="t">{{ t }}</span>
+          <span class="task-pill task-pill--empty" *ngIf="!getTaskList(person).length">—</span>
+        </div>
       </div>
     </div>
   </div>

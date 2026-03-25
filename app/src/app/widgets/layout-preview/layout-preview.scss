@@ -21,7 +21,6 @@
     }
 
     .refresh-btn {
-      // background: #2d2d2d;
       border: 1px solid #3d3d3d;
       color: #e0e0e0;
       padding: 0.5rem 1rem;
@@ -31,7 +30,6 @@
       transition: all 0.2s ease;
 
       &:hover:not(:disabled) {
-        // background: #3d3d3d;
         border-color: #4d4d4d;
       }
 
@@ -50,12 +48,13 @@
   }
 
   .preview-card {
-    // background: #2d2d2d;
     border: 1px solid #3d3d3d;
     border-radius: 8px;
     overflow: hidden;
     cursor: pointer;
     transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
 
     &:hover {
       border-color: #4d4d4d;
@@ -69,11 +68,12 @@
       align-items: center;
       padding: 0.75rem 1rem;
       border-bottom: 1px solid #3d3d3d;
+      flex-shrink: 0;
 
       .layout-id {
         font-weight: 600;
         font-size: 0.95rem;
-        color: #fff;
+        color: #000000;
       }
 
       .widget-count {
@@ -85,7 +85,7 @@
     .preview-image-container {
       position: relative;
       width: 100%;
-      // height: 600px;
+      height: 200px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -131,7 +131,8 @@
       .preview-image {
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: top;
         display: block;
       }
     }

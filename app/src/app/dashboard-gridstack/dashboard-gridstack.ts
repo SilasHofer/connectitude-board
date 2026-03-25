@@ -2,20 +2,23 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { forkJoin, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
-import { WrapperComponent } from '../widgets/wrapper/wrapper';
-import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { WidgetDeleteService } from '../services/widget-delete.service';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 import { ActivatedRoute } from '@angular/router';
-import { ApiService, BoardLayoutDto, BoardLayoutWidgetDto } from '../services/api.service';
+import { WarningPopup } from '../components/warning-popup/warning-popup';
+import { ApiService, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
+import { LayoutSelectionService } from '../services/layout-selection.service';
+import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
@@ -41,7 +44,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, LayoutPreviewComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -55,6 +58,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
+  showLayoutControls = true;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -64,29 +68,33 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private api: ApiService,
     private layoutRenderer: LayoutRendererService,
     private settingsModal: WidgetSettingsModalService,
-    private permissions: PermissionService
+    private permissions: PermissionService,
+    private gridRef: GridReferenceService,
+    private pendingWidgetService: PendingWidgetService,
+    private layoutSelection: LayoutSelectionService,
   ) {}
+
 
   widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
     'produced-units': {
       label: 'Produced Units',
-      defaultInputs: { metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000 },
+      defaultInputs: {metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000},
       defaultW: 4,
       defaultH: 5,
     },
     'green-cross': {
       label: 'Green Cross',
-      defaultInputs: { commentToggle: true },
+      defaultInputs: {commentToggle: true},
       defaultW: 4,
       defaultH: 11,
     },
-    'calendar-quality':  {
+    'calendar-quality': {
       label: 'Quality',
       defaultW: 4,
       defaultH: 9,
       defaultInputs: { type: 'Quality', commentToggle: true }
     },
-    'calendar-cost':     {
+    'calendar-cost': {
       label: 'Cost',
       defaultW: 4,
       defaultH: 9,
@@ -98,7 +106,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultH: 9,
       defaultInputs: { type: 'Delivery', commentToggle: true }
     },
-    'calendar-people':   {
+    'calendar-people': {
       label: 'People',
       defaultW: 4,
       defaultH: 9,
@@ -119,20 +127,20 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'Three Week Attendance (with Tasks)',
       defaultW: 14,
       defaultH: 7,
-      defaultInputs: { showTasks: true }
+      defaultInputs: {showTasks: true}
     },
     'three-week-attendance-roles': {
       label: 'Three Week Attendance (with Roles)',
       defaultW: 13,
       defaultH: 7,
-      defaultInputs: { showRoles: true }
+      defaultInputs: {showRoles: true}
     },
 
     'three-week-attendance-roles+tasks': {
       label: 'Three Week Attendance (with Roles & Tasks)',
       defaultW: 16,
       defaultH: 7,
-      defaultInputs: { showTasks: true, showRoles: true }
+      defaultInputs: {showTasks: true, showRoles: true}
     },
 
     'todo': {
@@ -143,6 +151,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     'five-s': {
       label: '5S',
+      defaultW: 10,
+      defaultH: 7,
+    },
+
+    'five-s-custom-tasks': {
+      label: '5S with Custom Tasks',
       defaultW: 10,
       defaultH: 7,
     },
@@ -158,6 +172,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   saveDialogVisible = false;
   saveLayoutName = '';
   savedLayoutIds: string[] = [];
+  warningPopupVisible = false;
+  warningPopupMessage = '';
+  warningPopupConfirmLabel = 'Delete';
+  private pendingWarningAction: 'delete' | 'clear' | null = null;
 
   currentLayoutId: string | null = null;
 
@@ -174,26 +192,30 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
         if (paramId) {
-          this.api.getBoardLayout(paramId).subscribe({
-            next: layout => this.applyRemoteLayout(layout),
+          this.api.getLayout(paramId).subscribe({
+            next: layout => {
+              this.applyRemoteLayout(layout);
+              this.consumePendingWidgets();
+            },
             error: () => {
               const store = this.readStore();
               const localLayout = store[paramId];
               if (localLayout) {
                 this.applyLocalLayout(paramId, localLayout.widgets ?? []);
               }
+              this.consumePendingWidgets();
             }
           });
         } else {
           this.rebuildGridFromWidgets();
+          setTimeout(() => this.consumePendingWidgets(), 60);
         }
       });
     }, 10);
 
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
       if (this.selectedWidgetId) {
-        this.suppressNextSave = true;
-        this.removeWidget(this.selectedWidgetId);
+        this.openWarningPopup('delete');
       }
     });
 
@@ -204,7 +226,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
     });
-    this.actions.lock$.subscribe(() => {
+     this.actions.lock$.subscribe(() => {
       if (!this.canEditLayouts()) {
         this.applyPermissionMode();
         this.cdr.detectChanges();
@@ -257,8 +279,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       },
       disableResize: false,
       alwaysShowResizeHandle: true,
-      removable: '#widget-trash',
     }, '.grid-stack');
+
+    this.gridRef.setGrid(this.grid);
 
     this.grid.on('change', (event, items) => {
       if (this.isRebuilding) return;
@@ -275,9 +298,18 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
       this.selectedWidgetId = null;
     });
+
+    this.grid.on('dragstop', (event, el) => {
+      if (this.isRebuilding || !el?.id) return;
+      if (!this.isPointerOverTrash(event)) return;
+
+      this.selectedWidgetId = el.id;
+      this.openWarningPopup('delete');
+    });
   }
 
   ngOnDestroy() {
+    this.gridRef.setGrid(null);
     if (this.grid) {
       this.grid.off('change');
       this.grid.off('removed');
@@ -376,6 +408,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.syncWidgetsFromGrid();
 
+    const existingName = store[this.currentLayoutId]?.name;
+
     store[this.currentLayoutId] = {
       widgets: this.widgets.map(w => ({
         id: w.id,
@@ -387,7 +421,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         inputs: w.inputs,
         isLocked: w.isLocked
       })),
-      ...(name ? { name } : {})
+      ...(name ? { name } : existingName ? { name: existingName } : {})
     };
 
     this.writeStore(store);
@@ -398,11 +432,37 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   clearLayout() {
     if (!this.permissions.canEditLayouts()) return;
 
+    this.openWarningPopup('clear');
+  }
+
+  private finishClearLayout() {
+    localStorage.removeItem(this.STORAGE_KEY);
+    this.savedLayoutIds = [];
+    this.currentLayoutId = null;
+    this.saveLayoutName = '';
+    this.registry.refresh();
+    window.location.reload();
+  }
+
+  confirmWarningPopup() {
+    const action = this.pendingWarningAction;
+    this.closeWarningPopup();
+
+    if (action === 'delete' && this.selectedWidgetId) {
+      this.suppressNextSave = true;
+      this.removeWidget(this.selectedWidgetId);
+      return;
+    }
+
+    if (action !== 'clear') {
+      return;
+    }
+
     // Delete from backend first (best effort) so it does not reappear later.
-    this.api.getBoardLayouts().subscribe({
+    this.api.getLayouts().subscribe({
       next: layouts => {
         const requests = layouts.map(layout =>
-          this.api.deleteBoardLayout(layout.name).pipe(catchError(() => of(null)))
+          this.api.deleteLayout(layout.name).pipe(catchError(() => of(null)))
         );
 
         forkJoin(requests).subscribe({
@@ -414,13 +474,25 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private finishClearLayout() {
-    localStorage.removeItem(this.STORAGE_KEY);
-    this.savedLayoutIds = [];
-    this.currentLayoutId = null;
-    this.saveLayoutName = '';
-    this.registry.refresh();
-    window.location.reload();
+  closeWarningPopup() {
+    this.warningPopupVisible = false;
+    this.warningPopupMessage = '';
+    this.warningPopupConfirmLabel = 'Delete';
+    this.pendingWarningAction = null;
+  }
+
+  private openWarningPopup(action: 'delete' | 'clear') {
+    this.pendingWarningAction = action;
+    this.warningPopupVisible = true;
+
+    if (action === 'delete') {
+      this.warningPopupMessage = 'Are you sure you want to delete this widget?';
+      this.warningPopupConfirmLabel = 'Delete';
+      return;
+    }
+
+    this.warningPopupMessage = 'Are you sure you want to clear all saved layouts?';
+    this.warningPopupConfirmLabel = 'Clear';
   }
 
   openLoadDialog() {
@@ -449,7 +521,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    this.api.getBoardLayout(id).subscribe({
+    this.api.getLayout(id).subscribe({
       next: layout => this.applyRemoteLayout(layout),
       error: () => {
         const store = this.readStore();
@@ -463,16 +535,26 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   private saveLayoutToApi(layoutId: string): void {
     const payload = this.toLayoutDto(layoutId);
+    // Use the actual layout name for the URL and body
+    const layoutName = payload.name;
 
-    this.api.updateBoardLayout(layoutId, payload).subscribe({
+    this.api.updateLayout(layoutName, payload).subscribe({
       next: () => {
-        console.log(`Layout ${layoutId} saved in database`);
+        console.log(`Layout ${layoutName} saved in database`);
       },
       error: (error) => {
         if (error?.status === 404) {
-          this.api.createBoardLayout(payload).subscribe({
-            next: () => {
-              console.log(`Layout ${layoutId} created in database`);
+          this.api.createLayout(payload).subscribe({
+            next: (updatedLayout: any) => {
+              const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
+              const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+
+              this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
+                next: () => {
+                  console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
+                },
+                error: err => console.error('Failed to update board layout', err)
+              });
             },
             error: createError => {
               console.error('Failed to create layout in database', createError);
@@ -480,31 +562,36 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           });
           return;
         }
-
         console.error('Failed to save layout in database', error);
       }
     });
   }
 
-  private toLayoutDto(layoutId: string): BoardLayoutDto {
+  private toLayoutDto(layoutId: string): LayoutDto {
+    const store = this.readStore();
+    // Use a user-provided name if available, otherwise fallback to a default
+    const userName = this.saveLayoutName?.trim() || store[layoutId]?.name || '';
+    const displayName = userName;
+
     return {
-      name: layoutId,
-      companyName: 'Default Company',
+      name: userName || `Layout ${layoutId}`,
+      displayName: displayName || `Layout ${layoutId}`,
       widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
     };
   }
 
-  private toLayoutWidgetDto(widget: WidgetConfig): BoardLayoutWidgetDto {
+  private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
     return {
       type: widget.componentType ?? null,
       posX: widget.x,
       posY: widget.y,
       width: widget.w,
       height: widget.h,
+      inputs: widget.inputs,
     };
   }
 
-  private applyRemoteLayout(layout: BoardLayoutDto): void {
+  private applyRemoteLayout(layout: LayoutDto): void {
     const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
       id: `widget-${index + 1}`,
       x: widget.posX,
@@ -512,17 +599,20 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       w: widget.width,
       h: widget.height,
       componentType: widget.type ?? undefined,
-      inputs: this.buildInputsFromComponentType(widget.type),
+      inputs: widget.inputs && Object.keys(widget.inputs).length > 0
+        ? widget.inputs as Record<string, any>
+        : this.getDefaultInputsForType(widget.type),
     }));
 
     this.applyLocalLayout(layout.name, widgets);
 
     const store = this.readStore();
     const existingName = store[layout.name]?.name;
+    const nameFromApi = layout.displayName ?? layout.name;
 
     store[layout.name] = {
       widgets,
-      ...(existingName ? { name: existingName } : {}),
+      name: existingName ?? nameFromApi,
     };
 
     this.writeStore(store);
@@ -532,21 +622,35 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
     switch (componentType) {
       case 'calendar-quality':
-        return { type: 'Quality' };
+        return {type: 'Quality'};
       case 'calendar-cost':
-        return { type: 'Cost' };
+        return {type: 'Cost'};
       case 'calendar-delivery':
-        return { type: 'Delivery' };
+        return {type: 'Delivery'};
       case 'calendar-people':
-        return { type: 'People' };
+        return {type: 'People'};
       default:
         return undefined;
     }
   }
 
+  private getDefaultInputsForType(componentType: string | null): Record<string, any> | undefined {
+    if (!componentType) {
+      return undefined;
+    }
+
+    const metadataDefaults = this.widgetMetadata[componentType]?.defaultInputs;
+    if (metadataDefaults) {
+      return { ...metadataDefaults };
+    }
+
+    return this.buildInputsFromComponentType(componentType);
+  }
+
   private applyLocalLayout(layoutId: string, widgets: WidgetConfig[]): void {
     this.loadDialogVisible = false;
     this.currentLayoutId = layoutId;
+    this.pendingWidgetService.saveLastLayoutId(layoutId);
     this.widgets = widgets;
     this.selectedWidgetId = null;
     this.updateWidgetCounter();
@@ -595,21 +699,21 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => {
       this.widgets.forEach(w => {
         this.grid?.makeWidget(`#${w.id}`);
-          if (w.isLocked) {
+        if (w.isLocked) {
 
-            const el = document.getElementById(w.id);
+          const el = document.getElementById(w.id);
 
-            if (el) {
-              this.grid?.update(el, {
-                locked: true,
-                noMove: true,
-                noResize: true
-              });
+          if (el) {
+            this.grid?.update(el, {
+              locked: true,
+              noMove: true,
+              noResize: true
+            });
 
-              el.classList.add('locked');
-            }
-
+            el.classList.add('locked');
           }
+
+        }
       });
       this.isRebuilding = false;
     }, 50);
@@ -678,7 +782,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   selectWidget(id: string) {
 
     if (this.grid?.opts.staticGrid) {
-        return;
+      return;
     }
     this.selectedWidgetId = this.selectedWidgetId === id ? null : id;
   }
@@ -687,7 +791,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (!this.permissions.canEditLayouts()) return;
 
     const widget = this.widgets.find(w => w.id === id); // 🔹 find widget
-    if(widget?.isLocked) {
+    if (widget?.isLocked) {
       return;
     }
     const el = document.getElementById(id);
@@ -704,5 +808,87 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
 
     this.saveLayout();
+  }
+
+  private isPointerOverTrash(event: Event): boolean {
+    const trash = document.getElementById('widget-trash');
+    if (!trash) return false;
+
+    const mouseEvent = event as MouseEvent;
+    if (typeof mouseEvent.clientX !== 'number' || typeof mouseEvent.clientY !== 'number') {
+      return false;
+    }
+
+    const rect = trash.getBoundingClientRect();
+    return mouseEvent.clientX >= rect.left
+      && mouseEvent.clientX <= rect.right
+      && mouseEvent.clientY >= rect.top
+      && mouseEvent.clientY <= rect.bottom;
+  }
+
+
+  toggleLockAllWidgets() {
+    if (!this.grid) return;
+    if (this.grid.opts.staticGrid) {
+      this.grid.setStatic(false);
+    } else {
+      this.grid.setStatic(true);
+      this.selectedWidgetId = null; // Unselect widget if any is selected
+    }
+
+  }
+
+  private consumePendingWidgets() {
+    const pending = this.pendingWidgetService.getQueue();
+    if (!pending.length) return;
+
+    this.pendingWidgetService.clearQueue();
+
+    pending.forEach(widget => {
+      const meta = this.widgetMetadata[widget.componentType];
+      if (!meta) return;
+
+      const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
+
+      const doAdd = () => {
+        const newWidget: WidgetConfig = {
+          id: `widget-${this.widgetCounter++}`,
+          x: 0,
+          y: this.getNextYPosition(),
+          w: widget.defaultW ?? meta.defaultW ?? 8,
+          h: widget.defaultH ?? meta.defaultH ?? 5,
+          componentType: widget.componentType,
+          inputs: widget.inputs ?? meta.defaultInputs ?? {},
+        };
+        this.widgets.push(newWidget);
+        this.cdr.detectChanges();
+        setTimeout(() => {
+          this.grid?.makeWidget(`#${newWidget.id}`);
+          this.saveLayout();
+        }, 100);
+      };
+
+      if (!lastLayoutId || this.currentLayoutId === lastLayoutId) {
+        doAdd();
+        return;
+      }
+
+      this.api.getLayout(lastLayoutId).subscribe({
+        next: layout => {
+          this.applyRemoteLayout(layout);
+          setTimeout(doAdd, 100);
+        },
+        error: () => {
+          const store = this.readStore();
+          const localLayout = store[lastLayoutId];
+          if (localLayout) {
+            this.applyLocalLayout(lastLayoutId, localLayout.widgets ?? []);
+            setTimeout(doAdd, 100);
+          } else {
+            doAdd();
+          }
+        }
+      });
+    });
   }
 }

@@ -1,0 +1,18 @@
+<div class="qr-panel">
+  <button class="close-btn" (click)="close()" aria-label="Close">&times;</button>
+
+  @if (isLoading()) {
+    <p class="status-text">Creating session...</p>
+  } @else if (errorMessage()) {
+    <p class="status-text error">{{ errorMessage() }}</p>
+  } @else {
+    <a [href]="controllerUrl()" target="_blank" rel="noopener" class="qr-link" title="Open remote control">
+      <canvas #qrCanvas class="qr-canvas"></canvas>
+    </a>
+
+    <div class="connection-status" [class.connected]="controllerConnected()">
+      <span class="dot"></span>
+      {{ controllerConnected() ? 'Connected' : 'Waiting...' }}
+    </div>
+  }
+</div>

@@ -124,10 +124,11 @@ $People: #391675;
     100% { background-position: -200% 0; }
   }
 
-  .day.current { font-weight: bold; }
-  .day.good { background-color: $green; }
-  .day.bad { background-color: $red; }
-  .day.ok { background-color: $yellow; }
+  .day.current  { font-weight: bold; }
+  .day.good     { background-color: var(--color-good); }
+  .day.ok       { background-color: var(--color-ok); }
+  .day.bad      { background-color: var(--color-bad); }
+
 
   .forward {
     height: 15px;
@@ -140,4 +141,33 @@ $People: #391675;
     width: 15px;
     padding-right: 5px;
   }
+
+  .legend {
+    flex-shrink: 0;
+    display: flex;
+    gap: 24px;
+    padding: 6px 12px 0;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    color: $darkgrey;
+    white-space: nowrap;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid $black;
+    flex-shrink: 0;
+  }
+
+  .legend-dot--good     { background-color: var(--color-good); }
+  .legend-dot--ok       { background-color: var(--color-ok); }
+  .legend-dot--bad      { background-color: var(--color-bad); }
 }

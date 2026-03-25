@@ -1,0 +1,42 @@
+
+@if (node; as currentNode) {
+	<h2>{{ currentNode.name }} ({{ type }})</h2>
+
+	@if (childOptions.length > 0) {
+		<div class="child-filter">
+			<label for="children-select">Select {{ childNodeLabel }}</label>
+			<p-multiselect
+				inputId="children-select"
+				[options]="childOptions"
+				[(ngModel)]="selectedChildIds"
+				optionLabel="name"
+				optionValue="id"
+				[filter]="true"
+				filterBy="name"
+				[showToggleAll]="true"
+				placeholder="Select {{ childNodeLabel }}"
+			/>
+
+			@if (selectedChildren.length > 0) {
+				<p>Selected: {{ selectedChildren.length }}</p>
+				<ul>
+					@for (child of selectedChildren; track child.id) {
+						<li>{{ child.name }} (#{{ child.id }})</li>
+					}
+				</ul>
+			}
+		</div>
+	}
+}
+
+@if (isLoading) {
+	<p>Loading node...</p>
+}
+
+@if (loadError) {
+	<p>Failed to load node data.</p>
+}
+
+@if (node) {
+	<pre>{{ node | json }}</pre>
+}

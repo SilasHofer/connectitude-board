@@ -1,4 +1,5 @@
 @use '../../../variables' as *;
+
 $green: #82C341;
 $yellow: #FFEE00;
 $red: #EF5350;
@@ -81,7 +82,7 @@ repeat(var(--days-per-week), #{$day-width});
 
 .attendance-header .name-column,
 .attendance-header .role-column,
-.attendance-header .task-column{
+.attendance-header .task-column {
   font-weight: 500;
 }
 
@@ -135,15 +136,36 @@ repeat(var(--days-per-week), #{$day-width});
   display: flex;
   align-items: center;
 
-  input {
-    width: 100%;
-    border: 1px solid transparent;
-    background: transparent;
-    font-size: 12px;
-    padding: 4px;
+  .task-column {
+    border-left: 1px solid $lighter-grey;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
 
-    &:hover, &:focus {
-      border-color: $light-grey;
+  .task-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .task-pill {
+    background: $light-blue;
+    color: $darkgrey;
+    border-radius: 2px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+
+    &--empty {
+      background: transparent;
+      color: $lighter-grey;
+      font-style: italic;
     }
   }
 }
@@ -158,13 +180,19 @@ repeat(var(--days-per-week), #{$day-width});
   border: 1px solid $lighter-grey;
   border-radius: 10px;
   padding: 8px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   animation: popup-in 0.12s ease-out;
 }
 
 @keyframes popup-in {
-  from { opacity: 0; transform: translate(-50%, 4px) scale(0.95); }
-  to   { opacity: 1; transform: translate(-50%, 12px) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 12px) scale(1);
+  }
 }
 
 .status-btn {
@@ -177,13 +205,33 @@ repeat(var(--days-per-week), #{$day-width});
   color: white;
   transition: filter 0.1s;
 
-  &:hover { filter: brightness(0.9); }
+  &:hover {
+    filter: brightness(0.9);
+  }
 
-  &--present  { background-color: $green; color: $black; }
-  &--absent   { background-color: $red; }
-  &--late     { background-color: $yellow; color: $black; }
-  &--holiday  { background-color: $light-blue; color: $black; }
-  &--cancel   { background-color: $light-grey; color: $black; }
+  &--present {
+    background-color: $green;
+    color: $black;
+  }
+
+  &--absent {
+    background-color: $red;
+  }
+
+  &--late {
+    background-color: $yellow;
+    color: $black;
+  }
+
+  &--holiday {
+    background-color: $light-blue;
+    color: $black;
+  }
+
+  &--cancel {
+    background-color: $light-grey;
+    color: $black;
+  }
 }
 
 .legend {
@@ -227,7 +275,10 @@ repeat(var(--days-per-week), #{$day-width});
     color: $darkgrey;
     transition: all 0.5s;
 
-    &:hover { border-color: $black; color: $black; }
+    &:hover {
+      border-color: $black;
+      color: $black;
+    }
 
     &.active {
       background: $dark-blue;
@@ -257,12 +308,27 @@ repeat(var(--days-per-week), #{$day-width});
 
 /* Status & Legend Colors */
 .day-cell--present,
-.legend-dot--present  { background-color: $green; }
+.legend-dot--present {
+  background-color: $green;
+}
+
 .day-cell--absent,
-.legend-dot--absent   { background-color: $red; }
+.legend-dot--absent {
+  background-color: $red;
+}
+
 .day-cell--late,
-.legend-dot--late     { background-color: $yellow; }
+.legend-dot--late {
+  background-color: $yellow;
+}
+
 .day-cell--holiday,
-.legend-dot--holiday  { background-color: $light-blue; }
+.legend-dot--holiday {
+  background-color: $light-blue;
+}
+
 .day-cell--weekend,
-.legend-dot--weekend  { background-color: #f5f5f5; opacity: 0.5; }
+.legend-dot--weekend {
+  background-color: #f5f5f5;
+  opacity: 0.5;
+}

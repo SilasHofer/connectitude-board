@@ -1,10 +1,11 @@
-import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit } from '@angular/core';
 import { Observable } from 'rxjs';
-import { QualityService } from '../../services/quality.service';
+import { CommentBoard, CommentBoardComponent } from '../../components/comment-board/comment-board';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
-import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
+import { QualityService } from '../../services/quality.service';
+import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
 
 @Component({
   selector: 'app-calendar',
@@ -16,10 +17,16 @@ import { CommentBoardComponent, CommentBoard } from '../../components/comment-bo
 })
 
 export class CalendarComponent implements  OnInit {
-  // Don't know how the type will look yet so I just put the variable here :)
-  @Input()type: string = "Default Calendar";
-  @Input()commentToggle: boolean = true
+  @Input() type: string = "Default Calendar";
+  @Input() commentToggle: boolean = true;
+  @Input() nodeId!: number;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
+  @Input() thresholdBad: number = 80;
+  @Input() thresholdGood: number = 100;
+
+  @Input() colorGood: string = '#82C341';
+  @Input() colorOk:   string = '#FFEE00';
+  @Input() colorBad:  string = '#EF5350';
 
   productionData: Record<string, number> = {};
   isLoading = false;
@@ -50,21 +57,30 @@ export class CalendarComponent implements  OnInit {
   constructor(
     private qualityService: QualityService,
     private costService: CostService,
-    private deliveryService: DeliveryService
+    private deliveryService: DeliveryService,
+    private commentsService: SqcdpCommentsService
   ) {}
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
+    this.loadComments();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
   private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
     switch (this.type) {
-      case 'Quality':  return (y, m) => this.qualityService.getMonthData(y, m);
-      case 'Cost':     return (y, m) => this.costService.getMonthData(y, m);
-      case 'Delivery': return (y, m) => this.deliveryService.getMonthData(y, m);
-      case 'People':   return (y, m) => this.costService.getMonthData(y, m);
-      default:         return (y, m) => this.qualityService.getMonthData(y, m);
+      case 'Quality':
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
+      case 'Cost':
+        // Cost backend does not support nodeId, keep as is
+        return (y, m) => this.costService.getMonthData(y, m);
+      case 'Delivery':
+        return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId);
+      case 'People':
+        // If People should use nodeId, update here; for now, keep as cost
+        return (y, m) => this.costService.getMonthData(y, m);
+      default:
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
     }
   }
 
@@ -147,16 +163,41 @@ export class CalendarComponent implements  OnInit {
   // Do calculations for if the day is OK GOOD or BAD
   calculateDay(production: number | undefined): string {
     if (production === undefined) return 'no-data';
-    if (production < 80) return 'bad';
-    if (production < 90) return 'ok';
-    if (production < 100) return 'good';
-    return 'good'; // >100 also considered good
+    if (production <= this.thresholdBad) return 'bad';
+    if (production >= this.thresholdGood) return 'good';
+    return 'ok';
   }
 
   // Get status for a day based on productionData
   getDayStatus(day: number): string {
     const key = this.getDateKey(day);
     return this.calculateDay(this.productionData[key]);
+  }
+
+  private loadComments(): void {
+    this.commentsService.getComments(this.type).subscribe({
+      next: (tasks) => {
+        this.commentBoard.columns[0].tasks = tasks.map((t) => ({
+          ...t,
+          createdAt: t.createdAt ? new Date(t.createdAt) : new Date(),
+        }));
+      },
+      error: () => {
+        // no-op
+      }
+    });
+  }
+
+  onCommentBoardChange(board: CommentBoard): void {
+    const tasks = board.columns[0]?.tasks ?? [];
+    const sanitized = tasks.map((t) => ({
+      ...t,
+      createdAt: t.createdAt instanceof Date ? t.createdAt.toISOString() : t.createdAt,
+    }));
+
+    this.commentsService.saveComments(this.type, sanitized).subscribe({
+      error: (err) => console.error('Failed to save comments', err),
+    });
   }
 
   isSelectedDay(day: number): boolean {

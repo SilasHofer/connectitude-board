@@ -1,9 +1,12 @@
 ﻿using DotNetEnv;
 using Api.Services;
 using Api.Data;
+using Api.Hubs;
 using Microsoft.EntityFrameworkCore;
+using Internal;
+using Internal;
 
-// Load .env file (only loads if it exists — won't fail in Azure/Docker)
+// Load .env file (only loads if it exists - won't fail in Azure)
 Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,7 +18,10 @@ if (!builder.Environment.IsDevelopment())
 }
 
 // Add services
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+});
 builder.Services.AddHealthChecks();
 
 // Register ConnectitudeApiService with HttpClient support
@@ -24,57 +30,36 @@ builder.Services.AddHttpClient<ConnectitudeApiService>();
 // Register CalculationService
 builder.Services.AddScoped<CalculationService>();
 
-// ---------------------------------------------------------------------------
-// Database provider: auto-detect from connection string.
-//   • If the string contains SQL Server keywords → use SQL Server (Azure)
-//   • Otherwise fall back to SQLite (local dev / Docker)
-// Priority: appsettings > DATABASE_CONNECTION env var > default SQLite
-// ---------------------------------------------------------------------------
-var connectionString = builder.Configuration.GetConnectionString("DatabaseConnection")
-    ?? Environment.GetEnvironmentVariable("DATABASE_CONNECTION");
+// Remote-control companion feature
+builder.Services.AddSingleton<RemoteControlSessionService>();
+builder.Services.AddSingleton<NgrokService>();
+builder.Services.AddSignalR();
 
-bool useSqlServer = !string.IsNullOrEmpty(connectionString)
-    && (connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase)
-        || connectionString.Contains("Initial Catalog=", StringComparison.OrdinalIgnoreCase)
-        || connectionString.Contains(".database.windows.net", StringComparison.OrdinalIgnoreCase));
+// Configure for Azure App Services when in Production
+var connectionString = builder.Environment.IsDevelopment()
+    ? Environment.GetEnvironmentVariable("DATABASE_CONNECTION")
+    : builder.Configuration.GetConnectionString("DatabaseConnection");
 
-if (useSqlServer)
+if (string.IsNullOrEmpty(connectionString))
 {
-    Console.WriteLine("[DB] Using SQL Server (Azure)");
-    builder.Services.AddDbContext<CBoardsContext>(options =>
-        options.UseSqlServer(connectionString));
+    throw new InvalidOperationException("DATABASE_CONNECTION environment variable is not set.");
 }
-else
-{
-    // Default SQLite path — works for local dev and Docker (with volume mount)
-    var sqliteConn = !string.IsNullOrEmpty(connectionString)
-        ? connectionString
-        : "Data Source=app.db";
 
-    Console.WriteLine($"[DB] Using SQLite: {sqliteConn}");
-    builder.Services.AddDbContext<CBoardsContext>(options =>
-        options.UseSqlite(sqliteConn));
-}
+
+builder.Services.AddDbContext<CBoardsContext>(options =>
+    options.UseSqlServer(connectionString, sqlOptions =>
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 10,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorNumbersToAdd: null)));
 
 var app = builder.Build();
 
-// Auto-create SQLite schema from model (idempotent — safe in any environment)
-if (!useSqlServer)
+// Apply pending migrations at startup (creates DB if missing)
+using (var scope = app.Services.CreateScope())
 {
-    // Ensure the directory for the SQLite file exists (important inside Docker)
-    var match = System.Text.RegularExpressions.Regex.Match(
-        connectionString ?? "Data Source=app.db",
-        @"Data Source=(.+)",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    if (match.Success)
-    {
-        var dir = Path.GetDirectoryName(match.Groups[1].Value);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-    }
-
-    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<CBoardsContext>();
-    db.Database.EnsureCreated();
+    db.Database.Migrate();
 }
 
 app.MapHealthChecks("/api/health");
@@ -85,6 +70,9 @@ app.UseStaticFiles();
 
 // Map controllers
 app.MapControllers();
+
+// Remote-control SignalR hub
+app.MapHub<RemoteControlHub>("/api/remote-control-hub");
 
 // SPA fallback - for Angular routing (must be after API routes)
 app.MapFallbackToFile("index.html");

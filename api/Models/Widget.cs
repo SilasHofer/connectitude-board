@@ -10,14 +10,15 @@ namespace Api.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
-        public int BoardLayoutId { get; set; }
+        public int LayoutId { get; set; }
         public string? Type { get; set; }
         public float PosX { get; set; }
         public float PosY { get; set; }
         public float Width { get; set; }
         public float Height { get; set; }
+        public string? Comment { get; set; }
 
         [JsonIgnore]
-        public BoardLayout? BoardLayout { get; set; }
+        public Layout? Layout { get; set; }
     }
 }
