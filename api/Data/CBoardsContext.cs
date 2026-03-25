@@ -53,6 +53,7 @@ namespace Api.Data
         public DbSet<Facility> Facilities => Set<Facility>();
         public DbSet<Room> Rooms => Set<Room>();
         public DbSet<Board> Boards => Set<Board>();
+        public DbSet<WidgetCalendarData> WidgetCalendarData => Set<WidgetCalendarData>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -134,6 +135,13 @@ namespace Api.Data
                 .HasOne(gce => gce.WidgetGreenCross)
                 .WithMany()
                 .HasForeignKey(gce => gce.WidgetGreenCrossId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Relationship: Widget has many WidgetCalendarData, WidgetCalendarData has one Widget
+            modelBuilder.Entity<WidgetCalendarData>()
+                .HasOne(wcd => wcd.Widget)
+                .WithMany()
+                .HasForeignKey(wcd => wcd.WidgetId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             // Example data to test
