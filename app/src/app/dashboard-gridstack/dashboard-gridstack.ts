@@ -20,7 +20,7 @@ import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
-import { WarningPopup } from '../components/warning-popup/warning-popup';
+
 
 
 interface WidgetConfig {
