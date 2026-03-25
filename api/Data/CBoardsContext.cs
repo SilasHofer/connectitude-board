@@ -41,6 +41,7 @@ namespace Api.Data
         public DbSet<Facility> Facilities => Set<Facility>();
         public DbSet<Room> Rooms => Set<Room>();
         public DbSet<Board> Boards => Set<Board>();
+        public DbSet<WidgetCalendarData> WidgetCalendarData => Set<WidgetCalendarData>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
