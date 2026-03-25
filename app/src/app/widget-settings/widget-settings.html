@@ -7,79 +7,10 @@
 
   <div class="settings-layout">
     <div class="settings-left">
-      @if (hasSettings) {
-        <div class="settings-form">
-          @for (field of fields; track field.key) {
-            <div class="setting-row" *ngIf="field.editable && !isThresholdField(field.key) && !isColorField(field.key)">
-              <label [for]="field.key">{{ labelFor(field.key) }}</label>
-              @if (field.key === 'nodeId') {
-                <select [id]="field.key" [(ngModel)]="field.value" (change)="onFieldChange()" class="text-input">
-                  <option *ngFor="let machine of machines" [value]="machine.nodeId">{{ machine.name || machine.nodeId }}</option>
-                </select>
-              } @else if (field.type === 'boolean') {
-                <input type="checkbox" [id]="field.key" [(ngModel)]="field.value" (change)="onFieldChange()" class="checkbox-input" />
-              } @else if (field.type === 'number') {
-                <input type="number" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()"
-                       [step]="field.step ?? 1" class="text-input"/>
-              } @else {
-                <input type="text" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()"
-                       class="text-input"/>
-              }
-            </div>
-          }
-
-          @if (hasColors) {
-            <div class="setting-row">
-              <label>Custom Colors</label>
-              <div class="color-row">
-                <div class="color-inputs" [class.disabled]="!colorOverrideEnabled">
-                  @for (field of colorFields; track field.key) {
-                    <div class="color-item">
-                      <span class="color-label">{{ labelFor(field.key) }}</span>
-                      <input
-                        type="color"
-                        [id]="field.key"
-                        [(ngModel)]="field.value"
-                        (input)="onFieldChange()"
-                        [disabled]="!colorOverrideEnabled"
-                        class="color-swatch"
-                      />
-                    </div>
-                  }
-                </div>
-                <input type="checkbox" [(ngModel)]="colorOverrideEnabled" (change)="onColorToggle()"
-                       class="checkbox-input"/>
-              </div>
-            </div>
-          }
-
-          @if (hasThresholds) {
-            <div class="setting-row threshold-group">
-              <label>Thresholds</label>
-              <div class="threshold-sliders">
-                <div class="threshold-slider">
-                  <span class="threshold-label bad">Bad</span>
-                  <input type="range" min="0" max="99"
-                         [(ngModel)]="thresholdBad"
-                         (input)="onThresholdChange('bad')"
-                         [style.background]="badSliderGradient"/>
-                  <span class="threshold-value">{{ thresholdBad }}</span>
-                </div>
-                <div class="threshold-slider">
-                  <span class="threshold-label good">Good</span>
-                  <input type="range" min="1" max="100"
-                         [(ngModel)]="thresholdGood"
-                         (input)="onThresholdChange('good')"
-                         [style.background]="goodSliderGradient"/>
-                  <span class="threshold-value">{{ thresholdGood }}</span>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="no-settings">This widget has no configurable settings.</p>
-      }
+      <app-widget-fields
+        [widgetType]="widgetName"
+        (fieldChange)="renderPreview()"
+      />
       <button class="add-widget-btn" (click)="addWidget($event)">
         <img src="/icons/cross.png" alt="add">
         Add Widget

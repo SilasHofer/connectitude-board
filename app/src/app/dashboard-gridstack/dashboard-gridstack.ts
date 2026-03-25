@@ -848,4 +848,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       });
     });
   }
+
+  onWidgetSettingsChanged(widget: any, inputs: Record<string, any>): void {
+    widget.inputs = inputs;
+    this.saveLayout();
+  }
 }
