@@ -117,15 +117,35 @@ export interface LayoutWidgetDto {
   inputs?: Record<string, unknown>;
 }
 
+export interface WidgetCalendarDataEntry {
+  date: string;
+  value: string;
+  comment?: string | null;
+}
+
+export interface WidgetCalendarDataBatchDto {
+  widgetTempId: string;
+  data: WidgetCalendarDataEntry[];
+}
+
 export interface LayoutDto {
+  id?: number;
   name: string;
   displayName?: string;
+  boardIds?: number[];
   widgets: LayoutWidgetDto[];
+  widgetCalendarDataBatch?: WidgetCalendarDataBatchDto[];
 }
 
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
+    saveWidgetCalendarDataBatch(widgetId: number, data: Record<string, number>): Observable<any> {
+      return this.http.post<any>(`${this.baseUrl}/calendar/batch`, {
+        widgetId,
+        data
+      });
+    }
   // Works for both local dev (proxied) and production (same origin)
   private readonly baseUrl = '/api';
   private readonly useNavigationTreeMock = false;

@@ -20,6 +20,33 @@ namespace Api.Controllers
             _context = context;
         }
 
+        // GET: api/calendar
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<WidgetCalendarData>>> GetAll()
+        {
+            var allData = await _context.WidgetCalendarData.ToListAsync();
+            return Ok(allData);
+        }
+
+        // POST: api/calendar/batch
+        [HttpPost("batch")]
+        public async Task<IActionResult> CreateBatch([FromBody] BatchCalendarDataRequest request)
+        {
+            if (request == null || request.WidgetId <= 0 || request.Data == null)
+                return BadRequest();
+
+            var entries = request.Data.Select(kv => new WidgetCalendarData
+            {
+                WidgetId = request.WidgetId,
+                Date = DateTime.Parse(kv.Key),
+                Value = kv.Value.ToString()
+            }).ToList();
+
+            _context.WidgetCalendarData.AddRange(entries);
+            await _context.SaveChangesAsync();
+            return Ok(entries);
+        }
+
         // GET: api/calendar/{widgetId}
         [HttpGet("{widgetId}")]
         public async Task<ActionResult<IEnumerable<WidgetCalendarData>>> GetData(
@@ -81,5 +108,11 @@ namespace Api.Controllers
             await _context.SaveChangesAsync();
             return NoContent();
         }
+    }
+
+    public class BatchCalendarDataRequest
+    {
+        public int WidgetId { get; set; }
+        public Dictionary<string, object> Data { get; set; } = new();
     }
 }
