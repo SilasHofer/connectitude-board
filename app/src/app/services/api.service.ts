@@ -49,7 +49,6 @@ export interface FacilityNode {
   rooms: RoomNode[];
 }
 
-//NEW CODE ALERT !
 export interface CreateFacilityBody {
   name: string;
   companyId: number | null;

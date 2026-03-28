@@ -20,6 +20,7 @@ export class CalendarComponent implements  OnInit {
   @Input() type: string = "Default Calendar";
   @Input() commentToggle: boolean = true;
   @Input() nodeId!: number;
+  @Input() widgetId!: number;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
