@@ -1,5 +1,7 @@
-import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit } from '@angular/core';
+import { Observable, of } from 'rxjs';
+import { ApiService } from '../../services/api.service';
 @Component({
   selector: 'app-greenCross',
   standalone: true,
@@ -8,29 +10,96 @@ import { CommonModule } from '@angular/common';
   styleUrl: './greencross.scss',
 })
 
-export class GreenCrossComponent implements OnInit{
-  // Dont know how the type will look yet so I just put the variable here :)
-  @Input()type: string = "Default Calendar"
 
-  @Input()productionData: Record<string, number> = {};
 
+export class GreenCrossComponent implements OnInit {
+  @Input() type: string = "Green Cross";
+  @Input() widgetId?: number;
+
+  productionData: Record<string, number> = {};
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
+  isLoading = false;
+  loadedMonths = new Set<string>();
 
   private STORAGE_KEY = 'greenCrossProductionData';
 
-  ngOnInit(): void {
-    const savedData = localStorage.getItem(this.STORAGE_KEY);
+  constructor(private api: ApiService) {}
 
-    if (savedData){
-      try {
-        this.productionData = JSON.parse(savedData)
-      } catch (e) {
-        console.error("Failed to pase localstorage data")
-        this.productionData = {}
+  ngOnInit(): void {
+    // On first load, if localStorage is empty, initialize it from backend data for the current month
+    const savedData = localStorage.getItem(this.STORAGE_KEY);
+    if (!savedData) {
+      // Fetch all backend data for this widget (for all months, or just current month)
+      if (this.widgetId) {
+        // We'll fetch all data for the current year (could be optimized)
+        const year = this.currentYear;
+        const months = Array.from({ length: 12 }, (_, i) => i + 1);
+        let merged: Record<string, number> = {};
+        let completed = 0;
+        months.forEach(month => {
+          this.api.getWidgetCalendarData(this.widgetId!, `${year}-${String(month).padStart(2, '0')}-01`).subscribe({
+            next: (dbData) => {
+              merged = { ...merged, ...dbData };
+            },
+            complete: () => {
+              completed++;
+              if (completed === months.length) {
+                // Only set localStorage if still empty (user may have interacted)
+                if (!localStorage.getItem(this.STORAGE_KEY)) {
+                  localStorage.setItem(this.STORAGE_KEY, JSON.stringify(merged));
+                }
+                this.loadMonth(this.currentYear, this.currentMonth + 1);
+              }
+            },
+            error: () => {
+              completed++;
+              if (completed === months.length) {
+                if (!localStorage.getItem(this.STORAGE_KEY)) {
+                  localStorage.setItem(this.STORAGE_KEY, JSON.stringify(merged));
+                }
+                this.loadMonth(this.currentYear, this.currentMonth + 1);
+              }
+            }
+          });
+        });
+        return;
       }
     }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
+  }
+
+  // Fetches only from localStorage (source of truth after init)
+  fetchData = (year: number, month: number): Observable<Record<string, number>> => {
+    let localData: Record<string, number> = {};
+    const savedData = localStorage.getItem(this.STORAGE_KEY);
+    if (savedData) {
+      try {
+        localData = JSON.parse(savedData);
+      } catch {
+        localData = {};
+      }
+    }
+    return of(localData);
+  }
+
+  loadMonth(year: number, month: number) {
+    const monthKey = `${year}-${month}`;
+    if (this.loadedMonths.has(monthKey)) {
+      return;
+    }
+    this.isLoading = true;
+    this.fetchData(year, month).subscribe({
+      next: (data) => {
+        this.productionData = { ...this.productionData, ...data };
+        this.loadedMonths.add(monthKey);
+        this.isLoading = false;
+      },
+      error: () => {
+        this.isLoading = false;
+      }
+    });
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -65,12 +134,13 @@ export class GreenCrossComponent implements OnInit{
   // This is where we can change the months
 
   nextMonth() {
-    if (this.currentMonth === 11){
+    if (this.currentMonth === 11) {
       this.currentMonth = 0;
-      this.currentYear++
+      this.currentYear++;
     } else {
-      this.currentMonth++
+      this.currentMonth++;
     }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
   prevMonth() {
@@ -80,6 +150,7 @@ export class GreenCrossComponent implements OnInit{
     } else {
       this.currentMonth--;
     }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
   // get the current month
@@ -112,20 +183,43 @@ export class GreenCrossComponent implements OnInit{
 
   //Make the value of the day change when we click on it, this is will also have a save function later on to save the data to the backend, but for now it will just change the value in the productionData object
   onDayClick(day: number) {
-  const key = this.formatDateKey(day);
-  const current = this.productionData[key] ?? 0;
+    const key = this.formatDateKey(day);
+    const current = this.productionData[key] ?? 0;
 
-  let nextValue = 1;
-  if (current === 1) nextValue = 2;
-  else if (current === 2) nextValue = 3;
-  else nextValue = 1;
+    let nextValue = 1;
+    if (current === 1) nextValue = 2;
+    else if (current === 2) nextValue = 3;
+    else nextValue = 1;
 
-  this.productionData[key] = nextValue;
+    this.productionData[key] = nextValue;
 
-  localStorage.setItem(
-    this.STORAGE_KEY,
-    JSON.stringify(this.productionData)
-  );
-}
+    localStorage.setItem(
+      this.STORAGE_KEY,
+      JSON.stringify(this.productionData)
+    );
+  }
+
+  // Call this on layout save to persist localStorage data to backend
+  saveToBackend() {
+    if (!this.widgetId) return;
+    const savedData = localStorage.getItem(this.STORAGE_KEY);
+    let localData: Record<string, number> = {};
+    if (savedData) {
+      try {
+        localData = JSON.parse(savedData);
+      } catch {
+        localData = {};
+      }
+    }
+    this.api.saveWidgetCalendarDataBatch(this.widgetId, localData).subscribe({
+      next: () => {
+        // Clear localStorage after successful save
+        localStorage.removeItem(this.STORAGE_KEY);
+      },
+      error: () => {
+        // Optionally handle error
+      }
+    });
+  }
 
 }

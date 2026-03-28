@@ -13,6 +13,6 @@ export class QualityService {
       return this.apiService.getQualityFromApi(Id, firstDay);
     }
 
-    return this.apiService.getQualityFromDatabase(Id, firstDay);
+    return this.apiService.getWidgetCalendarData(Id, firstDay);
   }
 }

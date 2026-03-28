@@ -120,12 +120,24 @@ export interface LayoutWidgetDto {
   inputs?: Record<string, unknown>;
 }
 
+export interface WidgetCalendarDataEntry {
+  date: string;
+  value: string;
+  comment?: string | null;
+}
+
+export interface WidgetCalendarDataBatchDto {
+  widgetTempId: string;
+  data: WidgetCalendarDataEntry[];
+}
+
 export interface LayoutDto {
   id?: number;
   name: string;
   displayName?: string;
   boardIds?: number[];
   widgets: LayoutWidgetDto[];
+  widgetCalendarDataBatch?: WidgetCalendarDataBatchDto[];
 }
 
 // ── AI Command Types ─────────────────────────────────────────
@@ -166,6 +178,13 @@ export interface AiCommandResponse {
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
+
+    saveWidgetCalendarDataBatch(widgetId: number, data: Record<string, number>): Observable<any> {
+      return this.http.post<any>(`${this.baseUrl}/calendar/batch`, {
+        widgetId,
+        data
+      });
+    }
   // Works for both local dev (proxied) and production (same origin)
   private readonly baseUrl = '/api';
   private readonly useNavigationTreeMock = false;
@@ -294,15 +313,16 @@ export class ApiService {
     return this.http.get<DeliveryResponse>(url);
   }
 
-  getQualityFromDatabase(widgetId: number, from: string): Observable<DeliveryResponse> {
-    // Fetch calendar data for the widgetId and from date
+  /**
+   * Fetches calendar data for any widget (Green Cross, etc) from the backend.
+   * Returns a map of date string to value (number).
+   */
+  getWidgetCalendarData(widgetId: number, from: string): Observable<Record<string, number>> {
     let url = `${this.baseUrl}/calendar/${widgetId}?from=${from}`;
-    // The CalendarController returns an array of WidgetCalendarData, so we need to map it to DeliveryResponse
     return this.http.get<any[]>(url).pipe(
-      map((dataArr: any[]): DeliveryResponse => {
-        const result: DeliveryResponse = {};
+      map((dataArr: any[]): Record<string, number> => {
+        const result: Record<string, number> = {};
         dataArr.forEach((entry: any) => {
-          // entry.Date is ISO string, entry.Value is string (convert to number)
           const dateStr = entry.date || entry.Date;
           const valueNum = Number(entry.value || entry.Value);
           if (dateStr && !isNaN(valueNum)) {
