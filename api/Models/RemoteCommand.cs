@@ -1,4 +1,4 @@
-namespace Api.Models.RemoteControl;
+namespace Api.Models;
 
 /// <summary>
 /// A command sent from the mobile controller to the board.
