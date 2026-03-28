@@ -196,7 +196,7 @@ export class Home {
     private deliveryService: DeliveryService
   ) {}
 
-  getQualityData = (year: number, month: number) => this.qualityService.getMonthData(year, month,18555);
-  getCostData = (year: number, month: number) => this.costService.getMonthData(year, month);
-  getDeliveryData = (year: number, month: number) => this.deliveryService.getMonthData(year, month,18555);
+  getQualityData = (year: number, month: number) => this.qualityService.getMonthData(year, month,18555,true);
+  getCostData = (year: number, month: number) => this.costService.getMonthData(year, month,true);
+  getDeliveryData = (year: number, month: number) => this.deliveryService.getMonthData(year, month,18555,true);
 }

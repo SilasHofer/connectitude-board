@@ -21,10 +21,11 @@ export class CalendarComponent implements OnInit {
   @Input() commentToggle: boolean = true;
   @Input() aiComment: string = '';
   @Input() nodeId!: number;
+  @Input() widgetId!: number;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
-  @Input() useApi: boolean = true;
+  @Input() useApi: boolean = false;
 
   @Input() colorOverrideEnabled: boolean = false;
   @Input() colorGood: string = '#82C341';

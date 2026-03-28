@@ -7,8 +7,12 @@ export class QualityService {
 
   constructor(private apiService: ApiService) {}
 
-  getMonthData(year: number, month: number, nodeId: number, useApi: boolean): Observable<Record<string, number>> {
+  getMonthData(year: number, month: number, Id: number, useApi: boolean): Observable<Record<string, number>> {
     const firstDay = `${year}-${String(month).padStart(2, '0')}-01`;
-    return this.apiService.getQuality(nodeId, firstDay);
+    if(useApi) {
+      return this.apiService.getQualityFromApi(Id, firstDay);
+    }
+
+    return this.apiService.getQualityFromDatabase(Id, firstDay);
   }
 }

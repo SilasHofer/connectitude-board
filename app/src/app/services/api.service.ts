@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 export interface WasteStatusResponse {
   flag: string;
@@ -287,10 +288,30 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/machines`);
   }
 
-  getQuality(nodeId: number, from: string): Observable<DeliveryResponse> {
+  getQualityFromApi(nodeId: number, from: string): Observable<DeliveryResponse> {
     let url =  `${this.baseUrl}/quality?nodeId=${nodeId}&from=${from}`;
 
     return this.http.get<DeliveryResponse>(url);
+  }
+
+  getQualityFromDatabase(widgetId: number, from: string): Observable<DeliveryResponse> {
+    // Fetch calendar data for the widgetId and from date
+    let url = `${this.baseUrl}/calendar/${widgetId}?from=${from}`;
+    // The CalendarController returns an array of WidgetCalendarData, so we need to map it to DeliveryResponse
+    return this.http.get<any[]>(url).pipe(
+      map((dataArr: any[]): DeliveryResponse => {
+        const result: DeliveryResponse = {};
+        dataArr.forEach((entry: any) => {
+          // entry.Date is ISO string, entry.Value is string (convert to number)
+          const dateStr = entry.date || entry.Date;
+          const valueNum = Number(entry.value || entry.Value);
+          if (dateStr && !isNaN(valueNum)) {
+            result[dateStr] = valueNum;
+          }
+        });
+        return result;
+      })
+    );
   }
 
   getCost(from: string): Observable<DeliveryResponse> {
