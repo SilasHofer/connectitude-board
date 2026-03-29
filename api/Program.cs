@@ -1,5 +1,8 @@
 ﻿using DotNetEnv;
 using Api.Services;
+using Api.Services.AI.Abstractions;
+using Api.Services.AI.Implementations;
+using Api.Services.AI.Models;
 using Api.Data;
 using Api.Hubs;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +32,34 @@ builder.Services.AddHttpClient<ConnectitudeApiService>();
 
 // Register CalculationService
 builder.Services.AddScoped<CalculationService>();
+
+// AI Widget Management
+var aiOptions = builder.Configuration.GetSection("AiOptions").Get<AiOptions>() ?? new AiOptions();
+// Allow env-var overrides for AI settings (consistent with existing env-var patterns)
+aiOptions.Provider = Environment.GetEnvironmentVariable("AI_PROVIDER") ?? aiOptions.Provider;
+aiOptions.OllamaBaseUrl = Environment.GetEnvironmentVariable("AI_OLLAMA_BASE_URL") ?? aiOptions.OllamaBaseUrl;
+aiOptions.OllamaModel = Environment.GetEnvironmentVariable("AI_OLLAMA_MODEL") ?? aiOptions.OllamaModel;
+aiOptions.AzureDeploymentName = Environment.GetEnvironmentVariable("AI_AZURE_DEPLOYMENT_NAME") ?? aiOptions.AzureDeploymentName;
+aiOptions.AzureEndpoint = Environment.GetEnvironmentVariable("AI_AZURE_ENDPOINT") ?? aiOptions.AzureEndpoint;
+aiOptions.AzureApiKey = Environment.GetEnvironmentVariable("AI_AZURE_API_KEY") ?? aiOptions.AzureApiKey;
+
+builder.Services.AddSingleton(aiOptions);
+builder.Services.AddSingleton<IWidgetCatalog, WidgetCatalog>();
+
+if (string.Equals(aiOptions.Provider, "AzureOpenAi", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddSingleton<IAiKernelFactory, AzureOpenAiKernelFactory>();
+else
+    builder.Services.AddSingleton<IAiKernelFactory, OllamaKernelFactory>();
+
+builder.Services.AddScoped<IAiValidator, AiValidator>();
+builder.Services.AddScoped<IAiWidgetOrchestrator, AiWidgetOrchestrator>();
+
+// Speech-to-Text (Whisper.net)
+var sttOptions = builder.Configuration.GetSection("SttOptions").Get<SttOptions>() ?? new SttOptions();
+sttOptions.ModelName = Environment.GetEnvironmentVariable("STT_MODEL") ?? sttOptions.ModelName;
+sttOptions.Language = Environment.GetEnvironmentVariable("STT_LANGUAGE") ?? sttOptions.Language;
+builder.Services.AddSingleton(sttOptions);
+builder.Services.AddSingleton<ISttProvider, WhisperSttProvider>();
 
 // Remote-control companion feature
 builder.Services.AddSingleton<RemoteControlSessionService>();

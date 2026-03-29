@@ -1,0 +1,240 @@
+using Api.Services.AI.Abstractions;
+using Api.Services.AI.Models;
+
+namespace Api.Services.AI.Implementations
+{
+    /// <summary>
+    /// Canonical widget catalog aligned with the frontend's LayoutRendererService.componentMap
+    /// and DashboardComponent.widgetMetadata.
+    ///
+    /// Every entry here MUST correspond to a widget type the Angular frontend can actually render.
+    /// Do NOT add types that don't exist in LayoutRendererService.componentMap.
+    ///
+    /// Source of truth for:
+    ///   - AI prompt context (tells the LLM what widget types exist)
+    ///   - Action validation (rejects unknown widget types)
+    ///   - Default value resolution (fills in optional inputs)
+    ///   - Widget resolution by alias (maps natural language names to type strings)
+    /// </summary>
+    public class WidgetCatalog : IWidgetCatalog
+    {
+        private readonly List<WidgetCatalogEntry> _entries = new()
+        {
+            new(
+                Type: "produced-units",
+                Label: "Produced Units",
+                DefaultWidth: 4,
+                DefaultHeight: 5,
+                RequiredInputs: new()
+                {
+                    new("metricKey", "string", "Metric key identifier", "produced-units"),
+                    new("nodeId", "number", "Machine node ID from Connectitude", 18555)
+                },
+                OptionalInputs: new()
+                {
+                    new("day", "string", "Reference day (e.g. 'yesterday', 'today')", "yesterday"),
+                    new("target", "number", "Target unit count", 90000)
+                },
+                Description: "Shows total units produced in a shift. Requires a machine nodeId.",
+                Aliases: new() { "produced units", "production", "units produced", "output" }
+            ),
+
+            new(
+                Type: "green-cross",
+                Label: "Green Cross",
+                DefaultWidth: 4,
+                DefaultHeight: 11,
+                RequiredInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("commentToggle", "boolean", "Show comment field", true)
+                },
+                Description: "Safety incidents and near-misses tracker (Green Cross calendar).",
+                Aliases: new() { "green cross", "safety", "safety cross", "incidents" }
+            ),
+
+            new(
+                Type: "calendar-quality",
+                Label: "Quality Calendar",
+                DefaultWidth: 4,
+                DefaultHeight: 9,
+                RequiredInputs: new()
+                {
+                    new("type", "string", "Must be 'Quality'", "Quality")
+                },
+                OptionalInputs: new()
+                {
+                    new("commentToggle", "boolean", "Show comment field", true)
+                },
+                Description: "Monthly calendar view of quality performance metrics.",
+                Aliases: new() { "quality", "quality calendar", "quality widget" }
+            ),
+
+            new(
+                Type: "calendar-cost",
+                Label: "Cost Calendar",
+                DefaultWidth: 4,
+                DefaultHeight: 9,
+                RequiredInputs: new()
+                {
+                    new("type", "string", "Must be 'Cost'", "Cost")
+                },
+                OptionalInputs: new()
+                {
+                    new("commentToggle", "boolean", "Show comment field", true)
+                },
+                Description: "Monthly calendar view of cost performance against budget.",
+                Aliases: new() { "cost", "cost calendar", "cost widget", "budget" }
+            ),
+
+            new(
+                Type: "calendar-delivery",
+                Label: "Delivery Calendar",
+                DefaultWidth: 4,
+                DefaultHeight: 9,
+                RequiredInputs: new()
+                {
+                    new("type", "string", "Must be 'Delivery'", "Delivery")
+                },
+                OptionalInputs: new()
+                {
+                    new("commentToggle", "boolean", "Show comment field", true)
+                },
+                Description: "Monthly calendar view of delivery performance and fulfillment.",
+                Aliases: new() { "delivery", "delivery calendar", "delivery widget", "shipment" }
+            ),
+
+            new(
+                Type: "calendar-people",
+                Label: "People Calendar",
+                DefaultWidth: 4,
+                DefaultHeight: 9,
+                RequiredInputs: new()
+                {
+                    new("type", "string", "Must be 'People'", "People")
+                },
+                OptionalInputs: new()
+                {
+                    new("commentToggle", "boolean", "Show comment field", true)
+                },
+                Description: "Monthly calendar view of people/attendance KPIs.",
+                Aliases: new() { "people", "people calendar", "people widget", "staffing" }
+            ),
+
+            new(
+                Type: "sqcdp",
+                Label: "SQCDP Overview",
+                DefaultWidth: 20,
+                DefaultHeight: 14,
+                RequiredInputs: new(),
+                OptionalInputs: new(),
+                Description: "Unified view of all five SQCDP pillars (Safety, Quality, Cost, Delivery, People).",
+                Aliases: new() { "sqcdp", "sqcdp overview", "overview", "all pillars" }
+            ),
+
+            new(
+                Type: "three-week-attendance",
+                Label: "Three Week Attendance",
+                DefaultWidth: 11,
+                DefaultHeight: 7,
+                RequiredInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("showTasks", "boolean", "Show tasks column", false),
+                    new("showRoles", "boolean", "Show roles column", false)
+                },
+                Description: "Rolling three-week view of employee attendance.",
+                Aliases: new() { "attendance", "three week attendance", "3 week attendance", "weekly attendance" }
+            ),
+
+            new(
+                Type: "todo",
+                Label: "Todo",
+                DefaultWidth: 10,
+                DefaultHeight: 4,
+                RequiredInputs: new(),
+                OptionalInputs: new(),
+                Description: "Task management widget for action items and follow-ups.",
+                Aliases: new() { "todo", "to-do", "tasks", "task list", "action items" }
+            ),
+
+            new(
+                Type: "five-s",
+                Label: "5S",
+                DefaultWidth: 10,
+                DefaultHeight: 7,
+                RequiredInputs: new(),
+                OptionalInputs: new(),
+                Description: "5S audit scores (Sort, Set in Order, Shine, Standardize, Sustain).",
+                Aliases: new() { "5s", "five s", "5s audit", "workplace organization" }
+            ),
+
+            new(
+                Type: "five-s-custom-tasks",
+                Label: "5S with Custom Tasks",
+                DefaultWidth: 10,
+                DefaultHeight: 7,
+                RequiredInputs: new(),
+                OptionalInputs: new(),
+                Description: "5S audit with custom task management.",
+                Aliases: new() { "5s custom", "five s custom", "5s with tasks", "5s custom tasks" }
+            ),
+        };
+
+        // Pre-built lookup for fast type resolution
+        private readonly Dictionary<string, WidgetCatalogEntry> _byType;
+
+        public WidgetCatalog()
+        {
+            _byType = _entries.ToDictionary(e => e.Type, StringComparer.OrdinalIgnoreCase);
+        }
+
+        public IReadOnlyList<WidgetCatalogEntry> GetAll() => _entries.AsReadOnly();
+
+        public WidgetCatalogEntry? Get(string type)
+        {
+            _byType.TryGetValue(type, out var entry);
+            return entry;
+        }
+
+        public bool Exists(string type) => _byType.ContainsKey(type);
+
+        public WidgetCatalogEntry? ResolveByNameOrAlias(string nameOrAlias)
+        {
+            if (string.IsNullOrWhiteSpace(nameOrAlias))
+                return null;
+
+            var normalized = nameOrAlias.Trim().ToLowerInvariant();
+
+            // 1. Exact type match
+            if (_byType.TryGetValue(normalized, out var exact))
+                return exact;
+
+            // 2. Exact label match (case-insensitive)
+            var byLabel = _entries.FirstOrDefault(e =>
+                e.Label.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+            if (byLabel != null)
+                return byLabel;
+
+            // 3. Exact alias match
+            var byAlias = _entries.FirstOrDefault(e =>
+                e.Aliases.Any(a => a.Equals(normalized, StringComparison.OrdinalIgnoreCase)));
+            if (byAlias != null)
+                return byAlias;
+
+            // 4. Substring match on aliases (e.g., "quality" matches "quality calendar")
+            var substringMatches = _entries
+                .Where(e =>
+                    e.Aliases.Any(a => a.Contains(normalized, StringComparison.OrdinalIgnoreCase)) ||
+                    e.Label.Contains(normalized, StringComparison.OrdinalIgnoreCase) ||
+                    e.Type.Contains(normalized, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            // Only return if unambiguous
+            if (substringMatches.Count == 1)
+                return substringMatches[0];
+
+            return null;
+        }
+    }
+}
