@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 import { BoardSettings } from './board-settings';
 
@@ -8,7 +9,15 @@ describe('BoardSettings', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BoardSettings]
+      imports: [BoardSettings],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ type: 'board', id: '1' }) },
+          },
+        },
+      ],
     })
     .compileComponents();
 
