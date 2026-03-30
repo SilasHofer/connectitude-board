@@ -61,7 +61,8 @@
                   <span class="threshold-label bad">Bad</span>
                   <input type="range" min="0" max="99"
                          [(ngModel)]="thresholdBad"
-                         (input)="onThresholdChange('bad')"
+                         (change)="onThresholdChange('bad')"
+                         (input)="onThresholdSlide('bad')"
                          [style.background]="badSliderGradient"/>
                   <span class="threshold-value">{{ thresholdBad }}</span>
                 </div>
@@ -69,7 +70,8 @@
                   <span class="threshold-label good">Good</span>
                   <input type="range" min="1" max="100"
                          [(ngModel)]="thresholdGood"
-                         (input)="onThresholdChange('good')"
+                         (change)="onThresholdChange('good')"
+                         (input)="onThresholdSlide('good')"
                          [style.background]="goodSliderGradient"/>
                   <span class="threshold-value">{{ thresholdGood }}</span>
                 </div>
