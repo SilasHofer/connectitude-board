@@ -1,23 +1,90 @@
-import { CommonModule, Location } from '@angular/common';
-import { AfterViewInit, ApplicationRef, Component, ComponentRef, ElementRef, EnvironmentInjector, Injector, OnDestroy, OnInit, ViewChild, createComponent, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { LayoutRendererService } from '../services/layout-renderer.service';
-import { PendingWidgetService } from '../services/pending-widget.service';
-import { WIDGET_DATA, Widget } from '../widgets/widget-data';
-import { WidgetFieldsComponent } from '../components/widget-fields/widget-fields';
+import {CommonModule, Location} from '@angular/common';
+import {
+  AfterViewInit,
+  ApplicationRef,
+  Component,
+  ComponentRef,
+  ElementRef,
+  EnvironmentInjector,
+  Injector,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  createComponent,
+  inject
+} from '@angular/core';
+import {ActivatedRoute, Router} from '@angular/router';
+import {LayoutRendererService} from '../services/layout-renderer.service';
+import {PendingWidgetService} from '../services/pending-widget.service';
+import {WIDGET_DATA, Widget} from '../widgets/widget-data';
+import {WidgetFieldsComponent} from '../components/widget-fields/widget-fields';
 
-export const WIDGET_METADATA: Record<string,  { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
-  'produced-units':                    { inputs: { metricKey: { value: 'produced-units', editable: false }, nodeId: 18555, day: { value: 'yesterday', editable: false }, target: 90000 }, defaultW: 4, defaultH: 4.7 },
-  'green-cross':                       { inputs: { commentToggle: true }, defaultW: 4, defaultH: 12 },
-  'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, nodeId: 18555, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
-  'calendar-cost':                     { inputs: { commentToggle: true, type: { value: 'Cost', editable: false }, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
-  'calendar-delivery':                 { inputs: { commentToggle: true, type: { value: 'Delivery', editable: false }, nodeId: 18555, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
-  'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, nodeId: 18555, thresholdBad: 80, thresholdGood: 100, colorGood: '#82C341', colorOk: '#FFEE00', colorBad: '#EF5350' }, defaultW: 4, defaultH: 10 },
-  'sqcdp':                             { defaultW: 20, defaultH: 12 },
-  'three-week-attendance':             { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
-  'todo':                              { defaultW: 10, defaultH: 4 },
-  'five-s':                            { defaultW: 10, defaultH: 7 },
-  'five-s-custom-tasks':               { defaultW: 10, defaultH: 7 },
+export const WIDGET_METADATA: Record<string, {
+  defaultW?: number;
+  defaultH?: number;
+  inputs?: Record<string, InputMeta>
+}> = {
+  'produced-units': {
+    inputs: {
+      metricKey: {value: 'produced-units', editable: false},
+      nodeId: 18555,
+      day: {value: 'yesterday', editable: false},
+      target: 90000
+    }, defaultW: 4, defaultH: 4.7
+  },
+  'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
+  'calendar-quality': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'Quality', editable: false},
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+  },
+  'calendar-cost': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'Cost', editable: false},
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+  },
+  'calendar-delivery': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'Delivery', editable: false},
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+  },
+  'calendar-people': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'People', editable: false},
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+  },
+  'sqcdp': {defaultW: 20, defaultH: 12},
+  'three-week-attendance': {inputs: {showTasks: true, showRoles: true}, defaultW: 16, defaultH: 7},
+  'todo': {defaultW: 10, defaultH: 4},
+  'five-s': {defaultW: 10, defaultH: 7},
+  'five-s-custom-tasks': {defaultW: 10, defaultH: 7},
 };
 
 export interface InputField {
@@ -152,8 +219,12 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   addWidget(event: MouseEvent) {
     const meta = WIDGET_METADATA[this.widgetName];
     const fields = this.widgetFields?.fields ?? [];
+    const colorOverrideEnabled = this.widgetFields?.colorOverrideEnabled ?? false;
     const inputs = fields.length
-      ? Object.fromEntries(fields.map(f => [f.key, f.value]))
+      ? {
+        ...Object.fromEntries(fields.map(f => [f.key, f.value])),
+        colorOverrideEnabled,
+      }
       : undefined;
 
     this.pendingWidgetService.enqueue({

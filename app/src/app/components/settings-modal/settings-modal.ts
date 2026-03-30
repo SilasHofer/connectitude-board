@@ -41,6 +41,7 @@ export class SettingsModalComponent {
 
   applySettings(): void {
     const fields = this.widgetFields?.fields ?? [];
+    const colorOverrideEnabled = this.widgetFields?.colorOverrideEnabled ?? false;
     const changed: Record<string, any> = {};
 
     for (const field of fields) {
@@ -48,6 +49,10 @@ export class SettingsModalComponent {
       if (field.value !== current) {
         changed[field.key] = field.value;
       }
+    }
+
+    if (colorOverrideEnabled !== this.currentInputs['colorOverrideEnabled']) {
+      changed['colorOverrideEnabled'] = colorOverrideEnabled;
     }
 
     if (Object.keys(changed).length > 0) {

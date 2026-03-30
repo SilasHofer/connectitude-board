@@ -24,6 +24,7 @@ export class CalendarComponent implements  OnInit {
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
 
+  @Input() colorOverrideEnabled: boolean = false;
   @Input() colorGood: string = '#82C341';
   @Input() colorOk:   string = '#FFEE00';
   @Input() colorBad:  string = '#EF5350';
@@ -211,6 +212,19 @@ export class CalendarComponent implements  OnInit {
     return `${y}-${m}-${d}`;
   }
 
+  get effectiveColorGood() { return this.colorOverrideEnabled ? this.colorGood : '#82C341'; }
+  get effectiveColorOk()   { return this.colorOverrideEnabled ? this.colorOk   : '#FFEE00'; }
+  get effectiveColorBad()  { return this.colorOverrideEnabled ? this.colorBad  : '#EF5350'; }
+
+  getTextColor(bgHex: string): string {
+    const hex = bgHex.replace('#', '');
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    // Luminance formula (WCAG)
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.5 ? '#000000' : '#ffffff';
+  }
 }
 
 export class Calendar {
