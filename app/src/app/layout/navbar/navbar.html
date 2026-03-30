@@ -2,14 +2,14 @@
   <div class="container">
     <div class="logo"><h2>Connectitude Boards</h2></div>
     <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
-    <ul>
+    <ul class="layout-list">
       <li>
         <a class="body-large" routerLink="/dashboard"
            routerLinkActive="active"
            ariaCurrentWhenActive="page"></a>
       </li>
       <li *ngFor="let layout of registry.layoutIds()" class="layout-chip">
-        <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+        <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
           {{ layout.name || ('Layout ' + layout.id) }}
         </a>
         <button class="layout-remove" type="button" aria-label="Remove {{ layout.name || ('Layout ' + layout.id) }}"
