@@ -1,0 +1,9 @@
+<div class="label-text-input-widget">
+  <ng-container *ngIf="!isProduction; else readonly">
+    <input type="text" pInputText class="widget-input" [(ngModel)]="value" [style.fontSize]="fontSize + 'px'" />
+  </ng-container>
+
+  <ng-template #readonly>
+    <div class="widget-value" [style.fontSize]="fontSize + 'px'">{{ value }}</div>
+  </ng-template>
+</div>
