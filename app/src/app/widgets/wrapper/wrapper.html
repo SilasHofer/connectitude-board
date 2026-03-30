@@ -16,6 +16,7 @@
   </div>
   <app-settings-modal
     [open]="(openWidgetId$ | async) === widgetId"
-  [widgetType]="widgetType"
+    [widgetType]="widgetType"
+    (fontSizeChange)="onFontSizeChange($event)"
     (closed)="closeConfig()"/>
 </div>

@@ -135,4 +135,7 @@ export class Navbar implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
   }
+  reloadPage(): void {
+  window.location.reload();
+}
 }

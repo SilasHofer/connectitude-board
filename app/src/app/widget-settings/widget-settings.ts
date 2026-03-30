@@ -23,6 +23,7 @@ const WIDGET_METADATA: Record<string,  { defaultW?: number; defaultH?: number; i
   'todo':                              { defaultW: 10, defaultH: 4 },
   'five-s':                            { defaultW: 10, defaultH: 7 },
   'five-s-custom-tasks':               { defaultW: 10, defaultH: 7 },
+  'label-text-input':                  { inputs: { label: 'Label', value: '' }, defaultW: 6, defaultH: 3 },
 };
 
 interface InputField {

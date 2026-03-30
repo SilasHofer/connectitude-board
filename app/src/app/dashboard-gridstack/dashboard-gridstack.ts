@@ -160,6 +160,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       defaultW: 10,
       defaultH: 7,
     },
+
+    'label-text-input': {
+      label: 'Label + Text Input',
+      defaultW: 6,
+      defaultH: 2.5,
+      defaultInputs: { label: 'Label', value: '' },
+    },  
   };
 
   selectedWidgetType: string = '';
@@ -374,6 +381,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.saveLayout(name || undefined);
     this.saveDialogVisible = false;
     this.saveLayoutName = '';
+  }
+ onFontSizeChange(widget: WidgetConfig, fontSize: number): void {
+    if (!widget.inputs) widget.inputs = {};
+    widget.inputs = { ...widget.inputs, fontSize };
+    this.cdr.detectChanges();  // 👈 add this line
   }
 
   saveLayout(name?: string) {
