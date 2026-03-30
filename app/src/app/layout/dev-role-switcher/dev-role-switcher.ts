@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, isDevMode } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { PermissionService } from '../../services/permission.service';
@@ -14,8 +14,8 @@ import { AppRole, ROLE_OPTIONS } from '../../services/permissions';
 })
 export class DevRoleSwitcherComponent {
   protected readonly permissions = inject(PermissionService);
-  // protected readonly isVisible = isDevMode();
-  protected readonly isVisible = true; // Always show for easier testing, can be toggled later with line above
+  @Input() reloadOnChange = true;
+  protected readonly isVisible = true;
   protected readonly roleOptions = ROLE_OPTIONS;
   protected filteredRoleOptions = [...ROLE_OPTIONS];
   protected selectedRoleOption =
@@ -39,6 +39,8 @@ export class DevRoleSwitcherComponent {
     }
 
     this.permissions.setRole(roleOption.value);
-    window.location.reload();
+    if (this.reloadOnChange) {
+      window.location.reload();
+    }
   }
 }

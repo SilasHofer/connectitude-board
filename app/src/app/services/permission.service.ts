@@ -46,6 +46,10 @@ export class PermissionService {
     localStorage.setItem(this.STORAGE_KEY, role);
   }
 
+  isLoggedIn(): boolean {
+    return isAppRole(localStorage.getItem(this.STORAGE_KEY));
+  }
+
   private readRole(): AppRole {
     const savedRole = localStorage.getItem(this.STORAGE_KEY);
 
