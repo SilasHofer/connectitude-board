@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input,EventEmitter, Output} from '@angular/core';
 import { SettingsModalComponent } from '../../components/settings-modal/settings-modal';
 import { WidgetSettingsModalService } from '../../services/widget-settings-modal';
 
@@ -14,6 +14,8 @@ export class WrapperComponent {
   @Input() editMode = false;
   @Input() widgetType = '';
   @Input() widgetId = '';
+  @Input() fontSize: number = 14;             
+  @Output() fontSizeChange = new EventEmitter<number>(); 
 
 openWidgetId$;
 
@@ -29,5 +31,9 @@ constructor(private modal: WidgetSettingsModalService) {
 
   closeConfig(): void {
     this.modal.close();
+  }
+  onFontSizeChange(size: number): void {
+  this.fontSize = size;
+  this.fontSizeChange.emit(size);
   }
 }

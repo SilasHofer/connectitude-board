@@ -22,7 +22,12 @@
     </div>
 
     <div class="config-body">
-      {{ widgetType }}
+      @if (widgetType === 'Label + Text Input') {
+        <div class="setting-row">
+          <label>Font size: {{ fontSize }}px</label>
+          <input type="range" min="10" max="48" [(ngModel)]="fontSize" (input)="onFontSizeChange()" />
+        </div>
+      }
     </div>
   </div>
 </ng-template>

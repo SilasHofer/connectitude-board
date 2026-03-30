@@ -1,0 +1,24 @@
+.label-text-input-widget {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  height: 100%;
+  gap: 0.5rem;
+}
+
+.widget-input {
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.widget-label,
+.widget-value {
+  width: 100%;
+  text-align: center;
+}

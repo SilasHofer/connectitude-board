@@ -12,7 +12,7 @@
         Add Widget
       </button>
     </div>
-  
+
     <div class="layout-controls">
       <button (click)="newLayout()" class="btn-new">New Layout</button>
       <button (click)="clearLayout()" class="btn-clear">Clear Layout</button>
@@ -39,6 +39,7 @@
             [editMode]="editMode"
             [widgetId]="widget.id"
             [widgetType]="widgetMetadata[widget.componentType]?.label || widget.componentType"
+            (fontSizeChange)="onFontSizeChange(widget, $event)"
           >
             <ng-container
               *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: widget.inputs">
