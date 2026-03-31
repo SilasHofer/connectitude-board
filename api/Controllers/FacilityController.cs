@@ -59,16 +59,18 @@ namespace api.Controllers
             return CreatedAtAction(nameof(GetByName), new { name = facility.Name }, facility);
         }
 
-        [HttpPut("{name}")]
-        public async Task<ActionResult<Facility>> Update(string name, Facility facility)
+        // Oklart om det funkar för vetefan vad för path jag ska köra
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<Facility>> Update(int id, Facility facility)
         {
-            if (name != facility.Name)
-                return BadRequest("Name in URL must match name in body.");
+            if (id != facility.Id)
+                return BadRequest("ID in URL must match ID in body.");
 
-            Facility? existingFacility = await _context.Facilities.FirstOrDefaultAsync(f => f.Name == name);
+            Facility? existingFacility = await _context.Facilities.FirstOrDefaultAsync(f => f.Id == id);
             if (existingFacility == null)
                 return NotFound();
 
+            existingFacility.Name = facility.Name;
             existingFacility.CompanyId = facility.CompanyId;
             existingFacility.Company = null;
 
@@ -76,10 +78,10 @@ namespace api.Controllers
             return Ok(existingFacility);
         }
 
-        [HttpDelete("{name}")]
-        public async Task<ActionResult> Delete(string name)
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult> Delete(int id)
         {
-            Facility? facility = await _context.Facilities.FirstOrDefaultAsync(f => f.Name == name);
+            Facility? facility = await _context.Facilities.FirstOrDefaultAsync(f => f.Id == id);
             if (facility == null)
                 return NotFound();
 

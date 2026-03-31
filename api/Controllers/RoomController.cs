@@ -68,16 +68,17 @@ namespace api.Controllers
             return CreatedAtAction(nameof(GetByName), new { name = room.Name }, room);
         }
 
-        [HttpPut("{name}")]
-        public async Task<ActionResult<Room>> Update(string name, Room room)
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<Room>> Update(int id, Room room)
         {
-            if (name != room.Name)
-                return BadRequest("Name in URL must match name in body.");
+            if (id != room.Id)
+                return BadRequest("ID in URL must match ID in body.");
 
-            Room? existingRoom = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            Room? existingRoom = await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
             if (existingRoom == null)
                 return NotFound();
 
+            existingRoom.Name = room.Name;
             existingRoom.FacilityId = room.FacilityId;
             existingRoom.Facility = null;
 
@@ -85,10 +86,10 @@ namespace api.Controllers
             return Ok(existingRoom);
         }
 
-        [HttpDelete("{name}")]
-        public async Task<ActionResult> Delete(string name)
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult> Delete(int id)
         {
-            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
             if (room == null)
                 return NotFound();
 
