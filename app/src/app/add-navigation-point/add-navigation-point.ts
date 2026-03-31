@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { Component, OnInit, inject, Input, OnChanges, Output, EventEmitter } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ApiService, type HierarchyNodeResponse } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
@@ -16,7 +17,7 @@ interface ChildOption {
 @Component({
   selector: 'app-add-navigation-point',
   standalone: true,
-  imports: [CommonModule, FormsModule, MultiSelectModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, MultiSelectModule, ReactiveFormsModule, MessageModule],
   templateUrl: './add-navigation-point.html',
   styleUrl: './add-navigation-point.scss',
 })
@@ -25,12 +26,15 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     constructor(
     private layoutSelection: LayoutSelectionService,
   ) {}
+  @Input() editMode = false;
+  @Input() existingItem: { id: number; name: string } | null = null;
 
   @Output() formClosed = new EventEmitter<void>();
   @Output() itemAdded = new EventEmitter<{type: LayoutStep, name: string}>();
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
 
+  nameError = false;
 
   nameControl = new FormControl('', Validators.required);
 
@@ -45,7 +49,13 @@ export class AddNavigationPoint implements OnInit, OnChanges {
 
   ngOnChanges() {
     this.loadChildren();
-    this.nameControl.reset();
+
+    if (this.editMode && this.existingItem) {
+      this.nameControl.setValue(this.existingItem.name);
+    } else {
+      this.nameControl.reset();
+    }
+
     this.selectedChildIds = [];
   }
 
@@ -127,49 +137,64 @@ export class AddNavigationPoint implements OnInit, OnChanges {
       return;
     }
 
-    const name = this.nameControl.value;
+    const name = this.nameControl.value?.trim();
+    if (!name) {
+      this.nameControl.markAsTouched();
+      return;
+    }
+
+    // Reset error at start
+    this.nameError = false;
+
+    if (this.editMode && this.existingItem) {
+      this.api.updateNavigationPoint(this.type, this.existingItem.id, { name })
+        .subscribe({
+          next: res => {
+            this.itemAdded.emit({ type: this.type as LayoutStep, name: name! });
+            this.formClosed.emit();
+          },
+          error: err => {
+            if (err.status === 409) {
+              this.nameError = true; // show name error
+            } else {
+              console.error(err);
+            }
+          }
+        });
+      return;
+    }
 
     let body: any;
 
     switch (this.type) {
       case 'facility':
-        body = {
-          name,
-          companyId: null // RIght now no company support, so hardcoding to null
-        };
+        body = { name, companyId: null };
         break;
-
       case 'room':
-        body = {
-          name,
-          facilityId: this.layoutSelection.getSelectedFacility()?.facilityId
-        };
+        body = { name, facilityId: this.layoutSelection.getSelectedFacility()?.facilityId };
         break;
-
       case 'board':
-        body = {
-          name,
-          roomId: this.layoutSelection.getSelectedRoom()?.roomId
-        };
+        body = { name, roomId: this.layoutSelection.getSelectedRoom()?.roomId };
         break;
-
       case 'layout':
-        body = {
-          name,
-          boardId: this.layoutSelection.getSelectedBoard()?.boardId
-        };
+        body = { name, boardId: this.layoutSelection.getSelectedBoard()?.boardId };
         break;
     }
 
     this.api.addNewNavigationPoint(this.type, body).subscribe({
       next: res => {
-        console.log('Success:', res);
         this.nameControl.reset();
         this.selectedChildIds = [];
-         this.itemAdded.emit({ type: this.type as LayoutStep, name: name! });
+        this.itemAdded.emit({ type: this.type as LayoutStep, name: name! });
         this.formClosed.emit();
       },
-      error: err => console.error('Error:', err)
+      error: err => {
+        if (err.status === 409) {
+          this.nameError = true;
+        } else {
+          console.error('Error:', err);
+        }
+      }
     });
   }
 } 
