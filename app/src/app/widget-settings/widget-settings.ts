@@ -13,8 +13,8 @@ import {
   createComponent,
   inject
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { LayoutRendererService } from '../services/layout-renderer.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {LayoutRendererService } from '../services/layout-renderer.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { WIDGET_DATA, Widget } from '../widgets/widget-data';
 import { WidgetFieldsComponent } from '../components/widget-fields/widget-fields';
@@ -23,16 +23,16 @@ export const WIDGET_METADATA: Record<string, {
   defaultW?: number;
   defaultH?: number;
   inputs?: Record<string, InputMeta>
-}> = {
-  'produced-units': {
+
+}> = {  'produced-units': {
     inputs: {
       metricKey: {value: 'produced-units', editable: false},
       nodeId: 18555,
       day: {value: 'yesterday', editable: false},
       target: 90000
     }, defaultW: 4, defaultH: 4.7
-  },
-  'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
+
+  },'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
   'calendar-quality': {
     inputs: {
       commentToggle: true,
@@ -44,8 +44,8 @@ export const WIDGET_METADATA: Record<string, {
       colorOk: '#FFEE00',
       colorBad: '#EF5350'
     }, defaultW: 4, defaultH: 10
-  },
-  'calendar-cost': {
+
+  },'calendar-cost': {
     inputs: {
       commentToggle: true,
       type: {value: 'Cost', editable: false},
@@ -55,8 +55,8 @@ export const WIDGET_METADATA: Record<string, {
       colorOk: '#FFEE00',
       colorBad: '#EF5350'
     }, defaultW: 4, defaultH: 10
-  },
-  'calendar-delivery': {
+
+  },'calendar-delivery': {
     inputs: {
       commentToggle: true,
       type: {value: 'Delivery', editable: false},
