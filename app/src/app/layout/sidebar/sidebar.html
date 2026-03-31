@@ -1,5 +1,5 @@
 <div
-  *ngIf="!actions.isLocked"
+  *ngIf="!actions.isLocked && permissions.hasPermission(appPermissions.layoutEdit)"
   class="sidebar body-large"
   [ngClass]="{
     'collapsed': isCollapsed,

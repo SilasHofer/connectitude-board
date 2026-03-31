@@ -8,9 +8,9 @@ $navbar-height: 5rem; // ~73px at default 16px root
 .sidebar {
   user-select: none;
   position: fixed;
-  top: $navbar-height;
+  padding-top: $navbar-height;
   left: 0;
-  height: calc(100vh - #{$navbar-height});
+  height: calc(100vh);
   width: $sidebar-width-expanded;
   background: $white;
   border-top: 1px solid $dark-blue;
@@ -20,7 +20,7 @@ $navbar-height: 5rem; // ~73px at default 16px root
   flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto;
-  z-index: 1000;
+  z-index: 998;
   box-sizing: border-box;
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15), 1px 0 3px rgba(0, 0, 0, 0.1);
   clip-path: inset(0 -20px 0 0);

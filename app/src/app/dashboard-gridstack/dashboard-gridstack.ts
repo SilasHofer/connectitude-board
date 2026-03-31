@@ -20,7 +20,8 @@ import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
-
+import { PermissionService } from '../services/permission.service';
+import { APP_PERMISSIONS } from '../services/permissions';
 
 interface WidgetConfig {
   id: string;
@@ -53,6 +54,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private routeSub!: Subscription;
 
   private readonly STORAGE_KEY = 'dashboard-layouts';
+  private readonly requiredEditPermission = APP_PERMISSIONS.layoutEdit;
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
@@ -66,6 +68,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private api: ApiService,
     private layoutRenderer: LayoutRendererService,
     private settingsModal: WidgetSettingsModalService,
+    private permissions: PermissionService,
     private gridRef: GridReferenceService,
     private pendingWidgetService: PendingWidgetService,
     private layoutSelection: LayoutSelectionService,
@@ -191,6 +194,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     setTimeout(() => {
       this.initGrid();
+      this.applyPermissionMode();
 
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
@@ -229,16 +233,32 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
     });
-    this.actions.lock$.subscribe(() => {
+     this.actions.lock$.subscribe(() => {
+      if (!this.canEditLayouts()) {
+        this.applyPermissionMode();
+        this.cdr.detectChanges();
+        return;
+      }
+
       this.settingsModal.closeAll();
       this.toggleLockAllWidgets();
       this.editMode = !this.editMode;
       this.cdr.detectChanges();
     });
+  }
 
-    this.actions.newLayout$.subscribe(() => {
-      this.newLayout();
-    });
+  private applyPermissionMode() {
+    const canEdit = this.canEditLayouts();
+    this.editMode = canEdit;
+
+    if (!canEdit) {
+      this.selectedWidgetId = null;
+      this.grid?.setStatic(true);
+    }
+  }
+
+  private canEditLayouts(): boolean {
+    return this.permissions.hasPermission(this.requiredEditPermission);
   }
 
 
@@ -329,6 +349,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   newLayout() {
+    if (!this.permissions.canEditLayouts()) return;
+
     const store = this.readStore();
     this.currentLayoutId = this.getNextLayoutId(store);
 
@@ -341,6 +363,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   openSaveDialog() {
+    if (!this.permissions.canEditLayouts()) return;
+
     const store = this.readStore();
     const entry = this.currentLayoutId ? store[this.currentLayoutId] : undefined;
     this.saveLayoutName = entry?.name ?? '';
@@ -365,6 +389,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   saveLayout(name?: string) {
+    if (!this.permissions.canEditLayouts()) return;
+
     const raw = localStorage.getItem(this.STORAGE_KEY);
     let store: LayoutStore;
 
@@ -405,6 +431,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   clearLayout() {
+    if (!this.permissions.canEditLayouts()) return;
+
     this.openWarningPopup('clear');
   }
 
@@ -725,6 +753,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   addWidget() {
+    if (!this.permissions.canEditLayouts()) return;
+
     if (!this.selectedWidgetType) return;
 
     const meta = this.widgetMetadata[this.selectedWidgetType];
@@ -759,6 +789,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   removeWidget(id: string) {
+    if (!this.permissions.canEditLayouts()) return;
+
     const widget = this.widgets.find(w => w.id === id); // 🔹 find widget
     if (widget?.isLocked) {
       return;
