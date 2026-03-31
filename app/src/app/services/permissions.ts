@@ -11,6 +11,9 @@ export const APP_PERMISSIONS = {
   layoutDelete: 'layout.delete',
   layoutManage: 'layout.manage',
   userManage: 'user.manage',
+  facilityEdit: 'facility.edit',
+  roomEdit: 'room.edit',
+  boardEdit: 'board.edit',
 } as const;
 
 export type AppPermission = typeof APP_PERMISSIONS[keyof typeof APP_PERMISSIONS];
@@ -31,6 +34,9 @@ export const PERMISSION_ROLE_MAP: Record<AppPermission, readonly AppRole[]> = {
   [APP_PERMISSIONS.layoutDelete]: [APP_ROLES.teamLeader, APP_ROLES.admin],
   [APP_PERMISSIONS.layoutManage]: [APP_ROLES.admin],
   [APP_PERMISSIONS.userManage]: [APP_ROLES.admin],
+  [APP_PERMISSIONS.facilityEdit]: [APP_ROLES.teamLeader, APP_ROLES.admin],
+  [APP_PERMISSIONS.roomEdit]: [APP_ROLES.teamLeader, APP_ROLES.admin],
+  [APP_PERMISSIONS.boardEdit]: [APP_ROLES.teamLeader, APP_ROLES.admin],
 };
 
 export const DEFAULT_ROLE: AppRole = APP_ROLES.operator;
