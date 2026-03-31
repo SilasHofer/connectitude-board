@@ -1,26 +1,17 @@
 <div class="comment-board">
   <div class="columns">
-    <div class="column" *ngFor="let column of commentBoard.columns">
+    <div class="column">
       <div class="sticky-column-header">
-        <h4>{{ column.name }}</h4>
-        <button
-          *ngIf="column.order === 0"
-          type="button"
-          class="header-add-btn"
-          (click)="openCommentDialog()">
-          Add Comment
-        </button>
+        <h4>Comments</h4>
+        <button type="button" class="header-add-btn" (click)="openCommentDialog()">Add Comment</button>
       </div>
-
       <div class="comments-list">
-        <div class="card" *ngFor="let task of commentsForCurrentMonth(column)">
+        <div class="card" *ngFor="let task of commentsForCurrentMonth()">
           <div class="comment-title">{{ task.title }}</div>
           <small class="comment-day">For day: {{ task.dayKey }}</small>
-            <small
-              class="comment-status"
-              [ngClass]="getStatusForDayKey(task.dayKey)">
-              {{ getStatusLabel(getStatusForDayKey(task.dayKey)) }}
-            </small>
+          <small class="comment-status" [ngClass]="getStatusForDayKey(task.dayKey)">
+            {{ getStatusLabel(getStatusForDayKey(task.dayKey)) }}
+          </small>
           <p>{{ task.description }}</p>
         </div>
       </div>

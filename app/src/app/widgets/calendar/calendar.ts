@@ -32,6 +32,14 @@ export class CalendarComponent implements  OnInit {
   @Input() useApi: boolean = false;
 
   productionData: Record<string, number> = {};
+
+  get commentBoardProductionData(): Record<string, { value: number, comments: any[] }> {
+    const result: Record<string, { value: number, comments: any[] }> = {};
+    for (const key of Object.keys(this.productionData)) {
+      result[key] = { value: this.productionData[key], comments: [] };
+    }
+    return result;
+  }
   isLoading = false;
   loadedMonths = new Set<string>();
 
@@ -207,13 +215,12 @@ export class CalendarComponent implements  OnInit {
     });
   }
 
-  onCommentBoardChange(board: CommentBoard): void {
-    const tasks = board.columns[0]?.tasks ?? [];
+  onCommentBoardChange(event: { columns: { tasks: any[] }[] }): void {
+    const tasks = event.columns[0]?.tasks ?? [];
     const sanitized = tasks.map((t) => ({
       ...t,
       createdAt: t.createdAt instanceof Date ? t.createdAt.toISOString() : t.createdAt,
     }));
-
     this.commentsService.saveComments(this.type, sanitized).subscribe({
       error: (err) => console.error('Failed to save comments', err),
     });

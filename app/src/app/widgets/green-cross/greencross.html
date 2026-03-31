@@ -52,7 +52,7 @@
     [currentYear]="currentYear"
     [currentMonth]="currentMonth"
     [productionData]="productionData"
-    [commentBoard]="commentBoard">
+    (commentBoardChange)="onCommentBoardChange($event)">
   </app-comment-board>
 </div>
 

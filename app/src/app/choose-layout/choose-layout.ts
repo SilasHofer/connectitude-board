@@ -9,6 +9,7 @@ import { ApiService, NavigationTree } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { LayoutActionsService } from '../services/layout-actions.service';
 
 @Component({
   selector: 'app-choose-layout',
@@ -17,6 +18,7 @@ import { APP_PERMISSIONS } from '../services/permissions';
   styleUrl: './choose-layout.scss',
 })
 export class ChooseLayout implements OnInit, OnDestroy {
+
   selectedFacility: any = null;
   selectedRoom: any = null;
   selectedBoard: any = null;
@@ -36,7 +38,8 @@ export class ChooseLayout implements OnInit, OnDestroy {
   constructor(
     private layoutSelectionService: LayoutSelectionService,
     private api: ApiService,
-    private router: Router
+    private router: Router,
+    private actions: LayoutActionsService
   ) {}
 
   ngOnInit(): void {
@@ -62,11 +65,11 @@ export class ChooseLayout implements OnInit, OnDestroy {
   //new 
   linkToSettings(type: string): void {
     if (type === 'layout') {
+      this.actions.triggerNewLayout();
       this.router.navigate([`/dashboard`]);
     } else {
       this.router.navigate([`/add-navigation-point/${type}`]);
     }
-  
   }
 
   private fetchNavigationTree(): void {

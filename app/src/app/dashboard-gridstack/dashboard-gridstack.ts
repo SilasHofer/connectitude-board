@@ -67,7 +67,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
-  showLayoutControls = true;
+  //NEWER MERGE THIS AS TRUE IN DEV
+  showLayoutControls = false;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -198,6 +199,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
+    const store = this.readStore();
+    const layoutIds = Object.keys(store);
+    if (layoutIds.length > 0) {
+      this.currentLayoutId = layoutIds[0];
+      this.widgets = store[this.currentLayoutId].widgets ?? [];
+    }
     this.updateWidgetCounter();
     this.cdr.detectChanges();
 
@@ -223,7 +230,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
             }
           });
         } else {
-          this.rebuildGridFromWidgets();
+          if (this.currentLayoutId && store[this.currentLayoutId]) {
+            this.widgets = store[this.currentLayoutId].widgets ?? [];
+            this.rebuildGridFromWidgets();
+          }
           setTimeout(() => this.consumePendingWidgets(), 60);
         }
       });
@@ -388,6 +398,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   confirmSaveDialog() {
     const name = this.saveLayoutName?.trim();
     this.saveLayout(name || undefined);
+    if (this.currentLayoutId) {
+      this.saveLayoutToApi(this.currentLayoutId);
+    }
     this.saveDialogVisible = false;
     this.saveLayoutName = '';
   }
@@ -436,7 +449,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.writeStore(store);
     this.registry.refresh();
-    this.saveLayoutToApi(this.currentLayoutId);
   }
 
   clearLayout() {
@@ -467,8 +479,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (action !== 'clear') {
       return;
     }
-
-    // Delete from backend first (best effort) so it does not reappear later.
     this.api.getLayouts().subscribe({
       next: layouts => {
         const requests = layouts.map(layout =>
@@ -592,7 +602,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       'calendar-people',
     ];
 
-    // Helper to get localStorage key for each widget type
     const getCalendarStorageKey = (type: string) => {
       switch (type) {
         case 'green-cross': return 'greenCrossProductionData';
@@ -604,29 +613,35 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       }
     };
 
-    // Assign a temp id to each widget and inject it into inputs, and attach calendarData if present
     const widgets = this.widgets.map((widget, idx) => {
       const tempId = widget.id || `widget-${idx + 1}`;
-      // Extend type to allow calendarData
       const base: any = {
         type: widget.componentType ?? null,
         posX: widget.x,
         posY: widget.y,
         width: widget.w,
         height: widget.h,
-        inputs: { ...(widget.inputs || {}), widgetTempId: tempId },
+        inputs: { ...(widget.inputs || {}), widgetId: tempId },
       };
       if (calendarWidgetTypes.includes(widget.componentType || '')) {
-        const storageKey = getCalendarStorageKey(widget.componentType || '');
+        // Use the new shared storage key for all widgets of this type
+        let storageKey = '';
+        switch (widget.componentType) {
+          case 'green-cross': storageKey = 'calenderData'; break;
+          case 'calendar-quality': storageKey = 'calendarQualityWidgetData'; break;
+          case 'calendar-cost': storageKey = 'calendarCostWidgetData'; break;
+          case 'calendar-delivery': storageKey = 'calendarDeliveryWidgetData'; break;
+          case 'calendar-people': storageKey = 'calendarPeopleWidgetData'; break;
+        }
         if (storageKey) {
           const raw = localStorage.getItem(storageKey);
-          let data: Record<string, any> = {};
+          let allData: Record<string, any> = {};
           if (raw) {
-            try { data = JSON.parse(raw); } catch { data = {}; }
+            try { allData = JSON.parse(raw); } catch { allData = {}; }
           }
-          if (Object.keys(data).length > 0) {
-            // Convert to array of { date, value }
-            base.calendarData = Object.entries(data).map(([date, value]) => ({ date, value: String(value) }));
+          const widgetId = widget.inputs?.['widgetId'] || tempId;
+          if (allData[widgetId]) {
+            base.productionData = allData[widgetId];
           }
         }
       }
@@ -654,7 +669,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   private applyRemoteLayout(layout: LayoutDto): void {
     const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
-      id: `widget-${index + 1}`,
+      id: (widget as any).id || `widget-${index + 1}`,
       x: widget.posX,
       y: widget.posY,
       w: widget.width,
@@ -700,7 +715,49 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     (layout.widgets ?? []).forEach(widget => {
       const widgetWithCalendar: any = widget;
-      if (calendarWidgetTypes.includes(widget.type || '') && Array.isArray(widgetWithCalendar.calendarData)) {
+      if (widget.type === 'green-cross' && Array.isArray(widgetWithCalendar.calendarData)) {
+        const storageKey = 'calenderData';
+        // Load existing data for all widgets of this type
+        let allData: Record<string, any> = {};
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          try { allData = JSON.parse(raw); } catch { allData = {}; }
+        }
+        const widgetId = widget.inputs?.['widgetId'] || (widget as any).id;
+        if (!widgetId) return;
+        const widgetData: Record<string, any> = {};
+        widgetWithCalendar.calendarData.forEach((entry: any, idx: number) => {
+          const date = entry.date;
+          if (!date) return;
+          // If entry.value is a number or string-number, store as value
+          let value = entry.value;
+          if (value !== undefined && value !== null && value !== '') {
+            value = Number(value);
+            if (!isNaN(value)) {
+              widgetData[date] = widgetData[date] || { value: 0, comments: [] };
+              widgetData[date].value = value;
+            }
+          }
+          // If entry.comment is present, store as a comment object
+          if (entry.comment && entry.comment !== '') {
+            widgetData[date] = widgetData[date] || { comments: [] };
+            // Generate a comment object similar to your example
+            const commentObj = {
+              id: `comment-${Date.now()}${Math.floor(Math.random()*10000)}`,
+              title: entry.comment,
+              description: '',
+              dayKey: date,
+              order: idx,
+              createdAt: new Date().toISOString(),
+            };
+            if (!Array.isArray(widgetData[date].comments)) widgetData[date].comments = [];
+            widgetData[date].comments.push(commentObj);
+          }
+        });
+        allData[widgetId] = widgetData;
+        localStorage.setItem(storageKey, JSON.stringify(allData));
+      } else if (calendarWidgetTypes.includes(widget.type || '') && Array.isArray(widgetWithCalendar.calendarData)) {
+        // Fallback for other calendar widgets: store as before (number values only)
         const storageKey = getCalendarStorageKey(widget.type || '');
         if (storageKey) {
           const calendarData: Record<string, number> = {};
@@ -850,19 +907,35 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     if (!this.selectedWidgetType) return;
 
+    let store = this.readStore();
+    if (!this.currentLayoutId) {
+      // If no layout is selected and none exist, create the first one
+      const layoutIds = Object.keys(store);
+      if (layoutIds.length > 0) {
+        this.currentLayoutId = layoutIds[0];
+        this.widgets = store[this.currentLayoutId].widgets ?? [];
+      } else {
+        this.currentLayoutId = this.getNextLayoutId(store);
+        this.widgets = [];
+      }
+    }
+
     const meta = this.widgetMetadata[this.selectedWidgetType];
     const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
+    const widgetId = `widget-${this.widgetCounter++}`;
+    const baseInputs = this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {};
     const newWidget: WidgetConfig = {
-      id: `widget-${this.widgetCounter++}`,
+      id: widgetId,
       x: 0,
       y: this.getNextYPosition(),
       w: meta?.defaultW ?? 8,
       h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
       componentType: this.selectedWidgetType,
-      inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
+      inputs: { ...baseInputs, widgetId }
     };
 
     this.widgets.push(newWidget);
+    this.saveLayout();
 
     if (this.grid) {
       setTimeout(() => {
@@ -951,20 +1024,22 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
 
       const doAdd = () => {
+        const widgetId = `widget-${this.widgetCounter++}`;
+        const baseInputs = { ...(meta.defaultInputs ?? {}), ...(widget.inputs ?? {}), widgetId };
         const newWidget: WidgetConfig = {
-          id: `widget-${this.widgetCounter++}`,
+          id: widgetId,
           x: 0,
           y: this.getNextYPosition(),
           w: widget.defaultW ?? meta.defaultW ?? 8,
           h: widget.defaultH ?? meta.defaultH ?? 5,
           componentType: widget.componentType,
-          inputs: widget.inputs ?? meta.defaultInputs ?? {},
+          inputs: baseInputs,
         };
         this.widgets.push(newWidget);
         this.cdr.detectChanges();
         setTimeout(() => {
           this.grid?.makeWidget(`#${newWidget.id}`);
-          this.saveLayout();
+          this.saveLayout(); // Only updates local storage/UI, not backend
         }, 100);
       };
 

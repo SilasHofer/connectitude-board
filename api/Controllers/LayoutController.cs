@@ -26,6 +26,7 @@ namespace api.Controllers
             public float Height { get; set; }
             public Dictionary<string, object?> Inputs { get; set; } = new();
             public List<WidgetCalendarDataDto>? CalendarData { get; set; } = null;
+            public JsonElement? ProductionData { get; set; } = null;
         }
 
         public sealed class WidgetCalendarDataBatchDto
@@ -179,7 +180,47 @@ namespace api.Controllers
             {
                 var widgetDto = request.Widgets[i];
                 var realWidgetId = createdWidgets[i].Id;
-                // Save calendar data if present
+
+                if (widgetDto.ProductionData != null)
+                {
+                    foreach (var kvp in widgetDto.ProductionData.Value.EnumerateObject())
+                    {
+                        var dateStr = kvp.Name;
+                        if (!DateTime.TryParse(dateStr, out var date)) continue;
+                        var valueObj = kvp.Value;
+                        int? value = null;
+                        string? valueStr = null;
+                        List<string> comments = new();
+                        string? commentText = null;
+                        if (valueObj.TryGetProperty("value", out var vProp))
+                        {
+                            if (vProp.ValueKind == System.Text.Json.JsonValueKind.Number)
+                                value = vProp.GetInt32();
+                            else if (vProp.ValueKind == System.Text.Json.JsonValueKind.String)
+                                valueStr = vProp.GetString();
+                        }
+                        if (valueObj.TryGetProperty("comments", out var cProp) && cProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        {
+                            foreach (var c in cProp.EnumerateArray())
+                            {
+                                if (c.TryGetProperty("title", out var tProp))
+                                {
+                                    commentText = tProp.GetString();
+                                    break; // Only use first comment for now
+                                }
+                            }
+                        }
+                        var calendarData = new WidgetCalendarData
+                        {
+                            WidgetId = realWidgetId,
+                            Date = date,
+                            Value = value?.ToString() ?? valueStr ?? "",
+                            Comment = commentText
+                        };
+                        _context.WidgetCalendarData.Add(calendarData);
+                    }
+                }
+                // Also support legacy CalendarData property
                 if (widgetDto.CalendarData != null && widgetDto.CalendarData.Count > 0)
                 {
                     foreach (var entry in widgetDto.CalendarData)
@@ -251,6 +292,56 @@ namespace api.Controllers
             {
                 var widgetDto = request.Widgets[i];
                 var realWidgetId = widgetsList[i].Id;
+
+                if (widgetDto.ProductionData != null)
+                {
+                    foreach (var kvp in widgetDto.ProductionData.Value.EnumerateObject())
+                    {
+                        var dateStr = kvp.Name;
+                        if (!DateTime.TryParse(dateStr, out var date)) continue;
+                        var valueObj = kvp.Value;
+                        int? value = null;
+                        string? valueStr = null;
+                        List<string> comments = new();
+                        string? commentText = null;
+                        if (valueObj.TryGetProperty("value", out var vProp))
+                        {
+                            if (vProp.ValueKind == System.Text.Json.JsonValueKind.Number)
+                                value = vProp.GetInt32();
+                            else if (vProp.ValueKind == System.Text.Json.JsonValueKind.String)
+                                valueStr = vProp.GetString();
+                        }
+                        if (valueObj.TryGetProperty("comments", out var cProp) && cProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        {
+                            foreach (var c in cProp.EnumerateArray())
+                            {
+                                if (c.TryGetProperty("title", out var tProp))
+                                {
+                                    commentText = tProp.GetString();
+                                    break;
+                                }
+                            }
+                        }
+                        var existingRow = existingCalendarData.FirstOrDefault(cd => cd.WidgetId == realWidgetId && cd.Date.Date == date.Date);
+                        if (existingRow != null)
+                        {
+                            existingRow.Value = value?.ToString() ?? valueStr ?? "";
+                            existingRow.Comment = commentText;
+                            _context.WidgetCalendarData.Update(existingRow);
+                        }
+                        else
+                        {
+                            var calendarData = new WidgetCalendarData
+                            {
+                                WidgetId = realWidgetId,
+                                Date = date,
+                                Value = value?.ToString() ?? valueStr ?? "",
+                                Comment = commentText
+                            };
+                            _context.WidgetCalendarData.Add(calendarData);
+                        }
+                    }
+                }
                 if (widgetDto.CalendarData != null && widgetDto.CalendarData.Count > 0)
                 {
                     foreach (var entry in widgetDto.CalendarData)
@@ -260,14 +351,12 @@ namespace api.Controllers
                             var existingRow = existingCalendarData.FirstOrDefault(cd => cd.WidgetId == realWidgetId && cd.Date.Date == date.Date);
                             if (existingRow != null)
                             {
-                                // Update existing row
                                 existingRow.Value = entry.Value;
                                 existingRow.Comment = entry.Comment;
                                 _context.WidgetCalendarData.Update(existingRow);
                             }
                             else
                             {
-                                // Insert new row
                                 var calendarData = new WidgetCalendarData
                                 {
                                     WidgetId = realWidgetId,
