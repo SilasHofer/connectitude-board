@@ -25,17 +25,19 @@
     <div class="day skeleton-day" *ngFor="let _ of daysInMonth">&nbsp;</div>
   </div>
 
-  <div class="days" *ngIf="!isLoading">
+  <div class="days" [ngClass]="{'useApi-disabled': useApi}" *ngIf="!isLoading">
     <div class="empty" *ngFor="let _ of [].constructor(firstDayOfWeek)"></div>
 
     <div
       class="day"
       *ngFor="let day of daysInMonth"
+      (click)="onDayClick(day, $event)"
       [ngClass]="{
         current: isToday(day),
         good: getDayStatus(day) === 'good',
         ok: getDayStatus(day) === 'ok',
-        bad: getDayStatus(day) === 'bad'
+        bad: getDayStatus(day) === 'bad',
+        selected: isSelected(day)
       }"
       [style.color]="getDayStatus(day) === 'good' ? getTextColor(effectiveColorGood) :
                  getDayStatus(day) === 'ok'   ? getTextColor(effectiveColorOk)   :
@@ -43,6 +45,15 @@
     >
       {{ day }}
     </div>
+  </div>
+
+  <div class="status-popup" *ngIf="popupVisible"
+       [style.left.px]="popupPosition.x"
+       [style.top.px]="popupPosition.y">
+    <button class="status-btn status-btn--good" (click)="applyStatus('good')">Good</button>
+    <button class="status-btn status-btn--ok" (click)="applyStatus('ok')">Ok</button>
+    <button class="status-btn status-btn--bad" (click)="applyStatus('bad')">Bad</button>
+    <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕ Cancel</button>
   </div>
 
   <div class="legend">

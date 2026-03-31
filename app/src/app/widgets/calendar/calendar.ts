@@ -50,7 +50,12 @@ export class CalendarComponent implements OnInit {
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
 
-  typeFirstLetter = this.type[0];
+  selected: Set<string> = new Set();
+  popupVisible = false;
+  popupPosition = { x: 0, y: 0 };
+  private STORAGE_KEY = 'calendarProductionData';
+
+  typeFirstLetter = this.type[0]
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -79,6 +84,17 @@ export class CalendarComponent implements OnInit {
     this.fetchData = this.resolveFetchData();
     this.loadComments();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
+
+    if (this.useApi) {
+      const savedData = localStorage.getItem(this.STORAGE_KEY);
+      if (savedData) {
+        try {
+          this.productionData = { ...this.productionData, ...JSON.parse(savedData) };
+        } catch (e) {
+          console.error('Failed to parse manual calendar data', e);
+        }
+      }
+    }
   }
 
   private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
@@ -208,7 +224,51 @@ export class CalendarComponent implements OnInit {
   }
 
   isSelectedDay(day: number): boolean {
-    return this.isToday(day);
+    return day === this.today.getDate() && this.currentMonth === this.today.getMonth() && this.currentYear === this.today.getFullYear();
+  }
+
+  onDayClick(day: number, event: MouseEvent) {
+    if (this.useApi) return;
+
+    const key = this.getDateKey(day);
+
+    if (this.selected.has(key)) {
+      this.selected.delete(key);
+    } else {
+      this.selected.add(key);
+    }
+
+    if (this.selected.size > 0) {
+      this.popupPosition = { x: event.clientX, y: event.clientY };
+      this.popupVisible = true;
+    } else {
+      this.popupVisible = false;
+    }
+  }
+
+  isSelected(day: number): boolean {
+    return this.selected.has(this.getDateKey(day));
+  }
+
+  cancelSelection() {
+    this.selected.clear();
+    this.popupVisible = false;
+  }
+
+  applyStatus(status: 'good' | 'ok' | 'bad') {
+    const valueMap = {
+      good: this.thresholdGood,
+      ok: (this.thresholdGood + this.thresholdBad) / 2,
+      bad: this.thresholdBad
+    };
+
+    this.selected.forEach((key) => {
+      this.productionData[key] = valueMap[status];
+    });
+
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.productionData));
+
+    this.cancelSelection();
   }
 
   private getDateKey(day: number): string {
