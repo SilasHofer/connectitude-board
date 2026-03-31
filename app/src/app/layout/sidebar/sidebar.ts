@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, NavigationEnd } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +13,8 @@ import { LayoutActionsService } from '../../services/layout-actions.service';
 import { EventEmitter,Output } from '@angular/core';
 import { NavigationComponent } from '../../components/navigation-component/navigation-component';
 import { skip } from 'rxjs/operators';
+import { PermissionService } from '../../services/permission.service';
+import { APP_PERMISSIONS } from '../../services/permissions';
 
 @Component({
     selector: 'app-sidebar',
@@ -27,11 +29,13 @@ export class Sidebar implements OnInit, OnDestroy {
   items: MenuItem[] = [];
 
   isCollapsed = true;
-  isHidden = false;
   lockRoute = "icons/play.png";
   Locktext = "Production Mode";
 
   private routerSub!: Subscription;
+
+  permissions = inject(PermissionService);
+  protected readonly appPermissions = APP_PERMISSIONS;
 
   constructor(
     private router: Router,
@@ -70,7 +74,6 @@ export class Sidebar implements OnInit, OnDestroy {
 
   onLockClick() {
     this.actions.triggerLock();
-    this.isHidden = !this.isHidden;
   }
 
   ngOnDestroy() {
