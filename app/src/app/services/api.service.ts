@@ -50,7 +50,7 @@ export interface FacilityNode {
   rooms: RoomNode[];
 }
 
-//NEW CODE ALERT ! 
+//NEW CODE ALERT !
 export interface CreateFacilityBody {
   name: string;
   companyId: number | null;
@@ -307,12 +307,6 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/machines`);
   }
 
-  getQualityFromApi(nodeId: number, from: string): Observable<DeliveryResponse> {
-    let url =  `${this.baseUrl}/quality?nodeId=${nodeId}&from=${from}`;
-
-    return this.http.get<DeliveryResponse>(url);
-  }
-
   /**
    * Fetches calendar data for any widget (Green Cross, etc) from the backend.
    * Returns a map of date string to value (number).
@@ -334,13 +328,19 @@ export class ApiService {
     );
   }
 
-  getCost(from: string): Observable<DeliveryResponse> {
+  getQualityFromApi(nodeId: number, from: string): Observable<DeliveryResponse> {
+    let url =  `${this.baseUrl}/quality?nodeId=${nodeId}&from=${from}`;
+
+    return this.http.get<DeliveryResponse>(url);
+  }
+
+  getCostFromApi(from: string): Observable<DeliveryResponse> {
     let url = `${this.baseUrl}/cost?from=${from}`;
 
     return this.http.get<DeliveryResponse>(url);
   }
 
-  getDelivery(nodeId: number, from: string): Observable<DeliveryResponse> {
+  getDeliveryFromApi(nodeId: number, from: string): Observable<DeliveryResponse> {
     let url =  `${this.baseUrl}/delivery?nodeId=${nodeId}&from=${from}`;
 
     return this.http.get<DeliveryResponse>(url);
@@ -370,7 +370,7 @@ export class ApiService {
     return this.http.delete<void>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
   }
 
-  // For add-navigation-point, 
+  // For add-navigation-point,
   // ASLSO NEW CODE ALERT
   updateBoardLayout(layoutId: string, boardId: string): Observable<BoardDto> {
   return this.http.put<BoardDto>(
