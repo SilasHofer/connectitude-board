@@ -13,11 +13,12 @@ import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navi
 
 @Component({
   selector: 'app-choose-layout',
-  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, RouterLink, AddNavigationPoint],
+  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, AddNavigationPoint],
   templateUrl: './choose-layout.html',
   styleUrl: './choose-layout.scss',
 })
 export class ChooseLayout implements OnInit, OnDestroy {
+  isEditMode = false;
   selectedFacility: any = null;
   selectedRoom: any = null;
   selectedBoard: any = null;
@@ -25,9 +26,14 @@ export class ChooseLayout implements OnInit, OnDestroy {
   activeNewType: LayoutStep | null = null;
   stepperValue = 1;
 
+  editingItem: any = null;
+
+
   private selectionSub!: Subscription;
   isLoading = true;
   loadError = false;
+
+
   private hasLoadedTree = false;
 
   data: NavigationTree = { facilities: [] };
@@ -63,20 +69,21 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   //new code for add navigation point
   showNewForm(type: LayoutStep): void {
-    this.activeNewType = this.activeNewType === type ? null : type;
+    if (type === 'layout') {
+      this.router.navigate([`/dashboard`]);
+    } else {
+    this.activeNewType = type;
+    this.editingItem = null;
+    this.isEditMode = false;
+    }
   }
 
   hideNewForm(): void {
     this.activeNewType = null;
+    this.editingItem = null;
+    this.isEditMode = false;
   }
 
-  linkToSettings(type: string): void {
-    if (type === 'layout') {
-      this.router.navigate([`/dashboard`]);
-    } else {
-      this.showNewForm(type as LayoutStep);
-    }
-  }
 
   private fetchNavigationTree(): void {
     this.isLoading = true;
@@ -126,6 +133,12 @@ export class ChooseLayout implements OnInit, OnDestroy {
       this.pendingSelection = null;
       this.autoSelect(type, name);
     }
+  }
+
+  startEdit(type: LayoutStep, item: any) {
+    this.activeNewType = type;
+    this.editingItem = item;
+    this.isEditMode = true;
   }
 
   private autoSelect(type: LayoutStep, name: string): void {
