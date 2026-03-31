@@ -1,14 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, HostListener, Input, Output, ViewChild } from '@angular/core';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { WidgetFieldsComponent } from '../widget-fields/widget-fields';
 import { WIDGET_DATA } from '../../widgets/widget-data';
 
 @Component({
   selector: 'app-settings-modal',
   standalone: true,
-  imports: [CommonModule, OverlayModule, ReactiveFormsModule, WidgetFieldsComponent],
+  imports: [CommonModule, OverlayModule, FormsModule, ReactiveFormsModule, WidgetFieldsComponent],
   templateUrl: './settings-modal.html',
   styleUrl: './settings-modal.scss',
 })
@@ -16,8 +16,6 @@ export class SettingsModalComponent {
   @Input() open = false;
   @Input() widgetType = '';
   @Input() currentInputs: Record<string, any> = {};
-  @Input() fontSize: number = 14;
-  @Output() fontSizeChange = new EventEmitter<number>();
 
   @Output() closed = new EventEmitter<void>();
   @Output() settingsChanged = new EventEmitter<Record<string, any>>();
@@ -36,10 +34,6 @@ export class SettingsModalComponent {
       overlayY: 'center',
     },
   ];
-
-  onFontSizeChange(): void {
-    this.fontSizeChange.emit(this.fontSize);
-  }
 
   close(): void {
     this.closed.emit();

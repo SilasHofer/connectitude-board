@@ -30,13 +30,6 @@
       [currentInputs]="currentInputs"
     />
 
-    @if (widgetType === 'Label + Text Input') {
-      <div class="setting-row">
-        <label>Font size: {{ fontSize }}px</label>
-        <input type="range" min="10" max="48" [(ngModel)]="fontSize" (input)="onFontSizeChange()" />
-      </div>
-    }
-
     <div class="button-group">
       <button class="setting-btn setting-btn--apply" (click)="applySettings()">Apply</button>
       <button class="setting-btn setting-btn--cancel" (click)="close()">✕ Cancel</button>

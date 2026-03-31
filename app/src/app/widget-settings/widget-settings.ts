@@ -13,8 +13,8 @@ import {
   createComponent,
   inject
 } from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
-import {LayoutRendererService } from '../services/layout-renderer.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { LayoutRendererService } from '../services/layout-renderer.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { WIDGET_DATA, Widget } from '../widgets/widget-data';
 import { WidgetFieldsComponent } from '../components/widget-fields/widget-fields';
@@ -85,7 +85,7 @@ export const WIDGET_METADATA: Record<string, {
   'todo': {defaultW: 10, defaultH: 4},
   'five-s': {defaultW: 10, defaultH: 7},
   'five-s-custom-tasks': {defaultW: 10, defaultH: 7},
-  'label-text-input': { inputs: { label: 'Label', value: '' }, defaultW: 6, defaultH: 3 },
+  'label-text-input': { inputs: { label: 'Label', value: '', fontSize: 14 }, defaultW: 6, defaultH: 3 },
 };
 
 export interface InputField {
