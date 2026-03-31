@@ -28,6 +28,8 @@ export class CalendarComponent implements  OnInit {
   @Input() colorOk:   string = '#FFEE00';
   @Input() colorBad:  string = '#EF5350';
 
+  @Input() useApi: boolean = false;
+
   productionData: Record<string, number> = {};
   isLoading = false;
   loadedMonths = new Set<string>();
@@ -70,17 +72,17 @@ export class CalendarComponent implements  OnInit {
   private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
     switch (this.type) {
       case 'Quality':
-        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId, this.useApi);
       case 'Cost':
         // Cost backend does not support nodeId, keep as is
-        return (y, m) => this.costService.getMonthData(y, m);
+        return (y, m) => this.costService.getMonthData(y, m, this.useApi);
       case 'Delivery':
-        return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId);
+        return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId, this.useApi);
       case 'People':
         // If People should use nodeId, update here; for now, keep as cost
-        return (y, m) => this.costService.getMonthData(y, m);
+        return (y, m) => this.costService.getMonthData(y, m, this.useApi);
       default:
-        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId, this.useApi);
     }
   }
 
