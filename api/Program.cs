@@ -1,4 +1,4 @@
-﻿using DotNetEnv;
+using DotNetEnv;
 using Api.Services;
 using Api.Services.AI.Abstractions;
 using Api.Services.AI.Implementations;
@@ -39,6 +39,8 @@ var aiOptions = builder.Configuration.GetSection("AiOptions").Get<AiOptions>() ?
 aiOptions.Provider = Environment.GetEnvironmentVariable("AI_PROVIDER") ?? aiOptions.Provider;
 aiOptions.OllamaBaseUrl = Environment.GetEnvironmentVariable("AI_OLLAMA_BASE_URL") ?? aiOptions.OllamaBaseUrl;
 aiOptions.OllamaModel = Environment.GetEnvironmentVariable("AI_OLLAMA_MODEL") ?? aiOptions.OllamaModel;
+aiOptions.OpenAiModel = Environment.GetEnvironmentVariable("AI_OPENAI_MODEL") ?? aiOptions.OpenAiModel;
+aiOptions.OpenAiApiKey = Environment.GetEnvironmentVariable("AI_OPENAI_API_KEY") ?? aiOptions.OpenAiApiKey;
 aiOptions.AzureDeploymentName = Environment.GetEnvironmentVariable("AI_AZURE_DEPLOYMENT_NAME") ?? aiOptions.AzureDeploymentName;
 aiOptions.AzureEndpoint = Environment.GetEnvironmentVariable("AI_AZURE_ENDPOINT") ?? aiOptions.AzureEndpoint;
 aiOptions.AzureApiKey = Environment.GetEnvironmentVariable("AI_AZURE_API_KEY") ?? aiOptions.AzureApiKey;
@@ -47,9 +49,19 @@ builder.Services.AddSingleton(aiOptions);
 builder.Services.AddSingleton<IWidgetCatalog, WidgetCatalog>();
 
 if (string.Equals(aiOptions.Provider, "AzureOpenAi", StringComparison.OrdinalIgnoreCase))
+{
     builder.Services.AddSingleton<IAiKernelFactory, AzureOpenAiKernelFactory>();
+}
+else if (string.Equals(aiOptions.Provider, "OpenAi", StringComparison.OrdinalIgnoreCase)
+         || string.Equals(aiOptions.Provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddSingleton<IAiKernelFactory, OpenAiKernelFactory>();
+}
 else
+{
+    // Default / legacy: local Ollama
     builder.Services.AddSingleton<IAiKernelFactory, OllamaKernelFactory>();
+}
 
 builder.Services.AddScoped<IAiValidator, AiValidator>();
 builder.Services.AddScoped<IAiWidgetOrchestrator, AiWidgetOrchestrator>();

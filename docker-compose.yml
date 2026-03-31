@@ -11,7 +11,7 @@ services:
       additional_contexts:
         frontend: ./app
         backend: ./api
-        container_name: ${COMPOSE_PROJECT_NAME:-connectitude-board}
+    container_name: ${COMPOSE_PROJECT_NAME:-connectitude-board}
     env_file:
       - path: ./api/.env
         required: false          # won't fail if .env doesn't exist

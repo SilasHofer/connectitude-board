@@ -83,15 +83,6 @@ export class AiCommandBarComponent {
         { label: 'Delete by type...', command: 'Delete the green cross widget', ready: true },
       ],
     },
-    {
-      name: 'Coming Soon',
-      presets: [
-        { label: 'Build full SQCDP board', command: 'Create a full SQCDP dashboard with all calendar widgets', ready: false },
-        { label: 'Auto-arrange layout', command: 'Arrange all widgets in a clean grid', ready: false },
-        { label: 'Duplicate widget', command: 'Duplicate the produced units widget', ready: false },
-        { label: 'Set widget threshold', command: 'Set the quality threshold to 95%', ready: false },
-      ],
-    },
   ];
 
   send() {

@@ -93,50 +93,60 @@ namespace Api.Services.AI.Implementations
                         UpdatedLayout: null);
                 }
 
-                // 7. Extract primary action (MVP: one action per command)
+                // 7. Extract actions
                 var actions = modelResponse.GetActions();
                 if (actions.Count == 0)
                     return Error("AI did not produce any actions. Please try rephrasing your command.");
 
-                var primaryAction = actions[0];
+                var appliedActions = new List<AiParsedAction>();
+                var messages = new List<string>();
 
-                // 8. Validate
-                var validation = _validator.Validate(primaryAction, layout, _catalog);
-                if (!validation.IsValid)
+                // 8. Validate and apply each action in sequence
+                foreach (var action in actions)
                 {
-                    if (validation.RequiresClarification)
+                    var validation = _validator.Validate(action, layout, _catalog);
+                    if (!validation.IsValid)
                     {
-                        return new AiCommandResponse(
-                            Message: validation.ClarificationQuestion ?? "More information is needed.",
-                            Success: false,
-                            RequiresClarification: true,
-                            ClarificationQuestion: validation.ClarificationQuestion,
-                            Actions: new(),
-                            UpdatedLayout: null);
+                        if (validation.RequiresClarification)
+                        {
+                            return new AiCommandResponse(
+                                Message: validation.ClarificationQuestion ?? "More information is needed.",
+                                Success: false,
+                                RequiresClarification: true,
+                                ClarificationQuestion: validation.ClarificationQuestion,
+                                Actions: new(),
+                                UpdatedLayout: null);
+                        }
+
+                        return Error(string.Join(" ", validation.Errors));
                     }
 
-                    return Error(string.Join(" ", validation.Errors));
+                    var applyResult = await ApplyActionAsync(
+                        layout, action, validation.ResolvedWidget, ct);
+
+                    if (!applyResult.Success)
+                        return Error(applyResult.Message);
+
+                    appliedActions.Add(action);
+                    messages.Add(applyResult.Message);
                 }
 
-                // 9. Apply the action
-                var applyResult = await ApplyActionAsync(
-                    layout, primaryAction, validation.ResolvedWidget, ct);
-
-                if (!applyResult.Success)
-                    return Error(applyResult.Message);
-
-                // 10. Persist all changes
+                // 9. Persist all changes
                 await _context.SaveChangesAsync(ct);
 
-                // 11. Reload layout → build LayoutDto
+                // 10. Reload layout → build LayoutDto
                 var updatedLayout = await ReloadLayoutDtoAsync(layout.Id, ct);
 
+                var finalMessage = messages.Count == 1
+                    ? messages[0]
+                    : string.Join(" ", messages);
+
                 return new AiCommandResponse(
-                    Message: applyResult.Message,
+                    Message: finalMessage,
                     Success: true,
                     RequiresClarification: false,
                     ClarificationQuestion: null,
-                    Actions: new() { primaryAction },
+                    Actions: appliedActions,
                     UpdatedLayout: updatedLayout);
             }
             catch (Exception ex)
@@ -384,39 +394,43 @@ namespace Api.Services.AI.Implementations
             // Build inputs: start with defaults, overlay user-provided values
             var inputs = BuildInputsWithDefaults(entry, action.Inputs);
 
-            // Create the widget entity
-            var widget = WidgetPersistenceHelpers.CreateWidgetEntity(
-                layoutId: layout.Id,
-                type: widgetType,
-                posX: posX,
-                posY: posY,
-                width: width,
-                height: height,
-                comment: action.Comment);
+            var executionStrategy = _context.Database.CreateExecutionStrategy();
 
-            layout.Widgets ??= new List<Widget>();
-            layout.Widgets.Add(widget);
-
-            // Use a transaction so the widget row is rolled back if input persistence fails
-            await using var tx = await _context.Database.BeginTransactionAsync(ct);
-
-            // INVARIANT: Must persist widget first to get a valid Id before saving inputs
-            await _context.SaveChangesAsync(ct);
-
-            // Now save inputs (widget.Id is valid)
-            if (inputs.Count > 0)
+            await executionStrategy.ExecuteAsync(async () =>
             {
-                var nullableInputs = inputs.ToDictionary(
-                    kvp => kvp.Key,
-                    kvp => (object?)kvp.Value);
-                WidgetPersistenceHelpers.SaveWidgetInputs(_context, widget, nullableInputs);
+                // Create the widget entity
+                var widget = WidgetPersistenceHelpers.CreateWidgetEntity(
+                    layoutId: layout.Id,
+                    type: widgetType,
+                    posX: posX,
+                    posY: posY,
+                    width: width,
+                    height: height,
+                    comment: action.Comment);
+
+                layout.Widgets ??= new List<Widget>();
+                layout.Widgets.Add(widget);
+
+                // Use a transaction so the widget row is rolled back if input persistence fails
+                await using var tx = await _context.Database.BeginTransactionAsync(ct);
+
+                // INVARIANT: Must persist widget first to get a valid Id before saving inputs
                 await _context.SaveChangesAsync(ct);
-            }
 
-            await tx.CommitAsync(ct);
+                // Now save inputs (widget.Id is valid)
+                if (inputs.Count > 0)
+                {
+                    var nullableInputs = inputs.ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => (object?)kvp.Value);
+                    WidgetPersistenceHelpers.SaveWidgetInputs(_context, widget, nullableInputs);
+                    await _context.SaveChangesAsync(ct);
+                }
 
-            return new ActionResult(true,
-                $"Created {entry.Label} widget at position ({posX}, {posY}), size {width}x{height}.");
+                await tx.CommitAsync(ct);
+            });
+
+            return new ActionResult(true, $"Created {entry.Label} widget.");
         }
 
         private async Task<ActionResult> ApplyUpdateAsync(

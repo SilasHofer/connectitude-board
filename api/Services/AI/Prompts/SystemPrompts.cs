@@ -21,7 +21,7 @@ namespace Api.Services.AI.Prompts
             var sb = new StringBuilder();
 
             sb.AppendLine("You are a widget management assistant for an industrial dashboard.");
-            sb.AppendLine("You interpret natural language commands and produce ONE structured JSON action.");
+            sb.AppendLine("You interpret natural language commands and produce ONE OR MORE structured JSON actions.");
             sb.AppendLine();
 
             // Widget catalog
@@ -90,11 +90,12 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("2. Only use input keys listed for each widget type. NEVER invent keys.");
             sb.AppendLine("3. If a required input has no default and the user didn't specify it, set requiresClarification=true and ask.");
             sb.AppendLine("4. For required inputs that DO have a default value, use the default.");
-            sb.AppendLine("5. Produce exactly ONE action per response.");
+            sb.AppendLine("5. Produce as many actions as are reasonably needed to fulfill the user's command. For example, for a daily standup layout you may need to create SEVERAL widgets, not just one.");
             sb.AppendLine("6. For move commands, use semanticPosition. Supported values: \"top_left\", \"top_right\", \"top_center\", \"bottom_left\", \"bottom_right\", \"bottom_center\", \"center\", \"right\", \"left\", \"up\", \"down\", \"below_<type>\", \"next_to_<type>\". Do NOT compute absolute coordinates.");
             sb.AppendLine("7. For resize, set semanticPosition to EXACTLY ONE of these keywords: \"wider\", \"narrower\", \"taller\", \"shorter\", \"larger\", \"smaller\". Do NOT use positional values like \"below_...\" for resize — those are only for move/create.");
             sb.AppendLine("8. For update/move/resize/delete, identify the target widget by widgetId (preferred), widgetType (if unique), or widgetName (natural language name).");
             sb.AppendLine("10. When the user says \"last widget\", they mean the widget with the HIGHEST ID number (marked with >>> above). Always use its widgetId.");
+            sb.AppendLine("11. If there exists the SQCDP wdiegt, do not add the individual ones as well.");
             sb.AppendLine("9. NEVER output markdown, code fences, or prose. Output ONLY the raw JSON object.");
             sb.AppendLine();
 

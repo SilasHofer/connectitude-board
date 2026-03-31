@@ -25,10 +25,12 @@
     <PackageReference Include="DotNetEnv" Version="3.1.1" />
     <!-- Semantic Kernel: AI orchestration -->
     <PackageReference Include="Microsoft.SemanticKernel" Version="1.74.0" />
-    <!-- Ollama connector for local LLM (MVP provider) -->
+    <!-- Ollama connector for local LLM (legacy/local option) -->
     <PackageReference Include="Microsoft.SemanticKernel.Connectors.Ollama" Version="1.74.0-alpha" />
-    <!-- Azure OpenAI connector (for future provider switch) -->
+    <!-- Azure OpenAI connector (for Azure-hosted models) -->
     <PackageReference Include="Microsoft.SemanticKernel.Connectors.AzureOpenAI" Version="1.74.0" />
+    <!-- OpenAI connector (for OpenAI-hosted models like GPT‑4.1, o3, etc.) -->
+    <PackageReference Include="Microsoft.SemanticKernel.Connectors.OpenAI" Version="1.74.0" />
     <!-- Whisper.net: local speech-to-text -->
     <PackageReference Include="Whisper.net" Version="1.8.0" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.8.0" />
