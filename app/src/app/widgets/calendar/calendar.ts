@@ -33,13 +33,6 @@ export class CalendarComponent implements  OnInit {
 
   productionData: Record<string, number> = {};
 
-  get commentBoardProductionData(): Record<string, { value: number, comments: any[] }> {
-    const result: Record<string, { value: number, comments: any[] }> = {};
-    for (const key of Object.keys(this.productionData)) {
-      result[key] = { value: this.productionData[key], comments: [] };
-    }
-    return result;
-  }
   isLoading = false;
   loadedMonths = new Set<string>();
 
@@ -279,6 +272,14 @@ export class CalendarComponent implements  OnInit {
     const m = (this.currentMonth + 1).toString().padStart(2, '0');
     const d = day.toString().padStart(2, '0');
     return `${y}-${m}-${d}`;
+  }
+
+  get commentBoardProductionData(): Record<string, { value: number, comments: any[] }> {
+    const result: Record<string, { value: number, comments: any[] }> = {};
+    for (const key of Object.keys(this.productionData)) {
+      result[key] = { value: this.productionData[key], comments: [] };
+    }
+    return result;
   }
 
 }
