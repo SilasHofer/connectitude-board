@@ -34,8 +34,8 @@ export class Sidebar implements OnInit, OnDestroy {
 
   private routerSub!: Subscription;
 
-  permissions = inject(PermissionService);
-  protected readonly appPermissions = APP_PERMISSIONS;
+  permissionService = inject(PermissionService);
+  protected readonly APP_PERMISSIONS = APP_PERMISSIONS;
 
   constructor(
     private router: Router,
@@ -58,13 +58,25 @@ export class Sidebar implements OnInit, OnDestroy {
         }
       });
     this.items = [
-
-    {
-      label: 'Add Widget',
-      icon: '/icons/Addwidgeticon.png',
-      routerLink: '/add-widget',
-      css: 'add-widget'
-    },
+      {
+        label: 'Add Widget',
+        icon: '/icons/Addwidgeticon.png',
+        routerLink: '/add-widget',
+        css: 'add-widget',
+        requiredPermissions: [APP_PERMISSIONS.layoutEdit]
+      },
+      {
+        label: 'Save Layout',
+        icon: '/icons/Saveicon.png',
+        clickAction: () => this.onSaveClick(),
+        requiredPermissions: [APP_PERMISSIONS.layoutEdit],
+      },
+      {
+        label: 'Load Layout',
+        icon: '/icons/Layouticon.png',
+        clickAction: () => this.onLoadClick(),
+        requiredPermissions: [APP_PERMISSIONS.layoutView]
+      },
     ];
   }
 
