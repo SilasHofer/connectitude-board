@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -7,6 +7,8 @@ import { StepperModule } from 'primeng/stepper';
 import { Subscription } from 'rxjs';
 import { ApiService, NavigationTree } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
+import { PermissionService } from '../services/permission.service';
+import { APP_PERMISSIONS } from '../services/permissions';
 
 @Component({
   selector: 'app-choose-layout',
@@ -27,6 +29,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
   private hasLoadedTree = false;
 
   data: NavigationTree = { facilities: [] };
+
+  permissionService = inject(PermissionService);
+  protected readonly APP_PERMISSIONS = APP_PERMISSIONS;
 
   constructor(
     private layoutSelectionService: LayoutSelectionService,
