@@ -50,21 +50,9 @@ export class CommentBoardComponent implements OnChanges {
   @Input() daysInMonth: number[] = [];
   @Input() currentYear!: number;
   @Input() currentMonth!: number; // 0-based
-  @Input() productionData: Record<string, number> = {};
-  @Input() commentBoard: CommentBoard = {
-    id: 'calendar-comments-board',
-    name: 'Comments',
-    columns: [
-      {
-        id: 'calendar-comments-column',
-        name: 'Comments',
-        order: 0,
-        tasks: []
-      }
-    ]
-  };
+  @Input() productionData: Record<string, { value: number, comments: CommentTask[] }> = {};
 
-  @Output() commentBoardChange = new EventEmitter<CommentBoard>();
+  @Output() commentBoardChange = new EventEmitter<{ columns: { tasks: CommentTask[] }[] }>();
 
 
   showCommentDialog = false;
@@ -98,17 +86,23 @@ export class CommentBoardComponent implements OnChanges {
   addComment() {
     if (!this.selectedDay || !this.newCommentTitle.trim()) return;
 
+    const dayKey = this.formatDateKey(this.selectedDay);
+    const comments = this.productionData[dayKey]?.comments || [];
     const newComment: CommentTask = {
       id: `comment-${Date.now()}`,
       title: this.newCommentTitle.trim(),
       description: this.newCommentDescription.trim(),
-      dayKey: this.formatDateKey(this.selectedDay),
-      order: this.commentBoard.columns[0].tasks.length,
+      dayKey,
+      order: comments.length,
       createdAt: new Date(),
     };
 
-    this.commentBoard.columns[0].tasks.push(newComment);
-    this.commentBoardChange.emit(this.commentBoard);
+    if (!this.productionData[dayKey]) {
+      this.productionData[dayKey] = { value: undefined as any, comments: [] };
+    }
+    this.productionData[dayKey].comments.push(newComment);
+    const allTasks: CommentTask[] = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    this.commentBoardChange.emit({ columns: [{ tasks: allTasks }] });
     this.closeCommentDialog();
   }
 
@@ -138,7 +132,6 @@ export class CommentBoardComponent implements OnChanges {
     if (day === null) {
       return 'no-data';
     }
-
     return this.findRenderedDayStatus(day);
   }
 
@@ -185,7 +178,6 @@ export class CommentBoardComponent implements OnChanges {
       this.selectedDay = 1;
       return;
     }
-
     if (!this.daysInMonth.includes(this.selectedDay)) {
       this.selectedDay = this.daysInMonth[0];
     }
