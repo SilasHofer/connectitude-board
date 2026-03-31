@@ -56,7 +56,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
-  showLayoutControls = true;
+  //NEWER MERGE THIS AS TRUE IN DEV
+  showLayoutControls = false;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
