@@ -1,8 +1,8 @@
 <div class="calendar"
      [ngStyle]="{
-       '--color-good': colorGood,
-       '--color-ok':   colorOk,
-       '--color-bad':  colorBad
+       '--color-good': effectiveColorGood,
+       '--color-ok':   effectiveColorOk,
+       '--color-bad':  effectiveColorBad
      }">
   <div class="letter-header {{type}}">
     <h1 class="{{type}} headings">{{ type[0] }}</h1>
@@ -37,6 +37,9 @@
         ok: getDayStatus(day) === 'ok',
         bad: getDayStatus(day) === 'bad'
       }"
+      [style.color]="getDayStatus(day) === 'good' ? getTextColor(effectiveColorGood) :
+                 getDayStatus(day) === 'ok'   ? getTextColor(effectiveColorOk)   :
+                 getDayStatus(day) === 'bad'  ? getTextColor(effectiveColorBad)  : null"
     >
       {{ day }}
     </div>

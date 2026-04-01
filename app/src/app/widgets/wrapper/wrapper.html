@@ -1,22 +1,24 @@
 <div class="widget-wrapper">
-   @if (editMode) {
-  <div class="widget-topbar">
+  @if (editMode) {
+    <div class="widget-topbar">
       <button
-      class="settings-btn"
-      type="button"
-      (click)="openConfig($event)"
-      aria-label="Widget settings"
-      title="Settings">
-      <img src="/icons/settings.png" alt="" />
-    </button>
-  </div>
-}
+        class="settings-btn"
+        type="button"
+        (click)="openConfig($event)"
+        aria-label="Widget settings"
+        title="Settings">
+        <img src="/icons/settings.png" alt=""/>
+      </button>
+    </div>
+  }
   <div class="widget-body">
     <ng-content></ng-content>
   </div>
   <app-settings-modal
     [open]="(openWidgetId$ | async) === widgetId"
     [widgetType]="widgetType"
+    [currentInputs]="currentInputs"
+    (settingsChanged)="onSettingsChanged($event)"
     (fontSizeChange)="onFontSizeChange($event)"
     (closed)="closeConfig()"/>
 </div>
