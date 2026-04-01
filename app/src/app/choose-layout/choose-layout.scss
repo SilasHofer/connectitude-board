@@ -31,6 +31,19 @@
   padding: 1rem 0;
 }
 
+.choice-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+:host ::ng-deep .edit-nav-point {
+  width: 100%;
+ button {
+  width: 100%;
+ }
+}
+
 .back-action {
   display: flex;
   justify-content: center;
@@ -38,7 +51,8 @@
 }
 
 ::ng-deep .choose-layout-wrapper .p-stepper {
-  width: 100%;
+  // width: 100%;
+  width: 50vw; // Force width to not change when content changes (going between steps)
 }
 
 ::ng-deep .choose-layout-wrapper .p-step-panel-content {

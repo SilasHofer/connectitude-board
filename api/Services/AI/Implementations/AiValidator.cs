@@ -34,12 +34,31 @@ namespace Api.Services.AI.Implementations
             return action.Type switch
             {
                 "create" => ValidateCreate(action, layout, catalog),
-                "update" => ValidateTargetedAction(action, layout, catalog, requireInputs: true),
+                "update" => ValidateUpdate(action, layout, catalog),
                 "move" => ValidateTargetedAction(action, layout, catalog, requireInputs: false),
                 "resize" => ValidateResize(action, layout, catalog),
                 "delete" => ValidateTargetedAction(action, layout, catalog, requireInputs: false),
                 _ => ValidationResult.Fail($"Unsupported action type: '{action.Type}'.")
             };
+        }
+
+        private ValidationResult ValidateUpdate(
+            AiParsedAction action, Layout layout, IWidgetCatalog catalog)
+        {
+            var target = ValidateTargetedAction(action, layout, catalog, requireInputs: false);
+            if (!target.IsValid)
+                return target;
+
+            var hasInputs = action.Inputs != null && action.Inputs.Count > 0;
+            var hasComment = !string.IsNullOrWhiteSpace(action.Comment);
+
+            if (!hasInputs && !hasComment)
+            {
+                return ValidationResult.Clarify(
+                    "What would you like to update? Provide input values and/or a comment.");
+            }
+
+            return target;
         }
 
         private ValidationResult ValidateCreate(AiParsedAction action, Layout layout, IWidgetCatalog catalog)

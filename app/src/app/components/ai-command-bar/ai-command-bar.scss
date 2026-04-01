@@ -1,4 +1,5 @@
 @use '../../../variables' as *;
+@use 'sass:color';
 
 .ai-command-bar {
   margin-bottom: 12px;
@@ -192,7 +193,7 @@
   transition: background 0.2s;
 
   &:hover:not(:disabled) {
-    background: darken($dark-blue, 10%);
+    background: color.adjust($dark-blue, $lightness: -10%);
   }
 
   &:disabled {
@@ -265,7 +266,7 @@
   border-radius: 16px;
   font-size: 12px;
   font-weight: 500;
-  color: darken($dark-blue, 15%);
+  color: color.adjust($dark-blue, $lightness: -15%);
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;

@@ -48,34 +48,40 @@ namespace api.Controllers
         [HttpPost]
         public async Task<ActionResult<Facility>> Create(Facility facility)
         {
-            if (await _context.Facilities.AnyAsync(f => f.Name == facility.Name))
-                return Conflict($"Facility with name '{facility.Name}' already exists.");
+            // Check for name conflict within the same company
+            bool exists = await _context.Facilities
+                .AnyAsync(f => f.Name == facility.Name && f.CompanyId == facility.CompanyId);
+            if (exists)
+                return Conflict($"Facility with name '{facility.Name}' already exists in this company.");
 
-            // Accept FK-based payloads and ignore nested navigation objects from clients.
             facility.Company = null;
-
             _context.Facilities.Add(facility);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetByName), new { name = facility.Name }, facility);
+            return CreatedAtAction(nameof(GetById), new { id = facility.Id }, facility);
         }
 
-        // Oklart om det funkar för vetefan vad för path jag ska köra
         [HttpPut("{id:int}")]
         public async Task<ActionResult<Facility>> Update(int id, Facility facility)
         {
-            if (id != facility.Id)
-                return BadRequest("ID in URL must match ID in body.");
-
-            Facility? existingFacility = await _context.Facilities.FirstOrDefaultAsync(f => f.Id == id);
-            if (existingFacility == null)
+            var existing = await _context.Facilities.FirstOrDefaultAsync(f => f.Id == id);
+            if (existing == null)
                 return NotFound();
 
-            existingFacility.Name = facility.Name;
-            existingFacility.CompanyId = facility.CompanyId;
-            existingFacility.Company = null;
+            if (!string.IsNullOrWhiteSpace(facility.Name))
+            {
+                bool conflict = await _context.Facilities
+                    .AnyAsync(f => f.Id != id && f.Name == facility.Name && f.CompanyId == facility.CompanyId);
+                if (conflict)
+                    return Conflict($"Facility with name '{facility.Name}' already exists in this company.");
+
+                existing.Name = facility.Name;
+            }
+
+            existing.CompanyId = facility.CompanyId;
+            existing.Company = null;
 
             await _context.SaveChangesAsync();
-            return Ok(existingFacility);
+            return Ok(existing);
         }
 
         [HttpDelete("{id:int}")]

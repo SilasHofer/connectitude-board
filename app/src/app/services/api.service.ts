@@ -115,6 +115,7 @@ export interface LayoutWidgetDto {
   posY: number;
   width: number;
   height: number;
+  comment?: string | null;
   inputs?: Record<string, unknown>;
 }
 
@@ -336,6 +337,17 @@ export class ApiService {
     { layoutId }
   );
 }
+
+  updateNavigationPoint<K extends HierarchyNodeType>(
+    type: K,
+    id: number,
+    body: { name: string }
+  ): Observable<any> {
+    return this.http.put<any>(
+      `${this.baseUrl}/${type}/${id}`,
+      body
+    );
+  }
 
   addNewNavigationPoint<K extends HierarchyNodeType>(
     type: K,
