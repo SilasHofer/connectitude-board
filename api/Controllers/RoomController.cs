@@ -103,10 +103,10 @@ namespace api.Controllers
             return Ok(existing);
         }
 
-        [HttpDelete("{name}")]
-        public async Task<ActionResult> Delete(string name)
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult> Delete(int id)
         {
-            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
             if (room == null)
                 return NotFound();
 

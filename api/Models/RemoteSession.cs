@@ -1,4 +1,4 @@
-namespace Api.Models.RemoteControl;
+namespace Api.Models;
 
 /// <summary>
 /// Represents an active remote-control session linking a board display to a mobile controller.
