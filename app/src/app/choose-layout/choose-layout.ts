@@ -7,6 +7,7 @@ import { StepperModule } from 'primeng/stepper';
 import { Subscription } from 'rxjs';
 import { ApiService, NavigationTree } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
+import { OpenLayoutsService } from '../services/localstorage.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navigation-point';
@@ -44,7 +45,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
   constructor(
     private layoutSelectionService: LayoutSelectionService,
     private api: ApiService,
-    private router: Router
+    private router: Router,
+    private openLayoutsService: OpenLayoutsService
+
   ) {}
 
   ngOnInit(): void {
@@ -293,6 +296,10 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectBoard(board: any, activateCallback: (step: number) => void) {
     this.selectedBoard = board;
     this.selectedLayout = null;
+
+    const openlayouts = this.selectedBoard?.layouts ?? []
+    this.openLayoutsService.remove();
+    this.openLayoutsService.set(openlayouts.map((l: any) => ({ id: l.id, name: l.name })));
 
     this.layoutSelectionService.setSelectedBoard(board);
     this.layoutSelectionService.setSelectedLayout(null);
