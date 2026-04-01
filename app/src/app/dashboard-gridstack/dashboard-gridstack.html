@@ -20,6 +20,16 @@
   }
 </div>
 
+@if (showLayoutControls) {
+  <app-ai-command-bar
+    [enabled]="!!currentLayoutId"
+    [loading]="aiLoading"
+    [lastResponse]="aiLastResponse"
+    (commandSubmitted)="onAiCommand($event)"
+    (dismissed)="aiLastResponse = null">
+  </app-ai-command-bar>
+}
+
 <div class="grid-stack">
   @for (widget of widgets; track widget.id) {
     <div class="grid-stack-item"

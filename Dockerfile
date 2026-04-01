@@ -25,6 +25,9 @@ RUN npm run build -- --configuration production
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 8080
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 
 # ======================== Stage 3: Build .NET backend ========================
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build

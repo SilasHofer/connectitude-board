@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { forkJoin, of, Subscription } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { forkJoin, of, Subscription, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
@@ -14,7 +14,8 @@ import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 import { ActivatedRoute } from '@angular/router';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
-import { ApiService, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
 import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
@@ -44,7 +45,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -59,6 +60,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private suppressNextSave = false;
   editMode = true;
   showLayoutControls = true;
+  aiLoading = false;
+  aiLastResponse: AiCommandResponse | null = null;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -778,6 +781,53 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
 
     this.selectedWidgetType = '';
+  }
+
+  onAiCommand(command: string) {
+    if (!this.currentLayoutId) return;
+
+    this.aiLoading = true;
+    this.aiLastResponse = null;
+
+    const payload = this.toLayoutDto(this.currentLayoutId);
+    const layoutName = payload.name;
+
+    // Ensure layout exists in DB (upsert), then send AI command
+    this.api.updateLayout(layoutName, payload).pipe(
+      catchError(err => {
+        if (err?.status === 404) {
+          return this.api.createLayout(payload);
+        }
+        return throwError(() => err);
+      }),
+      switchMap(() => {
+        const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
+        return this.api.interpretAiCommand({
+          layoutName,
+          command,
+          context: {
+            boardId: boardId ? Number(boardId) : undefined,
+          },
+        });
+      })
+    ).subscribe({
+      next: (response) => {
+        this.aiLoading = false;
+        this.aiLastResponse = response;
+        if (response.success && response.updatedLayout) {
+          this.applyRemoteLayout(response.updatedLayout);
+        }
+      },
+      error: (err) => {
+        this.aiLoading = false;
+        this.aiLastResponse = {
+          message: err?.error?.message || err?.message || 'Request failed.',
+          success: false,
+          requiresClarification: false,
+          actions: [],
+        };
+      },
+    });
   }
 
   selectWidget(id: string) {
