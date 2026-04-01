@@ -52,6 +52,7 @@ namespace api.Controllers
         {
             var layouts = await _context.Layouts
                 .AsNoTracking()
+                .Include(l => l.Boards)
                 .Include(l => l.Widgets)
                 .ToListAsync();
 
@@ -66,6 +67,7 @@ namespace api.Controllers
         {
             var layout = await _context.Layouts
                 .AsNoTracking()
+                .Include(l => l.Boards)
                 .Include(l => l.Widgets)
                 .FirstOrDefaultAsync(l => l.Name == name);
 
@@ -138,13 +140,37 @@ namespace api.Controllers
             }
 
             var existing = await _context.Layouts
+                .Include(l => l.Boards)
                 .Include(l => l.Widgets)
                 .FirstOrDefaultAsync(l => l.Name == name);
 
             if (existing == null)
                 return NotFound();
 
-            existing.Boards = request.BoardIds.Any() ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() : new List<Board>();
+            var requestedBoardIds = request.BoardIds.Distinct().ToHashSet();
+            var currentBoardIds = existing.Boards.Select(board => board.Id).ToHashSet();
+
+            if (requestedBoardIds.Count > 0)
+            {
+                var boardsToAdd = await _context.Boards
+                    .Where(board => requestedBoardIds.Contains(board.Id) && !currentBoardIds.Contains(board.Id))
+                    .ToListAsync();
+
+                foreach (var board in boardsToAdd)
+                {
+                    existing.Boards.Add(board);
+                }
+            }
+
+            var boardsToRemove = existing.Boards
+                .Where(board => !requestedBoardIds.Contains(board.Id))
+                .ToList();
+
+            foreach (var board in boardsToRemove)
+            {
+                existing.Boards.Remove(board);
+            }
+
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
 
             // Replace widgets: remove old, add new
@@ -158,6 +184,12 @@ namespace api.Controllers
 
             SaveWidgetInputs(mappedWidgets);
             await _context.SaveChangesAsync();
+
+            existing = await _context.Layouts
+                .AsNoTracking()
+                .Include(l => l.Boards)
+                .Include(l => l.Widgets)
+                .FirstOrDefaultAsync(l => l.Name == name);
 
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
             return Ok(ToDto(existing, inputLookup));
