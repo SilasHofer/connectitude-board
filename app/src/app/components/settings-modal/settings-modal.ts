@@ -19,6 +19,7 @@ export class SettingsModalComponent {
 
   @Output() closed = new EventEmitter<void>();
   @Output() settingsChanged = new EventEmitter<Record<string, any>>();
+  @Output() fontSizeChange = new EventEmitter<number>();
 
   @ViewChild(WidgetFieldsComponent) widgetFields!: WidgetFieldsComponent;
 
