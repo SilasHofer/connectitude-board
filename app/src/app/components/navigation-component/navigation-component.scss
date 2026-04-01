@@ -55,6 +55,10 @@
         color: #374151;
         white-space: nowrap;
         animation: fadeIn 0.2s ease;
+        max-width: 140px; // adjust as needed
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
     }
 
