@@ -115,6 +115,7 @@ export interface LayoutWidgetDto {
   posY: number;
   width: number;
   height: number;
+  comment?: string | null;
   inputs?: Record<string, unknown>;
 }
 

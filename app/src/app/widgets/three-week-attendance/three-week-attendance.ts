@@ -25,6 +25,7 @@ interface PersonAttendance {
 export class ThreeWeekAttendanceComponent implements OnInit {
   @Input() showTasks: boolean = false;
   @Input() showRoles: boolean = false;
+  @Input() attendanceUpdates?: unknown;
 
   daysPerWeek: 5 | 6 | 7 = 5;
 
@@ -40,6 +41,7 @@ export class ThreeWeekAttendanceComponent implements OnInit {
 
   ngOnInit() {
     this.loadData();
+    this.applyAiAttendanceUpdates();
     this.loadTasksFromTodoBoard();
   }
 
@@ -242,5 +244,158 @@ export class ThreeWeekAttendanceComponent implements OnInit {
 
   getTaskList(person: PersonAttendance): string[] {
     return person.task ? person.task.split(',').map(t => t.trim()).filter(Boolean) : [];
+  }
+
+  private applyAiAttendanceUpdates(): void {
+    const updates = this.parseAttendanceUpdates(this.attendanceUpdates);
+    if (!updates.length || !this.people.length) return;
+
+    let changed = false;
+    for (const update of updates) {
+      const targetPerson = this.findPerson(update.person);
+      if (!targetPerson) continue;
+
+      const dayNumber = update.day != null ? this.normalizeDay(update.day) : null;
+      const isoDate = this.normalizeIsoDate(update.date);
+      if (!dayNumber && !isoDate) continue;
+
+      const status = this.normalizeStatus(update.status);
+      if (!status) continue;
+
+      const targetCell = targetPerson.days.find(cell => {
+        if (isoDate) {
+          return cell.date.toISOString().slice(0, 10) === isoDate;
+        }
+        return cell.date.getDate() === dayNumber;
+      });
+      if (!targetCell || targetCell.status === 'weekend') continue;
+
+      targetCell.status = status;
+      changed = true;
+    }
+
+    if (changed) {
+      this.saveData();
+    }
+  }
+
+  private parseAttendanceUpdates(raw: unknown): Array<{ person: string; day?: number | string; date?: string; status: string }> {
+    if (!raw) return [];
+
+    if (Array.isArray(raw)) {
+      return raw
+        .filter(v => v && typeof v === 'object')
+        .map(v => this.normalizeAttendanceUpdateObject(v as Record<string, unknown>))
+        .filter((v): v is { person: string; day?: number | string; date?: string; status: string } => v !== null);
+    }
+
+    if (typeof raw === 'object' && raw !== null) {
+      const normalized = this.normalizeAttendanceUpdateObject(raw as Record<string, unknown>);
+      return normalized ? [normalized] : [];
+    }
+
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .filter(v => v && typeof v === 'object')
+            .map(v => this.normalizeAttendanceUpdateObject(v as Record<string, unknown>))
+            .filter((v): v is { person: string; day?: number | string; date?: string; status: string } => v !== null);
+        }
+
+        if (parsed && typeof parsed === 'object') {
+          const normalized = this.normalizeAttendanceUpdateObject(parsed as Record<string, unknown>);
+          return normalized ? [normalized] : [];
+        }
+      } catch {
+        return [];
+      }
+    }
+
+    return [];
+  }
+
+  private findPerson(name: string): PersonAttendance | undefined {
+    const normalized = name.trim().toLowerCase();
+    if (!normalized) return undefined;
+
+    const direct = this.people.find(p => p.name.trim().toLowerCase() === normalized);
+    if (direct) return direct;
+
+    const parse = (value: string) => value.trim().toLowerCase().split(/[\s.]+/).filter(Boolean);
+    const targetParts = parse(normalized);
+    const targetLast = targetParts[targetParts.length - 1] ?? '';
+    const targetFirstInitial = targetParts[0]?.[0] ?? '';
+
+    return this.people.find(person => {
+      const p = parse(person.name);
+      const pLast = p[p.length - 1] ?? '';
+      const pFirstInitial = p[0]?.[0] ?? '';
+      return pLast === targetLast && pFirstInitial === targetFirstInitial;
+    });
+  }
+
+  private normalizeDay(day: number | string): number | null {
+    if (typeof day === 'number' && Number.isFinite(day) && day > 0 && day <= 31) {
+      return day;
+    }
+
+    if (typeof day === 'string') {
+      const match = day.match(/\d+/);
+      if (!match) return null;
+      const parsed = Number.parseInt(match[0], 10);
+      return Number.isFinite(parsed) && parsed > 0 && parsed <= 31 ? parsed : null;
+    }
+
+    return null;
+  }
+
+  private normalizeStatus(status: string): AttendanceStatus | null {
+    const normalized = status.trim().toLowerCase();
+    if (normalized === 'present' || normalized === 'absent' || normalized === 'late' || normalized === 'holiday') {
+      return normalized;
+    }
+
+    if (normalized === 'vacation' || normalized === 'on leave' || normalized === 'leave') {
+      return 'holiday';
+    }
+
+    return null;
+  }
+
+  private normalizeIsoDate(raw: unknown): string | null {
+    if (typeof raw !== 'string') return null;
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.toISOString().slice(0, 10);
+  }
+
+  private normalizeAttendanceUpdateObject(
+    raw: Record<string, unknown>
+  ): { person: string; day?: number | string; date?: string; status: string } | null {
+    const personRaw = raw['person'] ?? raw['name'] ?? raw['worker'] ?? raw['employee'] ?? raw['personName'];
+    const statusRaw = raw['status'] ?? raw['attendanceStatus'];
+    const dayRaw = raw['day'] ?? raw['dateDay'] ?? raw['dayOfMonth'];
+    const dateRaw = raw['date'] ?? raw['isoDate'] ?? raw['fullDate'];
+
+    if (typeof personRaw !== 'string' || typeof statusRaw !== 'string') {
+      return null;
+    }
+
+    const update: { person: string; day?: number | string; date?: string; status: string } = {
+      person: personRaw,
+      status: statusRaw,
+    };
+
+    if (typeof dayRaw === 'string' || typeof dayRaw === 'number') {
+      update.day = dayRaw;
+    }
+
+    if (typeof dateRaw === 'string') {
+      update.date = dateRaw;
+    }
+
+    return update;
   }
 }

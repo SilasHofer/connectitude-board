@@ -15,10 +15,11 @@ import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
   styleUrl: './calendar.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
 })
+export class CalendarComponent implements OnInit {
 
-export class CalendarComponent implements  OnInit {
   @Input() type: string = "Default Calendar";
   @Input() commentToggle: boolean = true;
+  @Input() aiComment: string = '';
   @Input() nodeId!: number;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
@@ -37,7 +38,7 @@ export class CalendarComponent implements  OnInit {
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
 
-  typeFirstLetter = this.type[0]
+  typeFirstLetter = this.type[0];
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -73,12 +74,10 @@ export class CalendarComponent implements  OnInit {
       case 'Quality':
         return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
       case 'Cost':
-        // Cost backend does not support nodeId, keep as is
         return (y, m) => this.costService.getMonthData(y, m);
       case 'Delivery':
         return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId);
       case 'People':
-        // If People should use nodeId, update here; for now, keep as cost
         return (y, m) => this.costService.getMonthData(y, m);
       default:
         return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
@@ -109,39 +108,35 @@ export class CalendarComponent implements  OnInit {
     });
   }
 
-  // This will get all the day numbers :)
   get daysInMonth(): number[] {
     const date = new Date(this.currentYear, this.currentMonth, 1);
-    const days: number[] = []
+    const days: number[] = [];
     while (date.getMonth() === this.currentMonth) {
-        days.push(date.getDate())
-        date.setDate(date.getDate() + 1)
+      days.push(date.getDate());
+      date.setDate(date.getDate() + 1);
     }
-    return days
+    return days;
   }
 
-  // Here we have the first day of the month
   get firstDayOfWeek(): number {
     const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
     return jsDay === 0 ? 6 : jsDay - 1;
   }
 
   isToday(day: number): boolean {
-    return(
-      day == this.today.getDate() &&
+    return (
+      day === this.today.getDate() &&
       this.currentMonth === this.today.getMonth() &&
       this.currentYear === this.today.getFullYear()
-    )
+    );
   }
 
-  // This is where we can change the months
-
   nextMonth() {
-    if (this.currentMonth === 11){
+    if (this.currentMonth === 11) {
       this.currentMonth = 0;
-      this.currentYear++
+      this.currentYear++;
     } else {
-      this.currentMonth++
+      this.currentMonth++;
     }
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
@@ -156,12 +151,10 @@ export class CalendarComponent implements  OnInit {
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
-  // get the current month
   get displayedDate(): string {
-      return `${this.months[this.currentMonth]} ${this.currentYear}`;
+    return `${this.months[this.currentMonth]} ${this.currentYear}`;
   }
 
-  // Do calculations for if the day is OK GOOD or BAD
   calculateDay(production: number | undefined): string {
     if (production === undefined) return 'no-data';
     if (production <= this.thresholdBad) return 'bad';
@@ -169,7 +162,6 @@ export class CalendarComponent implements  OnInit {
     return 'ok';
   }
 
-  // Get status for a day based on productionData
   getDayStatus(day: number): string {
     const key = this.getDateKey(day);
     return this.calculateDay(this.productionData[key]);
@@ -182,9 +174,10 @@ export class CalendarComponent implements  OnInit {
           ...t,
           createdAt: t.createdAt ? new Date(t.createdAt) : new Date(),
         }));
+        this.appendAiCommentIfNeeded();
       },
       error: () => {
-        // no-op
+        this.appendAiCommentIfNeeded();
       }
     });
   }
@@ -202,7 +195,7 @@ export class CalendarComponent implements  OnInit {
   }
 
   isSelectedDay(day: number): boolean {
-    return day === this.today.getDate() && this.currentMonth === this.today.getMonth() && this.currentYear === this.today.getFullYear();
+    return this.isToday(day);
   }
 
   private getDateKey(day: number): string {
@@ -212,21 +205,54 @@ export class CalendarComponent implements  OnInit {
     return `${y}-${m}-${d}`;
   }
 
-  get effectiveColorGood() { return this.colorOverrideEnabled ? this.colorGood : '#82C341'; }
-  get effectiveColorOk()   { return this.colorOverrideEnabled ? this.colorOk   : '#FFEE00'; }
-  get effectiveColorBad()  { return this.colorOverrideEnabled ? this.colorBad  : '#EF5350'; }
+  get effectiveColorGood() {
+    return this.colorOverrideEnabled ? this.colorGood : '#82C341';
+  }
+
+  get effectiveColorOk() {
+    return this.colorOverrideEnabled ? this.colorOk : '#FFEE00';
+  }
+
+  get effectiveColorBad() {
+    return this.colorOverrideEnabled ? this.colorBad : '#EF5350';
+  }
 
   getTextColor(bgHex: string): string {
     const hex = bgHex.replace('#', '');
     const r = parseInt(hex.substring(0, 2), 16);
     const g = parseInt(hex.substring(2, 4), 16);
     const b = parseInt(hex.substring(4, 6), 16);
-    // Luminance formula (WCAG)
+
     const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     return luminance > 0.5 ? '#000000' : '#ffffff';
   }
+
+  private appendAiCommentIfNeeded(): void {
+    const text = this.aiComment?.trim();
+    if (!text) return;
+
+    const dayKey = this.getDateKey(this.today.getDate());
+    const column = this.commentBoard.columns[0];
+
+    const exists = column.tasks.some(task =>
+      task.dayKey === dayKey &&
+      task.title.trim().toLowerCase() === text.toLowerCase()
+    );
+
+    if (exists) return;
+
+    const newTask = {
+      id: `ai-comment-${Date.now()}`,
+      title: text,
+      description: '',
+      dayKey,
+      order: column.tasks.length,
+      createdAt: new Date(),
+    };
+
+    column.tasks.push(newTask);
+    this.onCommentBoardChange(this.commentBoard);
+  }
 }
 
-export class Calendar {
-
-}
+export class Calendar {}
