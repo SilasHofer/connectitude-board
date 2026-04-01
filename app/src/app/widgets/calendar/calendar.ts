@@ -30,9 +30,6 @@ export class CalendarComponent implements OnInit {
   @Input() colorOk:   string = '#FFEE00';
   @Input() colorBad:  string = '#EF5350';
 
-  // ✅ FIX: added missing property
-  @Input() colorOverrideEnabled: boolean = false;
-
   productionData: Record<string, number> = {};
   isLoading = false;
   loadedMonths = new Set<string>();
