@@ -585,12 +585,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
+    const aiComment = widget.inputs?.['aiComment'];
     return {
       type: widget.componentType ?? null,
       posX: widget.x,
       posY: widget.y,
       width: widget.w,
       height: widget.h,
+      comment: typeof aiComment === 'string' ? aiComment : null,
       inputs: widget.inputs,
     };
   }
@@ -603,9 +605,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       w: widget.width,
       h: widget.height,
       componentType: widget.type ?? undefined,
-      inputs: widget.inputs && Object.keys(widget.inputs).length > 0
-        ? widget.inputs as Record<string, any>
-        : this.getDefaultInputsForType(widget.type),
+      inputs: (() => {
+        const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
+          ? widget.inputs as Record<string, any>
+          : this.getDefaultInputsForType(widget.type) ?? {};
+
+        if (widget.comment && !fromApi['aiComment']) {
+          fromApi['aiComment'] = widget.comment;
+        }
+
+        return fromApi;
+      })(),
     }));
 
     this.applyLocalLayout(layout.name, widgets);
@@ -788,6 +798,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.aiLoading = true;
     this.aiLastResponse = null;
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
 
     const payload = this.toLayoutDto(this.currentLayoutId);
     const layoutName = payload.name;
@@ -804,7 +815,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
         return this.api.interpretAiCommand({
           layoutName,
-          command,
+          command: commandWithRuntimeContext,
           context: {
             boardId: boardId ? Number(boardId) : undefined,
           },
@@ -828,6 +839,59 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         };
       },
     });
+  }
+
+  private enrichAiCommandWithAttendanceContext(command: string): string {
+    const hasAttendanceWidget = this.widgets.some(w =>
+      (w.componentType ?? '').startsWith('three-week-attendance')
+    );
+
+    if (!hasAttendanceWidget) {
+      return command;
+    }
+
+    const saved = localStorage.getItem('attendanceData');
+    if (!saved) {
+      return command;
+    }
+
+    try {
+      const parsed = JSON.parse(saved);
+      const people = Array.isArray(parsed?.people)
+        ? parsed.people.map((p: any) => p?.name).filter((n: unknown) => typeof n === 'string' && n.trim().length > 0)
+        : [];
+
+      const validDates = Array.isArray(parsed?.people?.[0]?.days)
+        ? parsed.people[0].days
+            .map((d: any) => {
+              const dt = new Date(d?.date);
+              if (Number.isNaN(dt.getTime())) return null;
+              return {
+                day: dt.getDate(),
+                iso: dt.toISOString().slice(0, 10),
+              };
+            })
+            .filter((x: any) => x !== null)
+        : [];
+
+      if (!people.length || !validDates.length) {
+        return command;
+      }
+
+      const uniqueDays = Array.from(new Set(validDates.map((d: { day: number }) => d.day))) as number[];
+      uniqueDays.sort((a, b) => a - b);
+      const dateHints = validDates.map((d: { iso: string; day: number }) => `${d.iso} (day ${d.day})`).join(', ');
+
+      return `${command}
+
+ATTENDANCE_CONTEXT:
+- Valid worker names: ${people.join(', ')}
+- Valid day numbers in current 3-week window: ${uniqueDays.join(', ')}
+- Valid dates in current 3-week window: ${dateHints}
+- IMPORTANT: Use ONLY these worker names and dates when updating attendance.`;
+    } catch {
+      return command;
+    }
   }
 
   selectWidget(id: string) {

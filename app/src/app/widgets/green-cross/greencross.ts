@@ -14,6 +14,7 @@ export class GreenCross implements OnInit{
   // Dont know how the type will look yet so I just put the variable here :)
   @Input()type: string = "Safety"
   @Input()commentToggle: boolean = true
+  @Input()aiComment: string = ''
   @Input()productionData: Record<string, number> = {};
 
   today: Date = new Date();
@@ -24,6 +25,7 @@ export class GreenCross implements OnInit{
   popupPosition = { x: 0, y: 0 };
 
   private STORAGE_KEY = 'greenCrossProductionData';
+  private COMMENT_STORAGE_KEY = 'greenCrossCommentBoard';
 
     commentBoard: CommentBoard = {
     id: 'calendar-comments-board',
@@ -49,6 +51,9 @@ export class GreenCross implements OnInit{
         this.productionData = {}
       }
     }
+
+    this.loadCommentBoard();
+    this.appendAiCommentIfNeeded();
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -169,6 +174,47 @@ export class GreenCross implements OnInit{
 
   isSelected(day: number) {
     return this.selected.has(this.formatDateKey(day));
+  }
+
+  onCommentBoardChange(board: CommentBoard): void {
+    this.commentBoard = board;
+    localStorage.setItem(this.COMMENT_STORAGE_KEY, JSON.stringify(board));
+  }
+
+  private loadCommentBoard(): void {
+    const saved = localStorage.getItem(this.COMMENT_STORAGE_KEY);
+    if (!saved) return;
+    try {
+      const parsed = JSON.parse(saved);
+      if (parsed?.columns?.[0]?.tasks) {
+        this.commentBoard = parsed;
+      }
+    } catch {
+      // ignore invalid persisted comment board
+    }
+  }
+
+  private appendAiCommentIfNeeded(): void {
+    const text = this.aiComment?.trim();
+    if (!text) return;
+
+    const dayKey = this.formatDateKey(this.today.getDate());
+    const column = this.commentBoard.columns[0];
+    const exists = column.tasks.some(task =>
+      task.dayKey === dayKey && task.title.trim().toLowerCase() === text.toLowerCase()
+    );
+    if (exists) return;
+
+    column.tasks.push({
+      id: `ai-comment-${Date.now()}`,
+      title: text,
+      description: '',
+      dayKey,
+      order: column.tasks.length,
+      createdAt: new Date()
+    });
+
+    this.onCommentBoardChange(this.commentBoard);
   }
 
 }
