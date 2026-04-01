@@ -94,11 +94,11 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("6. For move commands, use semanticPosition. Supported values: \"top_left\", \"top_right\", \"top_center\", \"bottom_left\", \"bottom_right\", \"bottom_center\", \"center\", \"right\", \"left\", \"up\", \"down\", \"below_<type>\", \"next_to_<type>\". Do NOT compute absolute coordinates.");
             sb.AppendLine("7. For resize, set semanticPosition to EXACTLY ONE of these keywords: \"wider\", \"narrower\", \"taller\", \"shorter\", \"larger\", \"smaller\". Do NOT use positional values like \"below_...\" for resize — those are only for move/create.");
             sb.AppendLine("8. For update/move/resize/delete, identify the target widget by widgetId (preferred), widgetType (if unique), or widgetName (natural language name).");
+            sb.AppendLine("9. NEVER output markdown, code fences, or prose. Output ONLY the raw JSON object.");
             sb.AppendLine("10. When the user says \"last widget\", they mean the widget with the HIGHEST ID number (marked with >>> above). Always use its widgetId.");
             sb.AppendLine("11. If there exists the SQCDP wdiegt, do not add the individual ones as well.");
             sb.AppendLine("12. If the user asks to add or change comments on a widget, put the text in the top-level 'comment' field on create/update actions.");
             sb.AppendLine("13. For three-week attendance person/date updates, use an update action with inputs.attendanceUpdates as an array of objects like: {\"person\":\"A. Larsson\",\"day\":4,\"status\":\"holiday\"}.");
-            sb.AppendLine("9. NEVER output markdown, code fences, or prose. Output ONLY the raw JSON object.");
             sb.AppendLine();
 
             // Output schema

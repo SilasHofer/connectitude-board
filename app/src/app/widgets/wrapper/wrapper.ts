@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { SettingsModalComponent } from '../../components/settings-modal/settings-modal';
 import { WidgetSettingsModalService } from '../../services/widget-settings-modal';
 
@@ -14,12 +14,18 @@ export class WrapperComponent {
   @Input() editMode = false;
   @Input() widgetType = '';
   @Input() widgetId = '';
+  @Input() currentInputs: Record<string, any> = {};
+  @Input() fontSize: number = 14;
 
-openWidgetId$;
+  @Output() settingsChanged = new EventEmitter<Record<string, any>>();
+  @Output() fontSizeChange = new EventEmitter<number>();
 
-constructor(private modal: WidgetSettingsModalService) {
-  this.openWidgetId$ = this.modal.openWidgetId$;
-}
+  openWidgetId$;
+
+  constructor(private modal: WidgetSettingsModalService) {
+    this.openWidgetId$ = this.modal.openWidgetId$;
+  }
+
   openConfig(event?: MouseEvent): void {
     event?.stopPropagation();
     if (!this.editMode) return;
@@ -29,5 +35,14 @@ constructor(private modal: WidgetSettingsModalService) {
 
   closeConfig(): void {
     this.modal.close();
+  }
+
+  onSettingsChanged(inputs: Record<string, any>): void {
+    this.settingsChanged.emit(inputs);
+  }
+
+  onFontSizeChange(size: number): void {
+    this.fontSize = size;
+    this.fontSizeChange.emit(size);
   }
 }

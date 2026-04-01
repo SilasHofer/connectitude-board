@@ -25,6 +25,7 @@ export class CalendarComponent implements OnInit {
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
 
+  @Input() colorOverrideEnabled: boolean = false;
   @Input() colorGood: string = '#82C341';
   @Input() colorOk:   string = '#FFEE00';
   @Input() colorBad:  string = '#EF5350';
