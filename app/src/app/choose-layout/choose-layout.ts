@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { StepperModule } from 'primeng/stepper';
@@ -13,7 +13,7 @@ import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navi
 
 @Component({
   selector: 'app-choose-layout',
-  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, AddNavigationPoint],
+  imports: [ButtonModule, MessageModule, StepperModule, CommonModule ,AddNavigationPoint],
   templateUrl: './choose-layout.html',
   styleUrl: './choose-layout.scss',
 })

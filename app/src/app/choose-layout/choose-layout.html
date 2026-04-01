@@ -145,56 +145,6 @@
 
         <!-- ================= BOARD ================= -->
         <p-step-item [value]="3">
-                        <p-step>Board
-                            @if (selectedBoard){
-                                <span>({{ selectedBoard.name }})</span>
-                            }
-                        </p-step>
-                        <p-step-panel>
-                                <ng-template #content let-activateCallback="activateCallback">
-                                        <div class="choice-grid">
-                                            @if (activeNewType === 'board') {
-                                                <div class="inline-add-form">
-                                                    <app-add-navigation-point 
-                                                    [type]="'board'"
-                                                    (formClosed)="hideNewForm()"
-                                                    (itemAdded)="onItemAdded($event)"  
-                                                    />
-                                                </div>
-                                                } @else {
-                                                    <div *ngFor="let board of boards" class="choice-item">
-                                                        <p-button
-                                                            [label]="board.name"
-                                                            icon="pi pi-sitemap"
-                                                            iconPos="top"
-                                                            class="choice-card"
-                                                            [disabled]="isStepperDisabled"
-                                                            [outlined]="selectedBoard?.id !== board.id"
-                                                            (onClick)="selectBoard(board, activateCallback)"
-                                                        />
-                                                        <a [routerLink]="['/board-settings', 'board', board.id]">Open board</a>
-                                                    </div>
-                                                    @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
-                                                    <div class="choice-card">
-                                                        <p-button
-                                                            label="New Board"
-                                                            icon="pi pi-building"
-                                                            iconPos="top"
-                                                            class="choice-card"
-                                                            [disabled]="isStepperDisabled"
-                                                            (onClick)="linkToSettings('board')"
-                                                        />
-                                                    </div>
-                                                    }
-                                                }
-                                        </div>
-                                        <div *ngIf="activeNewType !== 'board'" class="back-action">
-                                            <p-button label="Back" icon="pi pi-arrow-left" severity="secondary" [disabled]="isStepperDisabled" (onClick)="activateCallback(2)" />
-                                        </div>
-                                </ng-template>
-                        </p-step-panel>
-                </p-step-item>
-                <p-step-item [value]="4">
             <p-step>
                 Board
                 @if (selectedBoard){
