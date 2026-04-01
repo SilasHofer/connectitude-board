@@ -36,7 +36,6 @@
                         } @else {
 
                             <div *ngFor="let facility of data.facilities" class="choice-item">
-
                                 <p-button
                                     [label]="facility.name"
                                     icon="pi pi-building"
@@ -46,21 +45,23 @@
                                     [outlined]="selectedFacility?.id !== facility.id"
                                     (onClick)="selectFacility(facility, activateCallback)"
                                 ></p-button>
-
+                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
                                 <p-button
-                                    label="Edit"
-                                    icon="pi pi-pencil"
-                                    class="edit-nav-point"
-                                    (onClick)="startEdit('facility', facility); $event.stopPropagation()"
+                                label="Edit"
+                                icon="pi pi-pencil"
+                                class="edit-nav-point"
+                                variant="text"
+                                (onClick)="startEdit('facility', facility); $event.stopPropagation()"
                                 ></p-button>
-
+                            }
                             </div>
                             @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
                             <div class="choice-card">
                                 <p-button
                                     label="New Facility"
-                                    icon="pi pi-building"
+                                    icon="pi pi-plus"
                                     iconPos="top"
+                                    variant="text"
                                     [disabled]="isStepperDisabled"
                                     (onClick)="showNewForm('facility')"
                                 />
@@ -110,20 +111,22 @@
                                     [outlined]="selectedRoom?.id !== room.id"
                                     (onClick)="selectRoom(room, activateCallback)"
                                 ></p-button>
-
-                                <p-button
-                                    label="Edit"
-                                    icon="pi pi-pencil"
-                                    class="edit-nav-point"
-                                    (onClick)="startEdit('room', room); $event.stopPropagation()"
-                                ></p-button>
-
+                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
+                            <p-button
+                            label="Edit"
+                            variant="text"
+                            icon="pi pi-pencil"
+                            class="edit-nav-point"
+                            (onClick)="startEdit('room', room); $event.stopPropagation()"
+                            ></p-button>
+                            }
                             </div>
                             @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
                             <div class="choice-card">
                                 <p-button
                                     label="New Room"
-                                    icon="pi pi-building"
+                                    icon="pi pi-plus"
+                                    variant="text"
                                     iconPos="top"
                                     [disabled]="isStepperDisabled"
                                     (onClick)="showNewForm('room')"
@@ -180,20 +183,25 @@
                                     (onClick)="selectBoard(board, activateCallback)"
                                 ></p-button>
 
+                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit))  {
                                 <p-button
-                                    label="Edit"
-                                    icon="pi pi-pencil"
-                                    class="edit-nav-point"
-                                    (onClick)="startEdit('board', board); $event.stopPropagation()"
+                                label="Edit"
+                                icon="pi pi-pencil"
+                                class="edit-nav-point"
+                                variant="text"
+                                (onClick)="startEdit('board', board); $event.stopPropagation()"
                                 ></p-button>
+                            }
 
                             </div>
-                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
                             <div class="choice-card">
                                 <p-button
                                     label="New Board"
                                     icon="pi pi-building"
                                     iconPos="top"
+                                    icon="pi pi-plus"
+                                    variant="text"
                                     [disabled]="isStepperDisabled"
                                     (onClick)="showNewForm('board')"
                                 />
@@ -249,24 +257,29 @@
                                     (onClick)="selectLayout(layout)"
                                 ></p-button>
 
-                                <p-button
-                                    label="Edit"
-                                    icon="pi pi-pencil"
-                                    class="edit-nav-point"
-                                    (onClick)="startEdit('layout', layout); $event.stopPropagation()"
-                                ></p-button>
-
+                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+                            <p-button
+                            label="Edit"
+                            icon="pi pi-pencil"
+                            class="edit-nav-point"
+                            variant="text"
+                            (onClick)="startEdit('layout', layout); $event.stopPropagation()"
+                            ></p-button>
+                        }
                             </div>
-
+                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
                             <div class="choice-card">
                                 <p-button
-                                    label="New Layout"
-                                    icon="pi pi-building"
-                                    iconPos="top"
-                                    [disabled]="isStepperDisabled"
-                                    (onClick)="showNewForm('layout')"
+                                label="New Layout"
+                                icon="pi pi-building"
+                                iconPos="top"
+                                icon="pi pi-plus"
+                                variant="text"
+                                [disabled]="isStepperDisabled"
+                                (onClick)="showNewForm('layout')"
                                 />
                             </div>
+                        }
 
                         }
 

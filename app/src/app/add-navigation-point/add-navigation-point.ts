@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { Component, OnInit, inject, Input, OnChanges, Output, EventEmitter } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { ButtonGroupModule } from 'primeng/buttongroup';
+import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ApiService, type HierarchyNodeResponse } from '../services/api.service';
@@ -17,7 +19,7 @@ interface ChildOption {
 @Component({
   selector: 'app-add-navigation-point',
   standalone: true,
-  imports: [CommonModule, FormsModule, MultiSelectModule, ReactiveFormsModule, MessageModule],
+  imports: [CommonModule, FormsModule, MultiSelectModule, ReactiveFormsModule, MessageModule, ButtonModule, ButtonGroupModule],
   templateUrl: './add-navigation-point.html',
   styleUrl: './add-navigation-point.scss',
 })

@@ -13,19 +13,29 @@
   </div>
     <!-- Duplicate name error -->
     <div class="status-row" *ngIf="nameError">
-      <p-message 
-        severity="error" 
+      <p-message
+        severity="error"
         [text]="'You can’t have two ' + type + 's with the same name.'">
       </p-message>
     </div>
   <div class="choices">
-    <button class="cancel-btn" (click)="onCancelClick()">
-      Cancel
-    </button>
-    <button class="add-nav-btn" (click)="addNavigationPoint()">
-      <img src="/icons/cross.svg" alt="plus icon" class="addnavpoint" />
-      {{ editMode ? 'Save changes' : ('Add ' + type) }}
-    </button>
+      <p-button
+        styleClass="cancel-btn"
+        label="Cancel"
+        icon="pi pi-times"
+        severity="danger"
+        variant="outlined"
+        (onClick)="onCancelClick()"
+        size="large"
+      ></p-button>
+      <p-button
+        styleClass="add-nav-btn"
+        [label]="editMode ? 'Save changes' : ('Add ' + type)"
+        icon="pi pi-plus"
+        variant="outlined"
+        (onClick)="addNavigationPoint()"
+        size="large"
+      ></p-button>
   </div>
 
 </div>
