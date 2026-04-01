@@ -11,7 +11,7 @@ import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
-
+import { OpenLayoutsService } from '../services/localstorage.service';
 import { ActivatedRoute } from '@angular/router';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
 import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto } from '../services/api.service';
@@ -75,6 +75,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private gridRef: GridReferenceService,
     private pendingWidgetService: PendingWidgetService,
     private layoutSelection: LayoutSelectionService,
+    private openLayoutsService: OpenLayoutsService,
+
   ) {}
 
 
@@ -520,10 +522,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   selectLayout(id: string) {
+    
+    
     if (this.currentLayoutId === id) {
       this.loadDialogVisible = false;
       return;
     }
+    const name = id
+    this.openLayoutsService.addLayout({
+      id: id,
+      name: name
+    });
 
     this.api.getLayout(id).subscribe({
       next: layout => this.applyRemoteLayout(layout),
@@ -533,43 +542,53 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         if (!localLayout) return;
 
         this.applyLocalLayout(id, localLayout.widgets ?? []);
+        console.log(id, "test");
+        
       }
     });
   }
 
-  private saveLayoutToApi(layoutId: string): void {
-    const payload = this.toLayoutDto(layoutId);
-    // Use the actual layout name for the URL and body
-    const layoutName = payload.name;
+private saveLayoutToApi(layoutId: string): void {
+  const payload = this.toLayoutDto(layoutId);
+  const layoutName = payload.name;
 
-    this.api.updateLayout(layoutName, payload).subscribe({
-      next: () => {
-        console.log(`Layout ${layoutName} saved in database`);
-      },
-      error: (error) => {
-        if (error?.status === 404) {
-          this.api.createLayout(payload).subscribe({
-            next: (updatedLayout: any) => {
-              const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
-              const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+  this.api.updateLayout(layoutName, payload).subscribe({
+    next: () => {
+      console.log(`Layout ${layoutName} saved in database`);
+    },
+    error: (error) => {
+      if (error?.status === 404) {
+        // Create new layout if not found
+        this.api.createLayout(payload).subscribe({
+          next: (updatedLayout: any) => {
+            const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
+            const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+            console.log("Backend Layout ID:", backendLayoutId);
 
-              this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
-                next: () => {
-                  console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
-                },
-                error: err => console.error('Failed to update board layout', err)
-              });
-            },
-            error: createError => {
-              console.error('Failed to create layout in database', createError);
-            }
-          });
-          return;
-        }
-        console.error('Failed to save layout in database', error);
+            // Save to board
+            this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
+              next: () => {
+                console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
+
+                // ✅ Add layout to localStorage via service
+                this.openLayoutsService.addLayout({
+                  id: backendLayoutId,
+                  name: layoutName
+                });
+              },
+              error: err => console.error('Failed to update board layout', err)
+            });
+          },
+          error: createError => {
+            console.error('Failed to create layout in database', createError);
+          }
+        });
+        return;
       }
-    });
-  }
+      console.error('Failed to save layout in database', error);
+    }
+  });
+}
 
   private toLayoutDto(layoutId: string): LayoutDto {
     const store = this.readStore();

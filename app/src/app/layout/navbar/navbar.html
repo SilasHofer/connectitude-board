@@ -8,12 +8,12 @@
            routerLinkActive="active"
            ariaCurrentWhenActive="page"></a>
       </li>
-      <li *ngFor="let layout of registry.layoutIds()" class="layout-chip">
+      <li *ngFor="let layout of openlayouts" class="layout-chip">
         <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
           {{ layout.name || ('Layout ' + layout.id) }}
         </a>
         <button class="layout-remove" type="button" aria-label="Remove {{ layout.name || ('Layout ' + layout.id) }}"
-                (click)="removeLayout(layout.id, $event)">×
+                (click)="removeLayout(layout.id)">×
         </button>
       </li>
       <li class="layout-chip add-chip">
