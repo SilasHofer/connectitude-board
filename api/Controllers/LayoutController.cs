@@ -158,6 +158,48 @@ namespace api.Controllers
             return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, ToDto(createdLayout, inputLookup));
         }
 
+        // PUT api/layout/{name}
+        // Updates layout by name. Returns 404 if layout doesn't exist (triggers frontend to create).
+        [HttpPut("{name}")]
+        public async Task<ActionResult<LayoutDto>> UpdateByName(string name, LayoutDto request)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return BadRequest("Layout name is required.");
+
+            if (request.BoardIds?.Any() == true)
+            {
+                var missing = request.BoardIds.Where(id => !_context.Boards.Any(b => b.Id == id)).ToList();
+                if (missing.Any())
+                    return BadRequest($"Board(s) with id(s) '{string.Join(", ", missing)}' do not exist.");
+            }
+
+            // Find existing layout by name
+            var existing = await _context.Layouts
+                .Include(l => l.Widgets)
+                .FirstOrDefaultAsync(l => l.Name == name);
+
+            if (existing == null)
+                return NotFound();
+
+            // Update existing layout
+            existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
+            existing.Boards = request.BoardIds?.Any() == true 
+                ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() 
+                : new List<Board>();
+
+            // Replace widgets: remove old, add new
+            _context.Widgets.RemoveRange(existing.Widgets);
+            var mappedWidgets = MapWidgets(request.Widgets);
+            existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
+
+            await _context.SaveChangesAsync();
+            SaveWidgetInputs(mappedWidgets);
+            await _context.SaveChangesAsync();
+
+            var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
+            return Ok(ToDto(existing, inputLookup));
+        }
+
         // PUT api/layout/{id}
         // Replaces the widget list for the layout
         [HttpPut("{id:int}")]
