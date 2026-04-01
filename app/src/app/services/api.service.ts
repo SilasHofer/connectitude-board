@@ -338,6 +338,17 @@ export class ApiService {
   );
 }
 
+  updateNavigationPoint<K extends HierarchyNodeType>(
+    type: K,
+    id: number,
+    body: { name: string }
+  ): Observable<any> {
+    return this.http.put<any>(
+      `${this.baseUrl}/${type}/${id}`,
+      body
+    );
+  }
+
   addNewNavigationPoint<K extends HierarchyNodeType>(
     type: K,
     body: CreateNodeMap[K]
