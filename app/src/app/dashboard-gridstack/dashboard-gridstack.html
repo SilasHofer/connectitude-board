@@ -20,7 +20,7 @@
   }
 </div>
 
-@if (showLayoutControls) {
+@if (editMode) {
   <app-ai-command-bar
     [enabled]="!!currentLayoutId"
     [loading]="aiLoading"

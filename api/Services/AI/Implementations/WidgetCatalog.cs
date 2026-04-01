@@ -141,7 +141,8 @@ namespace Api.Services.AI.Implementations
                 OptionalInputs: new()
                 {
                     new("showTasks", "boolean", "Show tasks column", false),
-                    new("showRoles", "boolean", "Show roles column", false)
+                    new("showRoles", "boolean", "Show roles column", false),
+                    new("attendanceUpdates", "array", "Attendance change requests. Example: [{\"person\":\"A. Larsson\",\"day\":4,\"status\":\"holiday\"}]", new List<object>())
                 },
                 Description: "Rolling three-week view of employee attendance.",
                 Aliases: new() { "attendance", "three week attendance", "3 week attendance", "weekly attendance" }

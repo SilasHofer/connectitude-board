@@ -325,14 +325,7 @@ namespace Api.Services.AI.Implementations
                     if (prop.Value.ValueKind == JsonValueKind.Null)
                         continue;
 
-                    inputs[prop.Name] = prop.Value.ValueKind switch
-                    {
-                        JsonValueKind.String => prop.Value.GetString()!,
-                        JsonValueKind.Number => prop.Value.GetDouble(),
-                        JsonValueKind.True => true,
-                        JsonValueKind.False => false,
-                        _ => prop.Value.GetRawText()
-                    };
+                    inputs[prop.Name] = ConvertJsonValue(prop.Value);
                 }
             }
 
@@ -345,6 +338,21 @@ namespace Api.Services.AI.Implementations
                 Inputs: inputs,
                 SemanticPosition: semanticPosition,
                 Position: positionData);
+        }
+
+        private static object ConvertJsonValue(JsonElement value)
+        {
+            return value.ValueKind switch
+            {
+                JsonValueKind.String => value.GetString() ?? string.Empty,
+                JsonValueKind.Number => value.TryGetInt64(out var i) ? i : value.GetDouble(),
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.Array => value.EnumerateArray().Select(ConvertJsonValue).ToList(),
+                JsonValueKind.Object => value.EnumerateObject()
+                    .ToDictionary(p => p.Name, p => ConvertJsonValue(p.Value)),
+                _ => value.GetRawText()
+            };
         }
 
         // ─── Action Application ───────────────────────────────────────
@@ -393,6 +401,8 @@ namespace Api.Services.AI.Implementations
 
             // Build inputs: start with defaults, overlay user-provided values
             var inputs = BuildInputsWithDefaults(entry, action.Inputs);
+            if (!string.IsNullOrWhiteSpace(action.Comment))
+                inputs["aiComment"] = action.Comment!;
 
             var executionStrategy = _context.Database.CreateExecutionStrategy();
 
@@ -453,6 +463,9 @@ namespace Api.Services.AI.Implementations
                 foreach (var (key, value) in action.Inputs)
                     mergedInputs[key] = value;
             }
+
+            if (!string.IsNullOrWhiteSpace(action.Comment))
+                mergedInputs["aiComment"] = action.Comment;
 
             // Fill any still-missing keys with catalog defaults
             var entry = _catalog.Get(widget.Type ?? "");
