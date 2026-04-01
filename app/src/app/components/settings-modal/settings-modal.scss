@@ -1,3 +1,7 @@
+@use '../../../variables' as *;
+
+$green: #82C341;
+
 .config-backdrop {
   background: rgba(0, 0, 0, 0.45);
 }
@@ -5,13 +9,15 @@
 .config-panel {
   z-index: 100000;
 }
+
 .config-modal {
   width: min(520px, calc(100vw - 32px));
-  background: #fff;
+  background: $white;
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   overflow: hidden;
 }
+
 .config-header {
   display: flex;
   align-items: center;
@@ -37,4 +43,36 @@
 .config-body {
   padding: 16px;
   font-size: 14px;
+}
+
+.button-group {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  justify-content: flex-end;
+}
+
+.setting-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  color: white;
+  transition: filter 0.1s;
+
+  &:hover {
+    filter: brightness(0.9);
+  }
+
+  &--apply {
+    background-color: $green;
+    color: $black;
+  }
+
+  &--cancel {
+    background-color: $light-grey;
+    color: $black;
+  }
 }
