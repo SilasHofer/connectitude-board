@@ -55,7 +55,7 @@
                                 ></p-button>
 
                             </div>
-
+                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
                             <div class="choice-card">
                                 <p-button
                                     label="New Facility"
@@ -65,6 +65,7 @@
                                     (onClick)="showNewForm('facility')"
                                 />
                             </div>
+                            }
 
                         }
 
@@ -118,7 +119,7 @@
                                 ></p-button>
 
                             </div>
-
+                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
                             <div class="choice-card">
                                 <p-button
                                     label="New Room"
@@ -128,7 +129,7 @@
                                     (onClick)="showNewForm('room')"
                                 />
                             </div>
-
+                            }
                         }
 
                     </div>
@@ -187,7 +188,7 @@
                                 ></p-button>
 
                             </div>
-
+                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
                             <div class="choice-card">
                                 <p-button
                                     label="New Board"
@@ -197,7 +198,7 @@
                                     (onClick)="showNewForm('board')"
                                 />
                             </div>
-
+                            }
                         }
 
                     </div>

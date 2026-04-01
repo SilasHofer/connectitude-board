@@ -8,22 +8,27 @@
 >  <div class="sidebar-content">
 
     <div class="menu">
-      <a
-        class="menu-item"
-        *ngFor="let item of items"
-        type="button"
-        [routerLink]="item.routerLink"
-        [ngClass]="{
-          'menu-item': isCollapsed,
-          'menu-item-expanded': !isCollapsed
-        }"
-      >
-        <img [src]="item.icon" class=" {{ item['css'] }}" />
-        <span class="label">{{ item.label }}</span>
-      </a>
+      @for (item of items; track item.label) {
+        @if (!item['requiredPermissions'] || item['requiredPermissions'].length < 1 || (item['requiredPermissions'] && permissionService.hasAnyPermission(item['requiredPermissions']))) {
+          <a
+          class="menu-item"
+          type="button"
+          [routerLink]="item.routerLink ? item.routerLink : null"
+          pTooltip="{{ item.label }}"
+          [ngClass]="{
+            'menu-item': isCollapsed,
+            'menu-item-expanded': !isCollapsed
+          }"
+          (click)="item['clickAction'] ? item['clickAction']() : null"
+          >
+          <img [src]="item.icon" class="icon {{ item['css'] }}" />
+          <span class="label">{{ item.label }}</span>
+        </a>
+      }
+    }
 
       <!-- SAVE -->
-      <a
+      <!-- <a
         class="menu-item"
         (click)="onSaveClick()"
   
@@ -35,10 +40,10 @@
       >
         <img src="/icons/Saveicon.png" class="icon" />
         <span class="label">Save</span>
-      </a>
+      </a> -->
 
       <!-- LOAD -->
-      <a
+      <!-- <a
         class="menu-item"
         (click)="onLoadClick()"
   
@@ -50,7 +55,7 @@
       >
         <img src="/icons/Layouticon.png" class="icon" />
         <span class="label">Load</span>
-      </a>
+      </a> -->
 
       <!-- LOCK -->
       <!-- <a
@@ -95,12 +100,15 @@
       <app-navigation-component></app-navigation-component>
   </div>
   <!-- DELETE (UNCHANGED) -->
-  <a
-    class="menu-item delete"
-    id="widget-trash"
-    (click)="onDeleteClick()"
-  >
-    <img src="/icons/delete.png" class="icon" />
-    <span class="label delete-label">Delete widget</span>
-  </a>
+
+  @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+    <a
+      class="menu-item delete"
+      id="widget-trash"
+      (click)="onDeleteClick()"
+      >
+      <img src="/icons/delete.png" class="icon" />
+      <span class="label delete-label">Delete widget</span>
+    </a>
+  }
 </div>

@@ -25,7 +25,7 @@ type Category = 'Live Production Data' | 'SQCDP' | 'Other';
  * Tags
  * Add more if needed
  */
-type Tag = 'production' | 'units' | 'performance' | 'SQCDP' | 'quality' | 'cost' | 'delivery' | 'people' | 'Live Production Data' | 'Metric' | 'attendance' | 'todo' | '5s' | 'overview';
+type Tag = 'production' | 'units' | 'performance' | 'SQCDP' | 'quality' | 'cost' | 'delivery' | 'people' | 'Live Production Data' | 'Metric' | 'attendance' | 'todo' | '5s' | 'overview' | 'other';
 
 /**
  * Widget Data and Default Config
@@ -143,6 +143,17 @@ export const WIDGET_DATA: Widget[] = [
     description: 'A collaborative task management widget that lets teams create, assign, and track action items directly from the dashboard. Keeps outstanding tasks visible during daily huddles, ensures accountability for follow-ups, and helps drive continuous improvement initiatives to completion.',
     img: 'todo.png',
     tags: ['todo', 'people']
+  },
+  {
+    id: '9a',
+    slug: 'label-text-input',
+    name: 'Label + Text Input',
+    category: 'Other',
+    preview: 'Widget Preview',
+    shortDescription: 'Displays a customizable label with an inline text input field.',
+    description: 'A simple interactive widget that lets users enter text. Good for quick notes or short task markers on dashboards.',
+    img: 'all-purpose.png',
+    tags: ['other']
   },
   {
     id: '10',

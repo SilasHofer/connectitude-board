@@ -6,6 +6,7 @@ import { Todo } from '../widgets/todo/todo';
 import { FiveS } from '../widgets/five-s/five-s';
 import { CalendarComponent } from '../widgets/calendar/calendar';
 import { ProducedUnits } from '../widgets/generic-widget/generic-widget';
+import { LabelTextInput } from '../widgets/label-text-input/label-text-input';
 import { GreenCross } from '../widgets/green-cross/greencross';
 import { SqcdpOverviewComponent } from '../widgets/sqcdp-overview/sqcdp-overview';
 import { FiveSCustomTasks } from '../widgets/five-s-custom-tasks/five-s';
@@ -48,6 +49,7 @@ export class LayoutRendererService {
     'todo': Todo,
     'five-s': FiveS,
     'five-s-custom-tasks': FiveSCustomTasks,
+    'label-text-input': LabelTextInput,
   };
 
   constructor(

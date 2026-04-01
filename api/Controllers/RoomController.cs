@@ -54,6 +54,15 @@ namespace api.Controllers
             if (exists)
                 return Conflict($"Room with name '{room.Name}' already exists in this facility.");
 
+            // Require FacilityId
+            if (room.FacilityId == 0)
+                return BadRequest("FacilityId is required.");
+
+            // Validate Facility exists
+            var facility = await _context.Facilities.FindAsync(room.FacilityId);
+            if (facility == null)
+                return BadRequest($"Facility with id {room.FacilityId} does not exist.");
+
             room.Facility = null;
             _context.Rooms.Add(room);
             await _context.SaveChangesAsync();

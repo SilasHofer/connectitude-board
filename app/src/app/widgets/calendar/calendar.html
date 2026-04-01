@@ -1,4 +1,9 @@
-<div class="calendar">
+<div class="calendar"
+     [ngStyle]="{
+       '--color-good': colorGood,
+       '--color-ok':   colorOk,
+       '--color-bad':  colorBad
+     }">
   <div class="letter-header {{type}}">
     <h1 class="{{type}} headings">{{ type[0] }}</h1>
   </div>
@@ -44,7 +49,7 @@
     </div>
     <div class="legend-item">
       <div class="legend-dot legend-dot--ok"></div>
-      <span>{{ thresholdGood-1 }} - {{ thresholdBad+1 }}</span>
+      <span>{{ thresholdGood - 1 }} - {{ thresholdBad + 1 }}</span>
     </div>
     <div class="legend-item">
       <div class="legend-dot legend-dot--bad"></div>

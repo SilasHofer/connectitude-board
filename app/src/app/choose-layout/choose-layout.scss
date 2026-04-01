@@ -1,12 +1,9 @@
-:host {
+.choose-layout-wrapper {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  min-height: 100vh;
+  min-height: calc(100vh - 5rem);
   padding: 2rem;
-}
-
-.choose-layout-wrapper {
   min-width: 500px;
   width: 40vw;
   margin: 0 auto;
