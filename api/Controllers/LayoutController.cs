@@ -139,12 +139,16 @@ namespace api.Controllers
 
             var existing = await _context.Layouts
                 .Include(l => l.Widgets)
+                .Include(l => l.Boards)
                 .FirstOrDefaultAsync(l => l.Name == name);
 
             if (existing == null)
                 return NotFound();
 
-            existing.Boards = request.BoardIds.Any() ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() : new List<Board>();
+            // Only update board associations when boardIds is explicitly provided;
+            // omitting boardIds preserves existing board links.
+            if (request.BoardIds.Any())
+                existing.Boards = _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList();
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
 
             // Replace widgets: remove old, add new
