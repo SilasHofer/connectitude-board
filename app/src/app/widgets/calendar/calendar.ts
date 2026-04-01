@@ -73,7 +73,7 @@ export class CalendarComponent implements  OnInit {
     this.loadComments();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
 
-    if (this.useApi) {
+    if (!this.useApi) {
       const savedData = localStorage.getItem(this.STORAGE_KEY);
       if (savedData) {
         try {
