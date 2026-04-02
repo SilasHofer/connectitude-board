@@ -190,29 +190,7 @@ namespace api.Controllers
             // Update existing layout
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
 
-            var requestedBoardIds = (request.BoardIds ?? []).Distinct().ToHashSet();
-            var currentBoardIds = existing.Boards.Select(board => board.Id).ToHashSet();
-
-            if (requestedBoardIds.Count > 0)
-            {
-                var boardsToAdd = await _context.Boards
-                    .Where(board => requestedBoardIds.Contains(board.Id) && !currentBoardIds.Contains(board.Id))
-                    .ToListAsync();
-
-                foreach (var board in boardsToAdd)
-                {
-                    existing.Boards.Add(board);
-                }
-            }
-
-            var boardsToRemove = existing.Boards
-                .Where(board => !requestedBoardIds.Contains(board.Id))
-                .ToList();
-
-            foreach (var board in boardsToRemove)
-            {
-                existing.Boards.Remove(board);
-            }
+            await SyncLayoutBoards(existing, request.BoardIds);
 
             // Replace widgets: remove old, add new
             _context.Widgets.RemoveRange(existing.Widgets);
@@ -250,29 +228,7 @@ namespace api.Controllers
             if (existing == null)
                 return NotFound();
 
-            var requestedBoardIds = request.BoardIds.Distinct().ToHashSet();
-            var currentBoardIds = existing.Boards.Select(board => board.Id).ToHashSet();
-
-            if (requestedBoardIds.Count > 0)
-            {
-                var boardsToAdd = await _context.Boards
-                    .Where(board => requestedBoardIds.Contains(board.Id) && !currentBoardIds.Contains(board.Id))
-                    .ToListAsync();
-
-                foreach (var board in boardsToAdd)
-                {
-                    existing.Boards.Add(board);
-                }
-            }
-
-            var boardsToRemove = existing.Boards
-                .Where(board => !requestedBoardIds.Contains(board.Id))
-                .ToList();
-
-            foreach (var board in boardsToRemove)
-            {
-                existing.Boards.Remove(board);
-            }
+            await SyncLayoutBoards(existing, request.BoardIds);
 
             existing.Name = request.Name;
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
@@ -359,6 +315,33 @@ namespace api.Controllers
                         : new Dictionary<string, object?>()
                 }).ToList()
             };
+        }
+
+        private async Task SyncLayoutBoards(Layout layout, IEnumerable<int>? boardIds)
+        {
+            var requestedBoardIds = (boardIds ?? []).Distinct().ToHashSet();
+            var currentBoardIds = layout.Boards.Select(board => board.Id).ToHashSet();
+
+            if (requestedBoardIds.Count > 0)
+            {
+                var boardsToAdd = await _context.Boards
+                    .Where(board => requestedBoardIds.Contains(board.Id) && !currentBoardIds.Contains(board.Id))
+                    .ToListAsync();
+
+                foreach (var board in boardsToAdd)
+                {
+                    layout.Boards.Add(board);
+                }
+            }
+
+            var boardsToRemove = layout.Boards
+                .Where(board => !requestedBoardIds.Contains(board.Id))
+                .ToList();
+
+            foreach (var board in boardsToRemove)
+            {
+                layout.Boards.Remove(board);
+            }
         }
             private async Task<Dictionary<int, Dictionary<string, object?>>> BuildInputLookupAsync(IEnumerable<int> widgetIds)
             {
