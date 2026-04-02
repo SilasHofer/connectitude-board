@@ -59,7 +59,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextSave = false;
   editMode = true;
-  showLayoutControls = true;
+  showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
   constructor(
