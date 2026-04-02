@@ -4,17 +4,18 @@ import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { forkJoin, of, Subscription } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { forkJoin, of, Subscription, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
-
+import { OpenLayoutsService } from '../services/localstorage.service';
 import { ActivatedRoute } from '@angular/router';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
-import { ApiService, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
 import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
@@ -44,7 +45,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -59,6 +60,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private suppressNextSave = false;
   editMode = true;
   showLayoutControls = true;
+  aiLoading = false;
+  aiLastResponse: AiCommandResponse | null = null;
   constructor(
     private cdr: ChangeDetectorRef,
     private widgetDeleteService: WidgetDeleteService,
@@ -72,6 +75,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private gridRef: GridReferenceService,
     private pendingWidgetService: PendingWidgetService,
     private layoutSelection: LayoutSelectionService,
+    private openLayoutsService: OpenLayoutsService,
+
   ) {}
 
 
@@ -517,10 +522,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   selectLayout(id: string) {
+    
+    
     if (this.currentLayoutId === id) {
       this.loadDialogVisible = false;
       return;
     }
+    const name = id
+    this.openLayoutsService.addLayout({
+      id: id,
+      name: name
+    });
 
     this.api.getLayout(id).subscribe({
       next: layout => this.applyRemoteLayout(layout),
@@ -530,43 +542,53 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         if (!localLayout) return;
 
         this.applyLocalLayout(id, localLayout.widgets ?? []);
+        console.log(id, "test");
+        
       }
     });
   }
 
-  private saveLayoutToApi(layoutId: string): void {
-    const payload = this.toLayoutDto(layoutId);
-    // Use the actual layout name for the URL and body
-    const layoutName = payload.name;
+private saveLayoutToApi(layoutId: string): void {
+  const payload = this.toLayoutDto(layoutId);
+  const layoutName = payload.name;
 
-    this.api.updateLayout(layoutName, payload).subscribe({
-      next: () => {
-        console.log(`Layout ${layoutName} saved in database`);
-      },
-      error: (error) => {
-        if (error?.status === 404) {
-          this.api.createLayout(payload).subscribe({
-            next: (updatedLayout: any) => {
-              const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
-              const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+  this.api.updateLayout(layoutName, payload).subscribe({
+    next: () => {
+      console.log(`Layout ${layoutName} saved in database`);
+    },
+    error: (error) => {
+      if (error?.status === 404) {
+        // Create new layout if not found
+        this.api.createLayout(payload).subscribe({
+          next: (updatedLayout: any) => {
+            const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
+            const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+            console.log("Backend Layout ID:", backendLayoutId);
 
-              this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
-                next: () => {
-                  console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
-                },
-                error: err => console.error('Failed to update board layout', err)
-              });
-            },
-            error: createError => {
-              console.error('Failed to create layout in database', createError);
-            }
-          });
-          return;
-        }
-        console.error('Failed to save layout in database', error);
+            // Save to board
+            this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
+              next: () => {
+                console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
+
+                // ✅ Add layout to localStorage via service
+                this.openLayoutsService.addLayout({
+                  id: backendLayoutId,
+                  name: layoutName
+                });
+              },
+              error: err => console.error('Failed to update board layout', err)
+            });
+          },
+          error: createError => {
+            console.error('Failed to create layout in database', createError);
+          }
+        });
+        return;
       }
-    });
-  }
+      console.error('Failed to save layout in database', error);
+    }
+  });
+}
 
   private toLayoutDto(layoutId: string): LayoutDto {
     const store = this.readStore();
@@ -582,12 +604,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
+    const aiComment = widget.inputs?.['aiComment'];
     return {
       type: widget.componentType ?? null,
       posX: widget.x,
       posY: widget.y,
       width: widget.w,
       height: widget.h,
+      comment: typeof aiComment === 'string' ? aiComment : null,
       inputs: widget.inputs,
     };
   }
@@ -600,9 +624,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       w: widget.width,
       h: widget.height,
       componentType: widget.type ?? undefined,
-      inputs: widget.inputs && Object.keys(widget.inputs).length > 0
-        ? widget.inputs as Record<string, any>
-        : this.getDefaultInputsForType(widget.type),
+      inputs: (() => {
+        const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
+          ? widget.inputs as Record<string, any>
+          : this.getDefaultInputsForType(widget.type) ?? {};
+
+        if (widget.comment && !fromApi['aiComment']) {
+          fromApi['aiComment'] = widget.comment;
+        }
+
+        return fromApi;
+      })(),
     }));
 
     this.applyLocalLayout(layout.name, widgets);
@@ -780,6 +812,107 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.selectedWidgetType = '';
   }
 
+  onAiCommand(command: string) {
+    if (!this.currentLayoutId) return;
+
+    this.aiLoading = true;
+    this.aiLastResponse = null;
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
+
+    const payload = this.toLayoutDto(this.currentLayoutId);
+    const layoutName = payload.name;
+
+    // Ensure layout exists in DB (upsert), then send AI command
+    this.api.updateLayout(layoutName, payload).pipe(
+      catchError(err => {
+        if (err?.status === 404) {
+          return this.api.createLayout(payload);
+        }
+        return throwError(() => err);
+      }),
+      switchMap(() => {
+        const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
+        return this.api.interpretAiCommand({
+          layoutName,
+          command: commandWithRuntimeContext,
+          context: {
+            boardId: boardId ? Number(boardId) : undefined,
+          },
+        });
+      })
+    ).subscribe({
+      next: (response) => {
+        this.aiLoading = false;
+        this.aiLastResponse = response;
+        if (response.success && response.updatedLayout) {
+          this.applyRemoteLayout(response.updatedLayout);
+        }
+      },
+      error: (err) => {
+        this.aiLoading = false;
+        this.aiLastResponse = {
+          message: err?.error?.message || err?.message || 'Request failed.',
+          success: false,
+          requiresClarification: false,
+          actions: [],
+        };
+      },
+    });
+  }
+
+  private enrichAiCommandWithAttendanceContext(command: string): string {
+    const hasAttendanceWidget = this.widgets.some(w =>
+      (w.componentType ?? '').startsWith('three-week-attendance')
+    );
+
+    if (!hasAttendanceWidget) {
+      return command;
+    }
+
+    const saved = localStorage.getItem('attendanceData');
+    if (!saved) {
+      return command;
+    }
+
+    try {
+      const parsed = JSON.parse(saved);
+      const people = Array.isArray(parsed?.people)
+        ? parsed.people.map((p: any) => p?.name).filter((n: unknown) => typeof n === 'string' && n.trim().length > 0)
+        : [];
+
+      const validDates = Array.isArray(parsed?.people?.[0]?.days)
+        ? parsed.people[0].days
+            .map((d: any) => {
+              const dt = new Date(d?.date);
+              if (Number.isNaN(dt.getTime())) return null;
+              return {
+                day: dt.getDate(),
+                iso: dt.toISOString().slice(0, 10),
+              };
+            })
+            .filter((x: any) => x !== null)
+        : [];
+
+      if (!people.length || !validDates.length) {
+        return command;
+      }
+
+      const uniqueDays = Array.from(new Set(validDates.map((d: { day: number }) => d.day))) as number[];
+      uniqueDays.sort((a, b) => a - b);
+      const dateHints = validDates.map((d: { iso: string; day: number }) => `${d.iso} (day ${d.day})`).join(', ');
+
+      return `${command}
+
+ATTENDANCE_CONTEXT:
+- Valid worker names: ${people.join(', ')}
+- Valid day numbers in current 3-week window: ${uniqueDays.join(', ')}
+- Valid dates in current 3-week window: ${dateHints}
+- IMPORTANT: Use ONLY these worker names and dates when updating attendance.`;
+    } catch {
+      return command;
+    }
+  }
+
   selectWidget(id: string) {
 
     if (this.grid?.opts.staticGrid) {
@@ -897,5 +1030,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         }
       });
     });
+  }
+
+  onWidgetSettingsChanged(widget: any, inputs: Record<string, any>): void {
+    widget.inputs = inputs;
+    this.saveLayout();
   }
 }

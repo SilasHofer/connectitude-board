@@ -1,5 +1,6 @@
 .env
 *.env
+api/models/
 .config/*
 .vscode/*
 

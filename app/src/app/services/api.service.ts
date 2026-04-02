@@ -115,6 +115,7 @@ export interface LayoutWidgetDto {
   posY: number;
   width: number;
   height: number;
+  comment?: string | null;
   inputs?: Record<string, unknown>;
 }
 
@@ -124,6 +125,41 @@ export interface LayoutDto {
   displayName?: string;
   boardIds?: number[];
   widgets: LayoutWidgetDto[];
+}
+
+// ── AI Command Types ─────────────────────────────────────────
+export interface AiCommandRequest {
+  layoutName: string;
+  command: string;
+  context?: {
+    boardId?: number;
+    facilityId?: number;
+  };
+}
+
+export interface AiParsedAction {
+  type: string;
+  widgetType?: string;
+  widgetId?: number;
+  widgetName?: string;
+  comment?: string;
+  inputs?: Record<string, unknown>;
+  semanticPosition?: string;
+  position?: {
+    posX?: number;
+    posY?: number;
+    width?: number;
+    height?: number;
+  };
+}
+
+export interface AiCommandResponse {
+  message: string;
+  success: boolean;
+  requiresClarification: boolean;
+  clarificationQuestion?: string;
+  actions: AiParsedAction[];
+  updatedLayout?: LayoutDto;
 }
 
 
@@ -361,5 +397,14 @@ export class ApiService {
     return null;
   }
 
-  
+  // ── AI Widget Management ─────────────────────────────────
+  interpretAiCommand(request: AiCommandRequest): Observable<AiCommandResponse> {
+    return this.http.post<AiCommandResponse>(`${this.baseUrl}/ai/interpret`, request);
+  }
+
+  transcribeAudio(audioBlob: Blob): Observable<{ text: string }> {
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'recording.wav');
+    return this.http.post<{ text: string }>(`${this.baseUrl}/ai/transcribe`, formData);
+  }
 }
