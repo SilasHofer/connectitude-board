@@ -156,6 +156,9 @@ namespace api.Controllers
                 .Include(l => l.Widgets)
                 .FirstOrDefaultAsync(l => l.Id == layout.Id);
 
+            if (createdLayout == null)
+                return StatusCode(StatusCodes.Status500InternalServerError, "Could not reload created layout.");
+
             var inputLookup = await BuildInputLookupAsync(createdLayout.Widgets.Select(widget => widget.Id));
             return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, ToDto(createdLayout, inputLookup));
         }
@@ -177,6 +180,7 @@ namespace api.Controllers
 
             // Find existing layout by name
             var existing = await _context.Layouts
+                .Include(l => l.Boards)
                 .Include(l => l.Widgets)
                 .FirstOrDefaultAsync(l => l.Name == name);
 
@@ -185,9 +189,30 @@ namespace api.Controllers
 
             // Update existing layout
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
-            existing.Boards = request.BoardIds?.Any() == true 
-                ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() 
-                : new List<Board>();
+
+            var requestedBoardIds = (request.BoardIds ?? []).Distinct().ToHashSet();
+            var currentBoardIds = existing.Boards.Select(board => board.Id).ToHashSet();
+
+            if (requestedBoardIds.Count > 0)
+            {
+                var boardsToAdd = await _context.Boards
+                    .Where(board => requestedBoardIds.Contains(board.Id) && !currentBoardIds.Contains(board.Id))
+                    .ToListAsync();
+
+                foreach (var board in boardsToAdd)
+                {
+                    existing.Boards.Add(board);
+                }
+            }
+
+            var boardsToRemove = existing.Boards
+                .Where(board => !requestedBoardIds.Contains(board.Id))
+                .ToList();
+
+            foreach (var board in boardsToRemove)
+            {
+                existing.Boards.Remove(board);
+            }
 
             // Replace widgets: remove old, add new
             _context.Widgets.RemoveRange(existing.Widgets);
@@ -250,7 +275,6 @@ namespace api.Controllers
             }
 
             existing.Name = request.Name;
-            existing.Boards = request.BoardIds.Any() ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() : new List<Board>();
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
 
             // Replace widgets: remove old, add new
@@ -269,7 +293,10 @@ namespace api.Controllers
                 .AsNoTracking()
                 .Include(l => l.Boards)
                 .Include(l => l.Widgets)
-                .FirstOrDefaultAsync(l => l.Name == name);
+                .FirstOrDefaultAsync(l => l.Id == id);
+
+            if (existing == null)
+                return StatusCode(StatusCodes.Status500InternalServerError, "Could not reload updated layout.");
 
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
             return Ok(ToDto(existing, inputLookup));
