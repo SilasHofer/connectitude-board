@@ -38,7 +38,7 @@
     "dom-to-image-more": "^3.7.2",
     "gridstack": "^12.4.2",
     "primeicons": "^7.0.0",
-    "primeng": "^21.1.1",
+    "primeng": "^21.1.5",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
