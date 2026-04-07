@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Api.Models.RemoteControl;
+using Api.Models;
 
 namespace Api.Services;
 

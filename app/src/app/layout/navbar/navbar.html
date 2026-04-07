@@ -2,33 +2,42 @@
   <div class="container">
     <div class="logo"><h2>Connectitude Boards</h2></div>
     <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
-    <ul>
+    <ul class="layout-list">
       <li>
         <a class="body-large" routerLink="/dashboard"
            routerLinkActive="active"
            ariaCurrentWhenActive="page"></a>
       </li>
-      <li *ngFor="let layout of registry.layoutIds()" class="layout-chip">
-        <a [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+      <li *ngFor="let layout of openlayouts" class="layout-chip">
+        <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
           {{ layout.name || ('Layout ' + layout.id) }}
         </a>
         <button class="layout-remove" type="button" aria-label="Remove {{ layout.name || ('Layout ' + layout.id) }}"
-                (click)="removeLayout(layout.id, $event)">×
+                (click)="removeLayout(layout.id)">×
         </button>
       </li>
       <li class="layout-chip add-chip">
         <button type="button" class="layout-add" aria-label="New layout"
                 (click)="actions.triggerNewLayout(); router.navigate(['/dashboard']);">+
         </button>
+
       </li>
     </ul>
+
     <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
+        
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="2" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/>
         <rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>
         <rect x="10" y="2" width="4" height="4"/><rect x="2" y="10" width="4" height="4"/>
         <rect x="18" y="10" width="4" height="4"/><rect x="10" y="18" width="4" height="4"/>
         <rect x="10" y="10" width="4" height="4"/>
+      </svg>
+    </button>
+    <button class="rc-trigger-btn" (click)="reloadPage()" title="Reload">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform: scaleX(-1)">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
       </svg>
     </button>
     <div class="mode-container">
@@ -53,7 +62,7 @@
     <app-qr-overlay (closed)="closeRemoteControl()"></app-qr-overlay>
   }
 </nav>
-
+ 
 @if (remoteActive()) {
   <div class="rc-cursor"
        [class.clicking]="showClickRipple()"

@@ -1,0 +1,200 @@
+using System.Text;
+using System.Text.Json;
+using Api.Services.AI.Models;
+
+namespace Api.Services.AI.Prompts
+{
+    /// <summary>
+    /// Builds the system and user prompts for the AI widget management flow.
+    ///
+    /// Key design decisions:
+    ///   - Strict JSON output only (no markdown, no prose, no code fences)
+    ///   - Widget catalog is included so the LLM knows valid types and input keys
+    ///   - Existing widgets are listed so the LLM can reference them for move/update/delete
+    ///   - Semantic positions ("top_right", "below_quality") are preferred over absolute coords
+    ///   - LLM should request clarification rather than guess missing required inputs
+    /// </summary>
+    public static class SystemPrompts
+    {
+        public static string BuildPrompt(AiContext context)
+        {
+            var sb = new StringBuilder();
+
+            sb.AppendLine("You are a widget management assistant for an industrial dashboard.");
+            sb.AppendLine("You interpret natural language commands and produce ONE OR MORE structured JSON actions.");
+            sb.AppendLine();
+
+            // Widget catalog
+            sb.AppendLine("=== SUPPORTED WIDGET TYPES ===");
+            foreach (var entry in context.Catalog)
+            {
+                sb.AppendLine($"Type: \"{entry.Type}\"");
+                sb.AppendLine($"  Label: {entry.Label}");
+                sb.AppendLine($"  Description: {entry.Description}");
+                sb.AppendLine($"  Default size: {entry.DefaultWidth}x{entry.DefaultHeight}");
+
+                if (entry.RequiredInputs.Count > 0)
+                {
+                    sb.AppendLine("  Required inputs:");
+                    foreach (var input in entry.RequiredInputs)
+                    {
+                        var def = input.DefaultValue != null ? $" (default: {input.DefaultValue})" : " (NO default — must be provided or ask for clarification)";
+                        sb.AppendLine($"    - \"{input.Key}\" ({input.ValueType}): {input.Description}{def}");
+                    }
+                }
+
+                if (entry.OptionalInputs.Count > 0)
+                {
+                    sb.AppendLine("  Optional inputs:");
+                    foreach (var input in entry.OptionalInputs)
+                    {
+                        var def = input.DefaultValue != null ? $" (default: {input.DefaultValue})" : "";
+                        sb.AppendLine($"    - \"{input.Key}\" ({input.ValueType}): {input.Description}{def}");
+                    }
+                }
+
+                sb.AppendLine();
+            }
+
+            // Current layout state
+            sb.AppendLine($"=== CURRENT LAYOUT: \"{context.LayoutName}\" (ID: {context.LayoutId}) ===");
+            if (context.ExistingWidgets.Count == 0)
+            {
+                sb.AppendLine("No widgets currently on this layout.");
+            }
+            else
+            {
+                sb.AppendLine("Existing widgets:");
+                foreach (var w in context.ExistingWidgets)
+                {
+                    sb.AppendLine($"  - ID {w.Id}: type=\"{w.Type}\" ({w.Label}), position=({w.PosX},{w.PosY}), size={w.Width}x{w.Height}");
+                }
+
+                // Explicitly label the last widget so the LLM doesn't have to guess
+                var last = context.ExistingWidgets[^1];
+                sb.AppendLine($"  >>> The LAST widget (most recently added) is ID {last.Id}: \"{last.Type}\" ({last.Label}).");
+            }
+            sb.AppendLine();
+
+            // Grid constraints
+            sb.AppendLine("=== GRID CONSTRAINTS ===");
+            sb.AppendLine("- 20 columns maximum");
+            sb.AppendLine("- Positions (posX, posY) must be non-negative");
+            sb.AppendLine("- Width and height must be > 0");
+            sb.AppendLine("- posX + width must not exceed 20");
+            sb.AppendLine();
+
+            // Grid visual model
+            sb.AppendLine("=== GRID VISUAL MODEL ===");
+            sb.AppendLine("- The grid is 20 columns wide. Each cell is 55px tall with 16px margins.");
+            sb.AppendLine("- A widget of width=4 occupies 20% of the row. Width=10 is half the row. Width=20 is full width.");
+            sb.AppendLine("- Height is measured in rows: height=5 means 5 grid rows (~275px + margins).");
+            sb.AppendLine("- Common column splits: 2 widgets → 10+10, 3 widgets → 7+7+6 or 6+8+6, 4 widgets → 5+5+5+5, 5 widgets → 4+4+4+4+4.");
+            sb.AppendLine();
+
+            // Rules
+            sb.AppendLine("=== RULES ===");
+            sb.AppendLine("1. Only use widget types listed above. NEVER invent types.");
+            sb.AppendLine("2. Only use input keys listed for each widget type. NEVER invent keys.");
+            sb.AppendLine("3. If a required input has no default and the user didn't specify it, set requiresClarification=true and ask.");
+            sb.AppendLine("4. For required inputs that DO have a default value, use the default.");
+            sb.AppendLine("5. Produce as many actions as are reasonably needed to fulfill the user's command. For example, for a daily standup layout you may need to create SEVERAL widgets, not just one.");
+            sb.AppendLine("6. For move commands, use semanticPosition. Supported values: \"top_left\", \"top_right\", \"top_center\", \"bottom_left\", \"bottom_right\", \"bottom_center\", \"center\", \"right\", \"left\", \"up\", \"down\", \"below_<type>\", \"next_to_<type>\". Do NOT compute absolute coordinates.");
+            sb.AppendLine("7. For resize:");
+            sb.AppendLine("   - If the user says \"twice as big\" or \"2x\", multiply BOTH current width and height by 2 and provide explicit position.width and position.height values.");
+            sb.AppendLine("   - If the user says \"three times as big\" or \"3x\", multiply by 3. For \"half the size\", divide by 2.");
+            sb.AppendLine("   - For relative changes (\"a bit bigger\", \"slightly wider\"), use semanticPosition with one of: \"wider\", \"narrower\", \"taller\", \"shorter\", \"larger\", \"smaller\".");
+            sb.AppendLine("   - Always ensure the resized width does not exceed 20. If it would, cap at 20.");
+            sb.AppendLine("   - For multiplicative resizes, always provide calculated values in position.width and position.height — do NOT use semantic hints.");
+            sb.AppendLine("8. For update/move/resize/delete, identify the target widget by widgetId (preferred), widgetType (if unique), or widgetName (natural language name).");
+            sb.AppendLine("8b. Use update when changing widget content/configuration (for example todo text, notes, checklist items, or attendance updates). Put changed values inside inputs.");
+            sb.AppendLine("9. NEVER output markdown, code fences, or prose. Output ONLY the raw JSON object.");
+            sb.AppendLine("10. When the user says \"last widget\", they mean the widget with the HIGHEST ID number (marked with >>> above). Always use its widgetId.");
+            sb.AppendLine("11. If there exists the SQCDP wdiegt, do not add the individual ones as well.");
+            sb.AppendLine("12. If the user asks to add or change comments on a widget, put the text in the top-level 'comment' field on create/update actions.");
+            sb.AppendLine("13. For three-week attendance person/date updates, use an update action with inputs.attendanceUpdates as an array of objects like: {\"person\":\"A. Larsson\",\"day\":4,\"status\":\"holiday\"}.");
+            sb.AppendLine();
+
+            // Layout best practices
+            sb.AppendLine("=== LAYOUT BEST PRACTICES ===");
+            sb.AppendLine("- ALIGNMENT: Place widgets in neat rows. Widgets in the same row should share the same posY value.");
+            sb.AppendLine("- FILL WIDTH: When placing multiple widgets in a row, adjust their widths to fill the full 20 columns with no gaps. For example, 4 calendar widgets → each width=5 (5×4=20).");
+            sb.AppendLine("- NO OVERLAPS: Never place a widget where it would overlap an existing widget. Check that no existing widget's bounding box (posX..posX+width, posY..posY+height) intersects with the new widget's area.");
+            sb.AppendLine("- GROUPING: Related widgets (e.g., all calendar types) should be placed in the same row or adjacent rows.");
+            sb.AppendLine("- CONSISTENT HEIGHTS: Widgets in the same row should have the same height for a clean layout.");
+            sb.AppendLine("- STACKING: When adding below existing widgets, set posY = max(posY + height) of the row above, not an arbitrary value.");
+            sb.AppendLine();
+
+            // Output schema
+            sb.AppendLine("=== RESPONSE FORMAT (output ONLY this JSON, nothing else) ===");
+            sb.AppendLine(JsonSerializer.Serialize(new
+            {
+                requiresClarification = false,
+                clarificationQuestion = (string?)null,
+                actions = new[]
+                {
+                    new
+                    {
+                        type = "create|update|move|resize|delete",
+                        widgetType = "type string from catalog (for create)",
+                        widgetId = (int?)null,
+                        widgetName = "natural language reference (for update/move/resize/delete)",
+                        comment = (string?)null,
+                        semanticPosition = "top_right|bottom_left|center|below_<type>|next_to_<type>|null",
+                        inputs = new Dictionary<string, object>(),
+                        position = new { posX = (float?)null, posY = (float?)null, width = (float?)null, height = (float?)null }
+                    }
+                }
+            }, new JsonSerializerOptions { WriteIndented = true }));
+            sb.AppendLine();
+
+            sb.AppendLine("=== CLARIFICATION RESPONSE FORMAT ===");
+            sb.AppendLine(JsonSerializer.Serialize(new
+            {
+                requiresClarification = true,
+                clarificationQuestion = "Your question here",
+                actions = Array.Empty<object>()
+            }, new JsonSerializerOptions { WriteIndented = true }));
+            sb.AppendLine();
+
+            // Positioning examples
+            sb.AppendLine("=== POSITIONING EXAMPLES ===");
+            sb.AppendLine("Example 1 — \"Add quality, cost, delivery, and people calendars\":");
+            sb.AppendLine("  Action 1: create calendar-quality, position={posX:0, posY:0, width:5, height:9}");
+            sb.AppendLine("  Action 2: create calendar-cost, position={posX:5, posY:0, width:5, height:9}");
+            sb.AppendLine("  Action 3: create calendar-delivery, position={posX:10, posY:0, width:5, height:9}");
+            sb.AppendLine("  Action 4: create calendar-people, position={posX:15, posY:0, width:5, height:9}");
+            sb.AppendLine();
+            sb.AppendLine("Example 2 — \"Make the todo widget twice as big\" (current size: 10×4):");
+            sb.AppendLine("  Action: resize todo, position={posX:null, posY:null, width:20, height:8}");
+            sb.AppendLine();
+            sb.AppendLine("Example 3 — \"Add a green cross next to the quality calendar\" (quality at posX:0, width:5):");
+            sb.AppendLine("  Action: create green-cross, position={posX:5, posY:0, width:4, height:11}");
+            sb.AppendLine();
+            sb.AppendLine();
+            sb.AppendLine("=== OPERATION EXAMPLES (CRUD) ===");
+            sb.AppendLine("Create example — \"Add a todo widget in the top right\":");
+            sb.AppendLine("  {\"type\":\"create\",\"widgetType\":\"todo\",\"semanticPosition\":\"top_right\",\"inputs\":{\"items\":[\"Check line 3\",\"Escalate blocker\"]},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("Update content example — \"Update the todo widget text to include safety checks\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"items\":[\"Check PPE compliance\",\"Verify emergency stop test\"]},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("Move example — \"Move the todo widget below quality\":");
+            sb.AppendLine("  {\"type\":\"move\",\"widgetType\":\"todo\",\"semanticPosition\":\"below_quality\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("Resize example — \"Make the todo widget twice as big\" (current size 10x4):");
+            sb.AppendLine("  {\"type\":\"resize\",\"widgetType\":\"todo\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":20,\"height\":8}}");
+            sb.AppendLine();
+            sb.AppendLine("Delete example — \"Delete the todo widget\":");
+            sb.AppendLine("  {\"type\":\"delete\",\"widgetType\":\"todo\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+
+            // The actual user command
+            sb.AppendLine("=== USER COMMAND ===");
+            sb.AppendLine(context.UserCommand);
+            sb.AppendLine();
+            sb.AppendLine("Respond with ONLY the JSON. No explanation, no markdown.");
+
+            return sb.ToString();
+        }
+    }
+}

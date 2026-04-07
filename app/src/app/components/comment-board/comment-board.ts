@@ -3,6 +3,7 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleCh
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 
 export interface CommentTask {
   id: string;
@@ -29,7 +30,7 @@ export interface CommentBoard {
 @Component({
   selector: 'app-comment-board',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, InputTextModule],
+  imports: [CommonModule, FormsModule, DialogModule, InputTextModule, SelectModule],
   templateUrl: './comment-board.html',
   styleUrl: './comment-board.scss'
 })
@@ -71,9 +72,16 @@ export class CommentBoardComponent implements OnChanges {
   newCommentTitle = '';
   newCommentDescription = '';
 
+  dayOptions: { label: string; value: number }[] = [];
+
   constructor(private elementRef: ElementRef<HTMLElement>) {}
 
   ngOnChanges(_changes: SimpleChanges): void {
+    this.dayOptions = this.daysInMonth.map(d => ({
+      label: `${d}`,
+      value: d
+    }));
+
     this.ensureSelectedDayIsValid();
   }
 
@@ -102,6 +110,13 @@ export class CommentBoardComponent implements OnChanges {
     this.commentBoard.columns[0].tasks.push(newComment);
     this.commentBoardChange.emit(this.commentBoard);
     this.closeCommentDialog();
+  }
+
+  removeComment(taskId: string) {
+    this.commentBoard.columns[0].tasks = this.commentBoard.columns[0].tasks.filter(
+      (task) => task.id !== taskId
+    );
+    this.commentBoardChange.emit(this.commentBoard);
   }
 
   commentsForCurrentMonth(column: CommentColumn): CommentTask[] {

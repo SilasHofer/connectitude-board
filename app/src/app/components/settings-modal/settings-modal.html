@@ -17,12 +17,22 @@
 >
   <div class="config-modal" (click)="$event.stopPropagation()">
     <div class="config-header">
-      <div class="config-title">Widget settings</div>
+      <div class="config-title">Widget Settings</div>
       <button type="button" class="config-close" (click)="close()" aria-label="Close" title="Close">✕</button>
     </div>
 
     <div class="config-body">
-      {{ widgetType }}
+      {{ widgetName }}
+    </div>
+
+    <app-widget-fields
+      [widgetType]="widgetType"
+      [currentInputs]="currentInputs"
+    />
+
+    <div class="button-group">
+      <button class="setting-btn setting-btn--apply" (click)="applySettings()">Apply</button>
+      <button class="setting-btn setting-btn--cancel" (click)="close()">✕ Cancel</button>
     </div>
   </div>
 </ng-template>
