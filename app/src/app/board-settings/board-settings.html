@@ -1,20 +1,20 @@
 <div class="board-settings-page">
   @if (loadError) {
     <div class="message-row">
-      <p-message severity="error" text="Could not load board settings." />
+      <p-message severity="error" text="Could not load board settings."/>
       <button class="retry-btn" type="button" (click)="retryLoad()">Try again</button>
     </div>
   }
 
   @if (saveError) {
     <div class="message-row compact">
-      <p-message severity="error" [text]="saveError" />
+      <p-message severity="error" [text]="saveError"/>
     </div>
   }
 
   @if (saveSuccess) {
     <div class="message-row compact">
-      <p-message severity="success" [text]="saveSuccess" />
+      <p-message severity="success" [text]="saveSuccess"/>
     </div>
   }
 

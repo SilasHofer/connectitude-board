@@ -13,7 +13,11 @@ import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  styles: [`:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }`]
 })
 export class CalendarComponent implements OnInit {
 
@@ -27,8 +31,8 @@ export class CalendarComponent implements OnInit {
 
   @Input() colorOverrideEnabled: boolean = false;
   @Input() colorGood: string = '#82C341';
-  @Input() colorOk:   string = '#FFEE00';
-  @Input() colorBad:  string = '#EF5350';
+  @Input() colorOk: string = '#FFEE00';
+  @Input() colorBad: string = '#EF5350';
 
   productionData: Record<string, number> = {};
   isLoading = false;
@@ -61,7 +65,8 @@ export class CalendarComponent implements OnInit {
     private costService: CostService,
     private deliveryService: DeliveryService,
     private commentsService: SqcdpCommentsService
-  ) {}
+  ) {
+  }
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
@@ -85,24 +90,24 @@ export class CalendarComponent implements OnInit {
   }
 
   loadMonth(year: number, month: number) {
-    const monthKey = `${year}-${month}`;
+    const monthKey = `${ year }-${ month }`;
     if (this.loadedMonths.has(monthKey)) {
-      console.log(`${this.type}: data for ${monthKey} already loaded`);
+      console.log(`${ this.type }: data for ${ monthKey } already loaded`);
       return;
     }
 
     this.isLoading = true;
-    console.log(`${this.type}: loading data for ${monthKey}`);
+    console.log(`${ this.type }: loading data for ${ monthKey }`);
 
     this.fetchData(year, month).subscribe({
       next: (response) => {
-        this.productionData = { ...this.productionData, ...response };
+        this.productionData = {...this.productionData, ...response};
         this.loadedMonths.add(monthKey);
         this.isLoading = false;
-        console.log(`${this.type}: data loaded for ${monthKey}`, this.productionData);
+        console.log(`${ this.type }: data loaded for ${ monthKey }`, this.productionData);
       },
       error: (error) => {
-        console.error(`${this.type}: error loading data for ${monthKey}`, error);
+        console.error(`${ this.type }: error loading data for ${ monthKey }`, error);
         this.isLoading = false;
       }
     });
@@ -152,7 +157,7 @@ export class CalendarComponent implements OnInit {
   }
 
   get displayedDate(): string {
-    return `${this.months[this.currentMonth]} ${this.currentYear}`;
+    return `${ this.months[this.currentMonth] } ${ this.currentYear }`;
   }
 
   calculateDay(production: number | undefined): string {
@@ -202,7 +207,7 @@ export class CalendarComponent implements OnInit {
     const y = this.currentYear;
     const m = (this.currentMonth + 1).toString().padStart(2, '0');
     const d = day.toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return `${ y }-${ m }-${ d }`;
   }
 
   get effectiveColorGood() {
@@ -242,7 +247,7 @@ export class CalendarComponent implements OnInit {
     if (exists) return;
 
     const newTask = {
-      id: `ai-comment-${Date.now()}`,
+      id: `ai-comment-${ Date.now() }`,
       title: text,
       description: '',
       dayKey,
@@ -255,4 +260,5 @@ export class CalendarComponent implements OnInit {
   }
 }
 
-export class Calendar {}
+export class Calendar {
+}

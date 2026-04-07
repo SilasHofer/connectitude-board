@@ -74,6 +74,7 @@
 
       &.skeleton-card {
         cursor: default;
+
         &:hover {
           transform: none;
         }
@@ -230,14 +231,14 @@
 // Dialog category sections
 .category-section-dialog {
   margin-bottom: 1.5rem;
-  
+
   .category-header-with-add {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 0.75rem;
   }
-  
+
   .category-title {
     font-size: 0.9rem;
     font-weight: 600;
@@ -247,7 +248,7 @@
     border-bottom: 2px solid $light-blue;
     flex: 1;
   }
-  
+
   .add-task-inline-btn {
     background: $blue;
     color: white;
@@ -261,41 +262,41 @@
     cursor: pointer;
     transition: all 0.2s ease;
     margin-left: 0.5rem;
-    
+
     &:hover {
       background: color.adjust($blue, $lightness: -10%);
       transform: scale(1.05);
     }
-    
+
     i {
       font-size: 0.8rem;
     }
   }
-  
+
   .score-field-with-delete {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
-    
+
     .score-field {
       flex: 1;
       margin-bottom: 0;
       display: flex;
       align-items: center;
       gap: 1rem;
-      
+
       label {
         flex: 1;
         margin-bottom: 0;
         font-weight: 500;
       }
-      
+
       ::ng-deep p-inputnumber {
         width: auto;
       }
     }
-    
+
     .delete-task-btn {
       background: transparent;
       border: none;
@@ -304,17 +305,17 @@
       padding: 0.5rem;
       border-radius: 4px;
       transition: all 0.2s ease;
-      
+
       &:hover {
         background: color.adjust($stop-red, $lightness: 40%);
       }
-      
+
       i {
         font-size: 0.9rem;
       }
     }
   }
-  
+
   .inline-task-add {
     display: flex;
     gap: 0.5rem;
@@ -322,12 +323,12 @@
     padding: 0.75rem;
     background: $light-white;
     border-radius: 6px;
-    
+
     .inline-task-input {
       flex: 1;
     }
   }
-  
+
   &.empty-category {
     .empty-category-text {
       font-size: 0.85rem;
@@ -336,19 +337,19 @@
       font-style: italic;
     }
   }
-  
+
   .score-field {
     margin-bottom: 0.75rem;
     display: flex;
     align-items: center;
     gap: 1rem;
-    
+
     label {
       flex: 1;
       margin-bottom: 0;
       font-weight: 500;
     }
-    
+
     ::ng-deep p-inputnumber {
       width: auto;
     }
@@ -361,12 +362,12 @@
   margin-bottom: 1rem;
   background-color: $light-white;
   border-radius: 6px;
-  
+
   p {
     margin: 0;
     color: $darkgrey;
     font-size: 0.9rem;
-    
+
     i {
       color: $blue;
       font-size: 0.8rem;
@@ -380,7 +381,7 @@
   padding: 0.75rem;
   background-color: $light-white;
   border-radius: 6px;
-  
+
   p {
     margin: 0;
     color: $darkgrey;
@@ -393,7 +394,7 @@
   padding: 1rem;
   background-color: $light-white;
   border-radius: 6px;
-  
+
   .category-select {
     width: 100%;
     padding: 0.5rem;
@@ -401,7 +402,7 @@
     border-radius: 4px;
     font-size: 0.9rem;
     margin-bottom: 0.5rem;
-    
+
     &:focus {
       outline: none;
       border-color: $blue;
@@ -411,16 +412,16 @@
 
 .task-list {
   margin-top: 1.5rem;
-  
+
   h4 {
     margin: 0 0 1rem 0;
     color: $darkgrey;
     font-size: 0.95rem;
   }
-  
+
   .category-task-group {
     margin-bottom: 1.5rem;
-    
+
     .category-group-title {
       font-size: 0.85rem;
       font-weight: 600;
@@ -430,7 +431,7 @@
       border-bottom: 1px solid $light-blue;
     }
   }
-  
+
   .task-item {
     display: flex;
     justify-content: space-between;
@@ -440,7 +441,7 @@
     background-color: $white;
     border: 1px solid $stop-grey3;
     border-radius: 6px;
-    
+
     span {
       font-weight: 500;
       color: $black;
@@ -452,7 +453,7 @@
   text-align: center;
   padding: 2rem;
   color: $stop-grey2;
-  
+
   p {
     margin: 0;
     font-size: 0.9rem;

@@ -1,4 +1,5 @@
 @use '../../../variables' as *;
+
 $green: #82C341;
 $yellow: #FFEE00;
 $red: #EF5350;
@@ -7,10 +8,21 @@ $Cost: #0054CC;
 $Delivery: #9A1B0A;
 $People: #391675;
 
-.Quality { background-color: $Quality; }
-.Cost { background-color: $Cost; }
-.Delivery { background-color: $Delivery; }
-.People { background-color: $People; }
+.Quality {
+  background-color: $Quality;
+}
+
+.Cost {
+  background-color: $Cost;
+}
+
+.Delivery {
+  background-color: $Delivery;
+}
+
+.People {
+  background-color: $People;
+}
 
 .calendar {
   user-select: none;
@@ -120,14 +132,29 @@ $People: #391675;
   }
 
   @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
   }
 
-  .day.current  { font-weight: bold; }
-  .day.good     { background-color: var(--color-good); }
-  .day.ok       { background-color: var(--color-ok); }
-  .day.bad      { background-color: var(--color-bad); }
+  .day.current {
+    font-weight: bold;
+  }
+
+  .day.good {
+    background-color: var(--color-good);
+  }
+
+  .day.ok {
+    background-color: var(--color-ok);
+  }
+
+  .day.bad {
+    background-color: var(--color-bad);
+  }
 
 
   .forward {
@@ -167,7 +194,15 @@ $People: #391675;
     flex-shrink: 0;
   }
 
-  .legend-dot--good     { background-color: var(--color-good); }
-  .legend-dot--ok       { background-color: var(--color-ok); }
-  .legend-dot--bad      { background-color: var(--color-bad); }
+  .legend-dot--good {
+    background-color: var(--color-good);
+  }
+
+  .legend-dot--ok {
+    background-color: var(--color-ok);
+  }
+
+  .legend-dot--bad {
+    background-color: var(--color-bad);
+  }
 }

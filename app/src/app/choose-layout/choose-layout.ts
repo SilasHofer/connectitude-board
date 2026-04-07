@@ -14,7 +14,7 @@ import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navi
 
 @Component({
   selector: 'app-choose-layout',
-  imports: [ButtonModule, MessageModule, StepperModule, CommonModule ,AddNavigationPoint],
+  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, AddNavigationPoint],
   templateUrl: './choose-layout.html',
   styleUrl: './choose-layout.scss',
 })
@@ -37,7 +37,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   private hasLoadedTree = false;
 
-  data: NavigationTree = { facilities: [] };
+  data: NavigationTree = {facilities: []};
 
   permissionService = inject(PermissionService);
   protected readonly APP_PERMISSIONS = APP_PERMISSIONS;
@@ -47,8 +47,8 @@ export class ChooseLayout implements OnInit, OnDestroy {
     private api: ApiService,
     private router: Router,
     private openLayoutsService: OpenLayoutsService
-
-  ) {}
+  ) {
+  }
 
   ngOnInit(): void {
     this.fetchNavigationTree();
@@ -75,9 +75,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
     if (type === 'layout') {
       this.router.navigate([`/dashboard`]);
     } else {
-    this.activeNewType = type;
-    this.editingItem = null;
-    this.isEditMode = false;
+      this.activeNewType = type;
+      this.editingItem = null;
+      this.isEditMode = false;
     }
   }
 
@@ -100,7 +100,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
         this.syncState();
       },
       error: () => {
-        this.data = { facilities: [] };
+        this.data = {facilities: []};
         this.hasLoadedTree = false;
         this.loadError = true;
         this.isLoading = false;
@@ -132,7 +132,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
       this.stepperValue = 1;
     }
     if (this.pendingSelection) {
-      const { type, name } = this.pendingSelection;
+      const {type, name} = this.pendingSelection;
       this.pendingSelection = null;
       this.autoSelect(type, name);
     }
@@ -145,31 +145,33 @@ export class ChooseLayout implements OnInit, OnDestroy {
   }
 
   private autoSelect(type: LayoutStep, name: string): void {
-  const fakeCallback = (step: number) => { this.stepperValue = step; };
+    const fakeCallback = (step: number) => {
+      this.stepperValue = step;
+    };
 
-  switch (type) {
-    case 'facility': {
-      const item = this.data.facilities.find(f => f.name === name);
-      if (item) this.selectFacility(item, fakeCallback);
-      break;
-    }
-    case 'room': {
-      const item = this.selectedFacility?.rooms.find((r: any) => r.name === name);
-      if (item) this.selectRoom(item, fakeCallback);
-      break;
-    }
-    case 'board': {
-      const item = this.selectedRoom?.boards.find((b: any) => b.name === name);
-      if (item) this.selectBoard(item, fakeCallback);
-      break;
-    }
-    case 'layout': {
-      const item = this.selectedBoard?.layouts.find((l: any) => l.name === name);
-      if (item) this.selectLayout(item);
-      break;
+    switch (type) {
+      case 'facility': {
+        const item = this.data.facilities.find(f => f.name === name);
+        if (item) this.selectFacility(item, fakeCallback);
+        break;
+      }
+      case 'room': {
+        const item = this.selectedFacility?.rooms.find((r: any) => r.name === name);
+        if (item) this.selectRoom(item, fakeCallback);
+        break;
+      }
+      case 'board': {
+        const item = this.selectedRoom?.boards.find((b: any) => b.name === name);
+        if (item) this.selectBoard(item, fakeCallback);
+        break;
+      }
+      case 'layout': {
+        const item = this.selectedBoard?.layouts.find((l: any) => l.name === name);
+        if (item) this.selectLayout(item);
+        break;
+      }
     }
   }
-}
 
   private resetIfSelectionMissing(): boolean {
 
@@ -179,51 +181,51 @@ export class ChooseLayout implements OnInit, OnDestroy {
     // }
 
     const selectedFacilityId = this.layoutSelectionService.getSelectedFacility();
-      if (selectedFacilityId) {
-        const facilityExists = this.data.facilities.some((facility) => facility.id === selectedFacilityId.facilityId);
-        if (!facilityExists) {
-          this.stepperValue = this.layoutSelectionService.resetFromStep('facility');
-          return true;
-        }
+    if (selectedFacilityId) {
+      const facilityExists = this.data.facilities.some((facility) => facility.id === selectedFacilityId.facilityId);
+      if (!facilityExists) {
+        this.stepperValue = this.layoutSelectionService.resetFromStep('facility');
+        return true;
       }
+    }
 
-      const selectedRoomId = this.layoutSelectionService.getSelectedRoom();
-      if (selectedRoomId) {
-        const roomExists = this.data.facilities.some((facility) =>
-          facility.rooms.some((room: any) => room.id === selectedRoomId.roomId)
-        );
-        if (!roomExists) {
-          this.stepperValue = this.layoutSelectionService.resetFromStep('room');
-          return true;
-        }
+    const selectedRoomId = this.layoutSelectionService.getSelectedRoom();
+    if (selectedRoomId) {
+      const roomExists = this.data.facilities.some((facility) =>
+        facility.rooms.some((room: any) => room.id === selectedRoomId.roomId)
+      );
+      if (!roomExists) {
+        this.stepperValue = this.layoutSelectionService.resetFromStep('room');
+        return true;
       }
+    }
 
-      const selectedBoardId = this.layoutSelectionService.getSelectedBoard();
-      if (selectedBoardId) {
-        const boardExists = this.data.facilities.some((facility) =>
-          facility.rooms.some((room: any) =>
-            room.boards.some((board: any) => board.id === selectedBoardId.boardId)
+    const selectedBoardId = this.layoutSelectionService.getSelectedBoard();
+    if (selectedBoardId) {
+      const boardExists = this.data.facilities.some((facility) =>
+        facility.rooms.some((room: any) =>
+          room.boards.some((board: any) => board.id === selectedBoardId.boardId)
+        )
+      );
+      if (!boardExists) {
+        this.stepperValue = this.layoutSelectionService.resetFromStep('board');
+        return true;
+      }
+    }
+
+    const selectedLayoutId = this.layoutSelectionService.getSelectedLayout();
+    if (selectedLayoutId) {
+      const layoutExists = this.data.facilities.some((facility) =>
+        facility.rooms.some((room: any) =>
+          room.boards.some((board: any) =>
+            board.layouts.some((layout: any) => layout.id === selectedLayoutId.layoutId)
           )
-        );
-        if (!boardExists) {
-          this.stepperValue = this.layoutSelectionService.resetFromStep('board');
-          return true;
-        }
+        )
+      );
+      if (!layoutExists) {
+        this.stepperValue = this.layoutSelectionService.resetFromStep('layout');
+        return true;
       }
-
-      const selectedLayoutId = this.layoutSelectionService.getSelectedLayout();
-      if (selectedLayoutId) {
-        const layoutExists = this.data.facilities.some((facility) =>
-          facility.rooms.some((room: any) =>
-            room.boards.some((board: any) =>
-              board.layouts.some((layout: any) => layout.id === selectedLayoutId.layoutId)
-            )
-          )
-        );
-        if (!layoutExists) {
-          this.stepperValue = this.layoutSelectionService.resetFromStep('layout');
-          return true;
-        }
     }
 
     return false;
@@ -299,7 +301,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
     const openlayouts = this.selectedBoard?.layouts ?? []
     this.openLayoutsService.remove();
-    this.openLayoutsService.set(openlayouts.map((l: any) => ({ id: l.id, name: l.name })));
+    this.openLayoutsService.set(openlayouts.map((l: any) => ({id: l.id, name: l.name})));
 
     this.layoutSelectionService.setSelectedBoard(board);
     this.layoutSelectionService.setSelectedLayout(null);
@@ -321,12 +323,12 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectLayout(layout: any) {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
-    this.router.navigate([`/dashboard/${layout.name}`]);
+    this.router.navigate([`/dashboard/${ layout.name }`]);
   }
 
-  private pendingSelection: {type: LayoutStep, name: string} | null = null;
+  private pendingSelection: { type: LayoutStep, name: string } | null = null;
 
-  onItemAdded(event: {type: LayoutStep, name: string}): void {
+  onItemAdded(event: { type: LayoutStep, name: string }): void {
     this.pendingSelection = event;
     this.fetchNavigationTree();
   }

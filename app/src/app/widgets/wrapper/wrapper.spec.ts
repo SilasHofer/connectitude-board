@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
-import {WrapperComponent } from './wrapper';
+import { WrapperComponent } from './wrapper';
 
 describe('Wrapper', () => {
   let component: WrapperComponent;
@@ -10,7 +9,7 @@ describe('Wrapper', () => {
     await TestBed.configureTestingModule({
       imports: [WrapperComponent]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(WrapperComponent);
     component = fixture.componentInstance;

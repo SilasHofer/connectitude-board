@@ -51,6 +51,6 @@ export class KpiDataFacadeService {
       return 'neutral';
     });
 
-    return { current, previous, trend };
+    return {current, previous, trend};
   }
 }

@@ -15,11 +15,10 @@ import { LayoutActionsService } from '../services/layout-actions.service';
 export class LayoutComponent {
 
 
-
   constructor(public actions: LayoutActionsService) {}
-  
+
   onLockClick() {
-      this.actions.triggerLock();
+    this.actions.triggerLock();
   }
 
   handleSaveLayout() {

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../services/api.service';
 import { ButtonModule } from 'primeng/button';
@@ -11,11 +11,10 @@ import { ButtonModule } from 'primeng/button';
   styleUrl: './test.scss',
 })
 export class TestComponent {
+  private api = inject(ApiService);
   machines = signal<any[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
-
-  constructor(private api: ApiService) {}
 
   fetchMachines(): void {
     this.loading.set(true);

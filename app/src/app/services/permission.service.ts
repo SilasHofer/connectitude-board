@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { APP_PERMISSIONS, AppPermission, AppRole, DEFAULT_ROLE, getPermissionsForRole, isAppRole } from './permissions';
 
 export interface MockUser {

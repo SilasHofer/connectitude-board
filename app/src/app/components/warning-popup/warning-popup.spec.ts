@@ -10,7 +10,7 @@ describe('WarningPopup', () => {
     await TestBed.configureTestingModule({
       imports: [WarningPopup]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(WarningPopup);
     component = fixture.componentInstance;

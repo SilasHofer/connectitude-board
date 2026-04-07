@@ -10,7 +10,7 @@ describe('FiveS', () => {
     await TestBed.configureTestingModule({
       imports: [FiveS]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(FiveS);
     component = fixture.componentInstance;

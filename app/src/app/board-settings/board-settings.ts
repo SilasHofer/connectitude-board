@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -214,10 +214,10 @@ export class BoardSettings implements OnInit {
       board: this.api.getNodeByTypeAndId<BoardNode>('board', boardId),
       layouts: this.api.getLayouts(),
     }).subscribe({
-      next: ({ board, layouts }) => {
+      next: ({board, layouts}) => {
         this.board = board;
         this.availableLayouts = layouts;
-        this.layoutSelection.setSelectedBoard({ id: String(board.id), name: board.name });
+        this.layoutSelection.setSelectedBoard({id: String(board.id), name: board.name});
         this.isLoading = false;
       },
       error: () => {
@@ -251,7 +251,7 @@ export class BoardSettings implements OnInit {
       }
 
       if (error.status > 0) {
-        return `Could not save layouts to this board. (${error.status})`;
+        return `Could not save layouts to this board. (${ error.status })`;
       }
     }
 

@@ -10,7 +10,7 @@ describe('ChooseLayout', () => {
     await TestBed.configureTestingModule({
       imports: [ChooseLayout]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(ChooseLayout);
     component = fixture.componentInstance;

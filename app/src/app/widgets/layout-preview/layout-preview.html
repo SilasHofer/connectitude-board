@@ -4,48 +4,48 @@
   </div>
 
   @if (layoutPreviews.length > 0) {
-  <div class="previews-grid">
-    @for (preview of layoutPreviews; track preview.id) {
-    <div
-      class="preview-card"
-      [class.selected]="isSelected(preview)"
-      (click)="selectLayout(preview.id)"
-    >
-      <div class="preview-header">
-        <span class="layout-id">{{ preview.name || ('Layout ' + preview.id) }}</span>
-        <span class="widget-count">{{ preview.widgetCount }} widget{{ preview.widgetCount !== 1 ? 's' : '' }}</span>
-      </div>
-
-      <div class="preview-image-container">
-        @if (preview.loading) {
-          <div class="loading-spinner">
-            <div class="spinner"></div>
-            <span>Generating...</span>
+    <div class="previews-grid">
+      @for (preview of layoutPreviews; track preview.id) {
+        <div
+          class="preview-card"
+          [class.selected]="isSelected(preview)"
+          (click)="selectLayout(preview.id)"
+        >
+          <div class="preview-header">
+            <span class="layout-id">{{ preview.name || ('Layout ' + preview.id) }}</span>
+            <span class="widget-count">{{ preview.widgetCount }} widget{{ preview.widgetCount !== 1 ? 's' : '' }}</span>
           </div>
-        }
 
-        <div class="error-state" *ngIf="preview.error && !preview.loading">
-          <span>⚠</span>
-          <span>Preview failed</span>
+          <div class="preview-image-container">
+            @if (preview.loading) {
+              <div class="loading-spinner">
+                <div class="spinner"></div>
+                <span>Generating...</span>
+              </div>
+            }
+
+            <div class="error-state" *ngIf="preview.error && !preview.loading">
+              <span>⚠</span>
+              <span>Preview failed</span>
+            </div>
+
+            @if (preview.imageUrl && !preview.loading && !preview.error) {
+              <img
+                [src]="preview.imageUrl"
+                [alt]="(preview.name || ('Layout ' + preview.id)) + ' preview'"
+                class="preview-image"
+              />
+            }
+          </div>
         </div>
-
-        @if (preview.imageUrl && !preview.loading && !preview.error) {
-          <img
-            [src]="preview.imageUrl"
-            [alt]="(preview.name || ('Layout ' + preview.id)) + ' preview'"
-            class="preview-image"
-          />
-        }
-      </div>
+      }
     </div>
   }
-  </div>
-}
 
-@if (layoutPreviews.length === 0) {
-  <div class="empty-state">
-    <p>No saved layouts found</p>
-    <small>Save a layout from the dashboard to see previews here</small>
-  </div>
-}
+  @if (layoutPreviews.length === 0) {
+    <div class="empty-state">
+      <p>No saved layouts found</p>
+      <small>Save a layout from the dashboard to see previews here</small>
+    </div>
+  }
 </div>

@@ -8,7 +8,7 @@ describe('Navbar', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Navbar, RouterTestingModule] 
+      imports: [Navbar, RouterTestingModule]
     }).compileComponents();
 
     fixture = TestBed.createComponent(Navbar);

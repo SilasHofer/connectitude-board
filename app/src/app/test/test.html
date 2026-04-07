@@ -13,12 +13,12 @@
 @if (!loading() && machines().length > 0) {
   <table>
     <thead>
-      <tr>
-        <th>ID</th>
-        <th>Name</th>
-        <th>Node ID</th>
-        <th>Enabled</th>
-      </tr>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Node ID</th>
+      <th>Enabled</th>
+    </tr>
     </thead>
     <tbody>
       @for (machine of machines(); track machine.id) {

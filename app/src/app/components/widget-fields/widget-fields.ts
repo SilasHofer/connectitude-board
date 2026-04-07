@@ -83,12 +83,15 @@ export class WidgetFieldsComponent implements OnChanges {
   get hasSettings(): boolean {
     return this.fields.length > 0;
   }
+
   get hasColors(): boolean {
     return this.fields.some(f => f.type === 'color');
   }
+
   get colorFields(): InputField[] {
     return this.fields.filter(f => f.type === 'color');
   }
+
   get hasThresholds(): boolean {
     return this.fields.some(f => f.key === 'thresholdBad');
   }
@@ -100,6 +103,7 @@ export class WidgetFieldsComponent implements OnChanges {
   set thresholdBad(v: number) {
     this.setThreshold('thresholdBad', v);
   }
+
   get thresholdGood(): number {
     return this.getThreshold('thresholdGood', 100);
   }
@@ -110,21 +114,23 @@ export class WidgetFieldsComponent implements OnChanges {
 
   get badSliderGradient(): string {
     const pct = this.thresholdBad;
-    return `linear-gradient(to right, #EF5350 0%, #EF5350 ${pct}%, #FFFFFF ${pct}%, #FFFFFF 100%)`;
+    return `linear-gradient(to right, #EF5350 0%, #EF5350 ${ pct }%, #FFFFFF ${ pct }%, #FFFFFF 100%)`;
   }
 
   get goodSliderGradient(): string {
     const pct = this.thresholdGood;
-    return `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, #82C341 ${pct}%, #82C341 100%)`;
+    return `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${ pct }%, #82C341 ${ pct }%, #82C341 100%)`;
   }
 
   labelFor(key: string): string {
     if (key === 'nodeId') return 'Machine';
     return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
   }
+
   isThresholdField(key: string): boolean {
     return ['thresholdBad', 'thresholdGood'].includes(key);
   }
+
   isColorField(key: string): boolean {
     return ['colorGood', 'colorOk', 'colorBad'].includes(key);
   }

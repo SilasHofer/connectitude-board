@@ -20,10 +20,10 @@ export type AppPermission = typeof APP_PERMISSIONS[keyof typeof APP_PERMISSIONS]
 export type AppRole = typeof APP_ROLES[keyof typeof APP_ROLES];
 
 export const ROLE_OPTIONS: ReadonlyArray<{ value: AppRole; label: string }> = [
-  { value: APP_ROLES.kiosk, label: 'Kiosk' },
-  { value: APP_ROLES.operator, label: 'Operator' },
-  { value: APP_ROLES.teamLeader, label: 'Team Leader' },
-  { value: APP_ROLES.admin, label: 'Admin' },
+  {value: APP_ROLES.kiosk, label: 'Kiosk'},
+  {value: APP_ROLES.operator, label: 'Operator'},
+  {value: APP_ROLES.teamLeader, label: 'Team Leader'},
+  {value: APP_ROLES.admin, label: 'Admin'},
 ];
 
 export const ALL_ROLES: readonly AppRole[] = Object.values(APP_ROLES);

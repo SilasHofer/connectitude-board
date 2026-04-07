@@ -3,7 +3,6 @@ import { AddWidgetComponent } from './add-widget';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { DataViewModule } from 'primeng/dataview';
-import { By } from '@angular/platform-browser';
 
 describe('AddWidgetComponent', () => {
   let component: AddWidgetComponent;
@@ -11,8 +10,8 @@ describe('AddWidgetComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ AddWidgetComponent ],
-      imports: [ DialogModule, ButtonModule, DataViewModule ]
+      declarations: [AddWidgetComponent],
+      imports: [DialogModule, ButtonModule, DataViewModule]
     }).compileComponents();
   });
 
@@ -44,7 +43,7 @@ describe('AddWidgetComponent', () => {
     component.selectWidget(widget);
 
     // Simulate click at x=100, y=200
-    const event = { clientX: 100, clientY: 200 } as MouseEvent;
+    const event = {clientX: 100, clientY: 200} as MouseEvent;
     component.onScreenClick(event);
 
     expect(component.awaitingPlacement).toBeNull();

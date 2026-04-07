@@ -20,7 +20,7 @@
         label="Add Audit"
         icon="pi pi-plus"
         (click)="openAddDialog()"
-        [style]="{'margin-left': 'auto'}" />
+        [style]="{'margin-left': 'auto'}"/>
     </div>
 
     @if (board.auditItems.length === 0) {
@@ -93,128 +93,83 @@
   [baseZIndex]="10000"
   [style]="{ maxWidth: '700px', width: '90vw' }"
   (onHide)="onEditDialogClose()">
-    <div class="p-fluid">
-      <div class="p-field">
-        <label for="area">Area/Station</label>
-        <input id="area" type="text" pInputText [(ngModel)]="newArea" placeholder="e.g., Production Line 1" />
-      </div>
+  <div class="p-fluid">
+    <div class="p-field">
+      <label for="area">Area/Station</label>
+      <input id="area" type="text" pInputText [(ngModel)]="newArea" placeholder="e.g., Production Line 1"/>
+    </div>
 
-      @if (newTaskDefinitions.length > 0) {
-        <div class="scores-section">
-          <h4>Rate Tasks (1-5)</h4>
+    @if (newTaskDefinitions.length > 0) {
+      <div class="scores-section">
+        <h4>Rate Tasks (1-5)</h4>
 
-          @for (category of categories; track category.key) {
-            @if (hasTasksInCategory(category.key)) {
-              <div class="category-section-dialog">
-                <div class="category-header-with-add">
-                  <h5 class="category-title">{{ category.label }}</h5>
-                  <button 
+        @for (category of categories; track category.key) {
+          @if (hasTasksInCategory(category.key)) {
+            <div class="category-section-dialog">
+              <div class="category-header-with-add">
+                <h5 class="category-title">{{ category.label }}</h5>
+                <button
+                  type="button"
+                  class="add-task-inline-btn"
+                  (click)="selectedCategory = category.key; showAddTaskInline = true"
+                  title="Add task to this category">
+                  <i class="pi pi-plus"></i>
+                </button>
+              </div>
+              @for (task of getTasksByCategory(category.key); track task.id) {
+                <div class="score-field-with-delete">
+                  <div class="score-field">
+                    <label [for]="'task-' + task.id">{{ task.name }}</label>
+                    <p-inputNumber
+                      [id]="'task-' + task.id"
+                      [(ngModel)]="newScores[task.id]"
+                      [min]="1"
+                      [max]="5"
+                      [showButtons]="true"
+                      buttonLayout="horizontal"
+                      decrementButtonClass="p-button-secondary"
+                      incrementButtonClass="p-button-secondary"
+                      incrementButtonIcon="pi pi-plus"
+                      decrementButtonIcon="pi pi-minus"
+                    >
+                    </p-inputNumber>
+                  </div>
+                  <button
                     type="button"
-                    class="add-task-inline-btn"
-                    (click)="selectedCategory = category.key; showAddTaskInline = true"
-                    title="Add task to this category">
-                    <i class="pi pi-plus"></i>
+                    class="delete-task-btn"
+                    (click)="deleteTask(task.id)"
+                    title="Delete this task">
+                    <i class="pi pi-trash"></i>
                   </button>
                 </div>
-                @for (task of getTasksByCategory(category.key); track task.id) {
-                  <div class="score-field-with-delete">
-                    <div class="score-field">
-                      <label [for]="'task-' + task.id">{{ task.name }}</label>
-                      <p-inputNumber
-                        [id]="'task-' + task.id"
-                        [(ngModel)]="newScores[task.id]"
-                        [min]="1"
-                        [max]="5"
-                        [showButtons]="true"
-                        buttonLayout="horizontal"
-                        decrementButtonClass="p-button-secondary"
-                        incrementButtonClass="p-button-secondary"
-                        incrementButtonIcon="pi pi-plus"
-                        decrementButtonIcon="pi pi-minus"
-                        >
-                      </p-inputNumber>
-                    </div>
-                    <button
-                      type="button"
-                      class="delete-task-btn"
-                      (click)="deleteTask(task.id)"
-                      title="Delete this task">
-                      <i class="pi pi-trash"></i>
-                    </button>
-                  </div>
-                }
-                @if (showAddTaskInline && selectedCategory === category.key) {
-                  <div class="inline-task-add">
-                    <input 
-                      type="text" 
-                      pInputText 
-                      [(ngModel)]="newTaskName" 
-                      placeholder="New task name..."
-                      (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
-                      class="inline-task-input" />
-                    <p-button 
-                      icon="pi pi-check" 
-                      (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
-                      [disabled]="!newTaskName || newTaskName.trim() === ''"
-                      size="small" />
-                    <p-button 
-                      icon="pi pi-times" 
-                      (click)="showAddTaskInline = false; newTaskName = ''"
-                      severity="secondary"
-                      size="small" />
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="category-section-dialog empty-category">
-                <div class="category-header-with-add">
-                  <h5 class="category-title">{{ category.label }}</h5>
-                  <button 
-                    type="button"
-                    class="add-task-inline-btn"
-                    (click)="selectedCategory = category.key; showAddTaskInline = true"
-                    title="Add task to this category">
-                    <i class="pi pi-plus"></i>
-                  </button>
+              }
+              @if (showAddTaskInline && selectedCategory === category.key) {
+                <div class="inline-task-add">
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="newTaskName"
+                    placeholder="New task name..."
+                    (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                    class="inline-task-input"/>
+                  <p-button
+                    icon="pi pi-check"
+                    (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                    [disabled]="!newTaskName || newTaskName.trim() === ''"
+                    size="small"/>
+                  <p-button
+                    icon="pi pi-times"
+                    (click)="showAddTaskInline = false; newTaskName = ''"
+                    severity="secondary"
+                    size="small"/>
                 </div>
-                @if (showAddTaskInline && selectedCategory === category.key) {
-                  <div class="inline-task-add">
-                    <input 
-                      type="text" 
-                      pInputText 
-                      [(ngModel)]="newTaskName" 
-                      placeholder="New task name..."
-                      (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
-                      class="inline-task-input" />
-                    <p-button 
-                      icon="pi pi-check" 
-                      (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
-                      [disabled]="!newTaskName || newTaskName.trim() === ''"
-                      size="small" />
-                    <p-button 
-                      icon="pi pi-times" 
-                      (click)="showAddTaskInline = false; newTaskName = ''"
-                      severity="secondary"
-                      size="small" />
-                  </div>
-                } @else {
-                  <p class="empty-category-text">No tasks yet. Click + to add one.</p>
-                }
-              </div>
-            }
-          }
-        </div>
-      } @else {
-        <div class="scores-section">
-          <!-- <h4>Add Tasks to Rate (1-5)</h4>
-          <div class="empty-state-inline">
-            <p>Click the <i class="pi pi-plus"></i> button under each category below to add your first tasks.</p>
-          </div> -->
-          @for (category of categories; track category.key) {
+              }
+            </div>
+          } @else {
             <div class="category-section-dialog empty-category">
               <div class="category-header-with-add">
                 <h5 class="category-title">{{ category.label }}</h5>
-                <button 
+                <button
                   type="button"
                   class="add-task-inline-btn"
                   (click)="selectedCategory = category.key; showAddTaskInline = true"
@@ -224,44 +179,89 @@
               </div>
               @if (showAddTaskInline && selectedCategory === category.key) {
                 <div class="inline-task-add">
-                  <input 
-                    type="text" 
-                    pInputText 
-                    [(ngModel)]="newTaskName" 
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="newTaskName"
                     placeholder="New task name..."
                     (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
-                    class="inline-task-input" />
-                  <p-button 
-                    icon="pi pi-check" 
+                    class="inline-task-input"/>
+                  <p-button
+                    icon="pi pi-check"
                     (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
                     [disabled]="!newTaskName || newTaskName.trim() === ''"
-                    size="small" />
-                  <p-button 
-                    icon="pi pi-times" 
+                    size="small"/>
+                  <p-button
+                    icon="pi pi-times"
                     (click)="showAddTaskInline = false; newTaskName = ''"
                     severity="secondary"
-                    size="small" />
+                    size="small"/>
                 </div>
               } @else {
-                <p class="empty-category-text">Click + to add a task</p>
+                <p class="empty-category-text">No tasks yet. Click + to add one.</p>
               }
             </div>
           }
-        </div>
-      }
-
-      <div class="p-field">
-        <label for="notes">Notes (Optional)</label>
-        <input id="notes" type="text" pInputText [(ngModel)]="newNotes" placeholder="Additional comments..." />
+        }
       </div>
-    </div>
+    } @else {
+      <div class="scores-section">
+        <!-- <h4>Add Tasks to Rate (1-5)</h4>
+        <div class="empty-state-inline">
+          <p>Click the <i class="pi pi-plus"></i> button under each category below to add your first tasks.</p>
+        </div> -->
+        @for (category of categories; track category.key) {
+          <div class="category-section-dialog empty-category">
+            <div class="category-header-with-add">
+              <h5 class="category-title">{{ category.label }}</h5>
+              <button
+                type="button"
+                class="add-task-inline-btn"
+                (click)="selectedCategory = category.key; showAddTaskInline = true"
+                title="Add task to this category">
+                <i class="pi pi-plus"></i>
+              </button>
+            </div>
+            @if (showAddTaskInline && selectedCategory === category.key) {
+              <div class="inline-task-add">
+                <input
+                  type="text"
+                  pInputText
+                  [(ngModel)]="newTaskName"
+                  placeholder="New task name..."
+                  (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                  class="inline-task-input"/>
+                <p-button
+                  icon="pi pi-check"
+                  (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                  [disabled]="!newTaskName || newTaskName.trim() === ''"
+                  size="small"/>
+                <p-button
+                  icon="pi pi-times"
+                  (click)="showAddTaskInline = false; newTaskName = ''"
+                  severity="secondary"
+                  size="small"/>
+              </div>
+            } @else {
+              <p class="empty-category-text">Click + to add a task</p>
+            }
+          </div>
+        }
+      </div>
+    }
 
-    <div class="dialog-actions">
-      @if (showEditDialog) {
-        <p-button label="Delete" class="delete" (click)="deleteItem()" />
-        <p-button label="Save" (click)="editItem()" [disabled]="!newArea || newArea.trim() === ''" />
-      } @else {
-        <p-button label="Add" (click)="addItem()" [disabled]="!newArea || newArea.trim() === ''" />
-      }
+    <div class="p-field">
+      <label for="notes">Notes (Optional)</label>
+      <input id="notes" type="text" pInputText [(ngModel)]="newNotes" placeholder="Additional comments..."/>
     </div>
+  </div>
+
+  <div class="dialog-actions">
+    @if (showEditDialog) {
+      <p-button label="Delete" class="delete" (click)="deleteItem()"/>
+      <p-button label="Save" (click)="editItem()" [disabled]="!newArea || newArea.trim() === ''"/>
+    } @else {
+      <p-button label="Add" (click)="addItem()" [disabled]="!newArea || newArea.trim() === ''"/>
+    }
+  </div>
 </p-dialog>

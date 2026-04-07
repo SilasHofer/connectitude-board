@@ -10,7 +10,7 @@ describe('AddNavigationPoint', () => {
     await TestBed.configureTestingModule({
       imports: [AddNavigationPoint]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(AddNavigationPoint);
     component = fixture.componentInstance;

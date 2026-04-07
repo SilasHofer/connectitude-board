@@ -20,7 +20,7 @@
         label="Add Audit"
         icon="pi pi-plus"
         (click)="showAddDialog = true"
-        [style]="{'margin-left': 'auto'}" />
+        [style]="{'margin-left': 'auto'}"/>
     </div>
 
     <div class="audit-items">
@@ -99,108 +99,108 @@
   [baseZIndex]="10000"
   [style]="{ maxWidth: '600px' }"
   (onHide)="onEditDialogClose()">
-    <div class="p-fluid">
-      <div class="p-field">
-        <label for="area">Area/Station</label>
-        <input id="area" type="text" pInputText [(ngModel)]="newArea" placeholder="e.g., Production Line 1" />
+  <div class="p-fluid">
+    <div class="p-field">
+      <label for="area">Area/Station</label>
+      <input id="area" type="text" pInputText [(ngModel)]="newArea" placeholder="e.g., Production Line 1"/>
+    </div>
+
+    <div class="scores-section">
+      <h4>Scores (1-5)</h4>
+
+      <div class="p-field score-field">
+        <label for="sort">Sort (Seiri)</label>
+        <p-inputNumber
+          id="sort"
+          [(ngModel)]="newScores.sort"
+          [min]="1"
+          [max]="5"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          decrementButtonClass="p-button-secondary"
+          incrementButtonClass="p-button-secondary"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus">
+        </p-inputNumber>
       </div>
 
-      <div class="scores-section">
-        <h4>Scores (1-5)</h4>
-
-        <div class="p-field score-field">
-          <label for="sort">Sort (Seiri)</label>
-          <p-inputNumber
-            id="sort"
-            [(ngModel)]="newScores.sort"
-            [min]="1"
-            [max]="5"
-            [showButtons]="true"
-            buttonLayout="horizontal"
-            decrementButtonClass="p-button-secondary"
-            incrementButtonClass="p-button-secondary"
-            incrementButtonIcon="pi pi-plus"
-            decrementButtonIcon="pi pi-minus">
-          </p-inputNumber>
-        </div>
-
-        <div class="p-field score-field">
-          <label for="setInOrder">Set In Order (Seiton)</label>
-          <p-inputNumber
-            id="setInOrder"
-            [(ngModel)]="newScores.setInOrder"
-            [min]="1"
-            [max]="5"
-            [showButtons]="true"
-            buttonLayout="horizontal"
-            decrementButtonClass="p-button-secondary"
-            incrementButtonClass="p-button-secondary"
-            incrementButtonIcon="pi pi-plus"
-            decrementButtonIcon="pi pi-minus">
-          </p-inputNumber>
-        </div>
-
-        <div class="p-field score-field">
-          <label for="shine">Shine (Seiso)</label>
-          <p-inputNumber
-            id="shine"
-            [(ngModel)]="newScores.shine"
-            [min]="1"
-            [max]="5"
-            [showButtons]="true"
-            buttonLayout="horizontal"
-            decrementButtonClass="p-button-secondary"
-            incrementButtonClass="p-button-secondary"
-            incrementButtonIcon="pi pi-plus"
-            decrementButtonIcon="pi pi-minus">
-          </p-inputNumber>
-        </div>
-
-        <div class="p-field score-field">
-          <label for="standardize">Standardize (Seiketsu)</label>
-          <p-inputNumber
-            id="standardize"
-            [(ngModel)]="newScores.standardize"
-            [min]="1"
-            [max]="5"
-            [showButtons]="true"
-            buttonLayout="horizontal"
-            decrementButtonClass="p-button-secondary"
-            incrementButtonClass="p-button-secondary"
-            incrementButtonIcon="pi pi-plus"
-            decrementButtonIcon="pi pi-minus">
-          </p-inputNumber>
-        </div>
-
-        <div class="p-field score-field">
-          <label for="sustain">Sustain (Shitsuke)</label>
-          <p-inputNumber
-            id="sustain"
-            [(ngModel)]="newScores.sustain"
-            [min]="1"
-            [max]="5"
-            [showButtons]="true"
-            buttonLayout="horizontal"
-            decrementButtonClass="p-button-secondary"
-            incrementButtonClass="p-button-secondary"
-            incrementButtonIcon="pi pi-plus"
-            decrementButtonIcon="pi pi-minus">
-          </p-inputNumber>
-        </div>
+      <div class="p-field score-field">
+        <label for="setInOrder">Set In Order (Seiton)</label>
+        <p-inputNumber
+          id="setInOrder"
+          [(ngModel)]="newScores.setInOrder"
+          [min]="1"
+          [max]="5"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          decrementButtonClass="p-button-secondary"
+          incrementButtonClass="p-button-secondary"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus">
+        </p-inputNumber>
       </div>
 
-      <div class="p-field">
-        <label for="notes">Notes (Optional)</label>
-        <input id="notes" type="text" pInputText [(ngModel)]="newNotes" placeholder="Additional comments..." />
+      <div class="p-field score-field">
+        <label for="shine">Shine (Seiso)</label>
+        <p-inputNumber
+          id="shine"
+          [(ngModel)]="newScores.shine"
+          [min]="1"
+          [max]="5"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          decrementButtonClass="p-button-secondary"
+          incrementButtonClass="p-button-secondary"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus">
+        </p-inputNumber>
+      </div>
+
+      <div class="p-field score-field">
+        <label for="standardize">Standardize (Seiketsu)</label>
+        <p-inputNumber
+          id="standardize"
+          [(ngModel)]="newScores.standardize"
+          [min]="1"
+          [max]="5"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          decrementButtonClass="p-button-secondary"
+          incrementButtonClass="p-button-secondary"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus">
+        </p-inputNumber>
+      </div>
+
+      <div class="p-field score-field">
+        <label for="sustain">Sustain (Shitsuke)</label>
+        <p-inputNumber
+          id="sustain"
+          [(ngModel)]="newScores.sustain"
+          [min]="1"
+          [max]="5"
+          [showButtons]="true"
+          buttonLayout="horizontal"
+          decrementButtonClass="p-button-secondary"
+          incrementButtonClass="p-button-secondary"
+          incrementButtonIcon="pi pi-plus"
+          decrementButtonIcon="pi pi-minus">
+        </p-inputNumber>
       </div>
     </div>
 
-    <div class="dialog-actions">
-      @if (showEditDialog) {
-        <p-button label="Delete" class="delete" (click)="deleteItem()" />
-        <p-button label="Save" (click)="editItem()" [disabled]="!newArea || newArea.trim() === ''" />
-      } @else {
-        <p-button label="Add" (click)="addItem()" [disabled]="!newArea || newArea.trim() === ''" />
-      }
+    <div class="p-field">
+      <label for="notes">Notes (Optional)</label>
+      <input id="notes" type="text" pInputText [(ngModel)]="newNotes" placeholder="Additional comments..."/>
     </div>
+  </div>
+
+  <div class="dialog-actions">
+    @if (showEditDialog) {
+      <p-button label="Delete" class="delete" (click)="deleteItem()"/>
+      <p-button label="Save" (click)="editItem()" [disabled]="!newArea || newArea.trim() === ''"/>
+    } @else {
+      <p-button label="Add" (click)="addItem()" [disabled]="!newArea || newArea.trim() === ''"/>
+    }
+  </div>
 </p-dialog>

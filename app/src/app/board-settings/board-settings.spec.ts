@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { BoardSettings } from './board-settings';
 import { ApiService } from '../services/api.service';
@@ -23,13 +23,13 @@ describe('BoardSettings', () => {
         name: 'Production Board',
         roomId: 2,
         room: null,
-        layouts: [{ id: 10, name: 'Layout A', boardId: 7, board: null }],
+        layouts: [{id: 10, name: 'Layout A', boardId: 7, board: null}],
       } as any)
     );
     apiService.getLayouts.and.returnValue(
       of([
-        { id: 10, name: 'layout-a', displayName: 'Layout A', widgets: [] },
-        { id: 11, name: 'layout-b', displayName: 'Layout B', widgets: [] },
+        {id: 10, name: 'layout-a', displayName: 'Layout A', widgets: []},
+        {id: 11, name: 'layout-b', displayName: 'Layout B', widgets: []},
       ])
     );
     apiService.updateLayout.and.returnValue(of({} as any));
@@ -40,7 +40,7 @@ describe('BoardSettings', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            paramMap: of(convertToParamMap({ type: 'board', id: '7' })),
+            paramMap: of(convertToParamMap({type: 'board', id: '7'})),
           },
         },
         {
@@ -56,7 +56,7 @@ describe('BoardSettings', () => {
         {
           provide: LayoutSelectionService,
           useValue: {
-            getSelectedBoard: () => ({ boardId: '7', boardName: 'Production Board' }),
+            getSelectedBoard: () => ({boardId: '7', boardName: 'Production Board'}),
             setSelectedBoard: () => undefined,
           },
         },

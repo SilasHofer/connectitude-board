@@ -11,17 +11,18 @@ export interface SqcdpCommentTask {
   createdAt: string;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class SqcdpCommentsService {
   private readonly baseUrl = '/api/sqcdpcomments';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+  }
 
   getComments(widgetType: string): Observable<SqcdpCommentTask[]> {
-    return this.http.get<SqcdpCommentTask[]>(`${this.baseUrl}/${encodeURIComponent(widgetType)}`);
+    return this.http.get<SqcdpCommentTask[]>(`${ this.baseUrl }/${ encodeURIComponent(widgetType) }`);
   }
 
   saveComments(widgetType: string, tasks: SqcdpCommentTask[]): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/${encodeURIComponent(widgetType)}`, tasks);
+    return this.http.put<void>(`${ this.baseUrl }/${ encodeURIComponent(widgetType) }`, tasks);
   }
 }

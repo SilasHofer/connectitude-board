@@ -1,5 +1,5 @@
-import { Component, inject, signal, OnDestroy, OnInit} from '@angular/core';
-import { CommonModule, getLocaleMonthNames } from '@angular/common';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayoutRegistryService } from '../../services/layout-registry.service';
@@ -42,8 +42,8 @@ export class Navbar implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
 
   stateOptions = [
-    { label: 'Edit', value: 'edit', icon: '/icons/edit.png', constant: false },
-    { label: 'Production', value: 'production', icon: '/icons/play.png', constant: false },
+    {label: 'Edit', value: 'edit', icon: '/icons/edit.png', constant: false},
+    {label: 'Production', value: 'production', icon: '/icons/play.png', constant: false},
   ];
 
   value = 'edit';
@@ -58,11 +58,11 @@ export class Navbar implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subs.push(
-      this.boardHandler.cursorPosition$.subscribe(({ x, y }) => {
+      this.boardHandler.cursorPosition$.subscribe(({x, y}) => {
         this.cursorX.set(x);
         this.cursorY.set(y);
       }),
-      this.boardHandler.cursorClick$.subscribe(({ x, y }) => {
+      this.boardHandler.cursorClick$.subscribe(({x, y}) => {
         this.cursorX.set(x);
         this.cursorY.set(y);
         this.showClickRipple.set(true);
@@ -82,7 +82,7 @@ export class Navbar implements OnInit, OnDestroy {
           this.updateDisabled();
         }
       }),
-       this.openLayoutsService.openLayouts$.subscribe(layouts => {
+      this.openLayoutsService.openLayouts$.subscribe(layouts => {
         this.openlayouts = layouts;
         console.log('Open layouts updated', layouts);
       })
@@ -150,7 +150,8 @@ export class Navbar implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
   }
+
   reloadPage(): void {
-  window.location.reload();
-}
+    window.location.reload();
+  }
 }

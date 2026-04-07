@@ -10,7 +10,7 @@ describe('WidgetDetails', () => {
     await TestBed.configureTestingModule({
       imports: [WidgetDetails]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(WidgetDetails);
     component = fixture.componentInstance;

@@ -10,7 +10,7 @@ describe('WidgetMenu', () => {
     await TestBed.configureTestingModule({
       imports: [WidgetMenu]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(WidgetMenu);
     component = fixture.componentInstance;
