@@ -7,41 +7,10 @@
 
   <div class="settings-layout">
     <div class="settings-left">
-      @if (hasSettings) {
-        <div class="settings-form">
-          @for (field of fields; track field.key) {
-            <div class="setting-row" *ngIf="field.editable && !isThresholdField(field.key)">
-              <label [for]="field.key">{{ labelFor(field.key) }}</label>
-              @if (field.type === 'boolean') {
-                <input type="checkbox" [id]="field.key" [(ngModel)]="field.value" (change)="onFieldChange()" class="checkbox-input" />
-              } @else if (field.type === 'number') {
-                <input type="number" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()" class="text-input" />
-              } @else {
-                <input type="text" [id]="field.key" [(ngModel)]="field.value" (input)="onFieldChange()" class="text-input" />
-              }
-            </div>
-          }
-          @if (hasThresholds) {
-            <div class="setting-row threshold-group">
-              <label>Thresholds</label>
-              <div class="threshold-sliders">
-                <div class="threshold-slider">
-                  <span class="threshold-label bad">Bad</span>
-                  <input type="range" min="0" max="100" [(ngModel)]="thresholdBad" (input)="onThresholdChange('bad')" />
-                  <span class="threshold-value">{{ thresholdBad }}</span>
-                </div>
-                <div class="threshold-slider">
-                  <span class="threshold-label good">Good</span>
-                  <input type="range" min="0" max="100" [(ngModel)]="thresholdGood" (input)="onThresholdChange('good')" />
-                  <span class="threshold-value">{{ thresholdGood }}</span>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="no-settings">This widget has no configurable settings.</p>
-      }
+      <app-widget-fields
+        [widgetType]="widgetName"
+        (fieldChange)="renderPreview()"
+      />
       <button class="add-widget-btn" (click)="addWidget($event)">
         <img src="/icons/cross.png" alt="add">
         Add Widget

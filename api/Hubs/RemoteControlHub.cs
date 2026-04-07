@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using Api.Services;
-using Api.Models.RemoteControl;
+using Api.Models;
 using Api.Realtime;
 
 namespace Api.Hubs;

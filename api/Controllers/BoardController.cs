@@ -51,6 +51,15 @@ namespace api.Controllers
             if (await _context.Boards.AnyAsync(b => b.Name == board.Name))
                 return Conflict($"Board with name '{board.Name}' already exists.");
 
+            // Require RoomId
+            if (board.RoomId == 0)
+                return BadRequest("RoomId is required.");
+
+            // Validate Room exists
+            var room = await _context.Rooms.FindAsync(board.RoomId);
+            if (room == null)
+                return BadRequest($"Room with id {board.RoomId} does not exist.");
+
             // Accept FK-based payloads and ignore nested navigation objects from clients.
             board.Room = null;
 

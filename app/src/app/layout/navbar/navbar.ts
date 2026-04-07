@@ -1,14 +1,17 @@
-import { Component, inject, signal, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, signal, OnDestroy, OnInit} from '@angular/core';
+import { CommonModule, getLocaleMonthNames } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayoutRegistryService } from '../../services/layout-registry.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
+import { PermissionService } from '../../services/permission.service';
+import { APP_PERMISSIONS } from '../../services/permissions';
 import { FormsModule } from '@angular/forms';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { QrOverlayComponent } from '../../features/remote-control/qr-overlay/qr-overlay.component';
 import { BoardRemoteHandlerService } from '../../features/remote-control/services/board-remote-handler.service';
 import { RemoteSessionService } from '../../features/remote-control/services/remote-session.service';
+import { OpenLayoutsService } from '../../services/localstorage.service';
 
 @Component({
   selector: 'app-navbar',
@@ -18,10 +21,15 @@ import { RemoteSessionService } from '../../features/remote-control/services/rem
   styleUrls: ['./navbar.scss'],
 })
 export class Navbar implements OnInit, OnDestroy {
+
   registry = inject(LayoutRegistryService);
   router = inject(Router);
   private boardHandler = inject(BoardRemoteHandlerService);
   private sessionService = inject(RemoteSessionService);
+  private openLayoutsService = inject(OpenLayoutsService);
+  openlayouts: { id: string; name: string }[] = [];
+  permissions = inject(PermissionService);
+  protected readonly appPermissions = APP_PERMISSIONS;
   lockRoute = "icons/play.png";
   Locktext = "Production Mode";
 
@@ -41,6 +49,10 @@ export class Navbar implements OnInit, OnDestroy {
   value = 'edit';
 
   constructor(public actions: LayoutActionsService) {
+    // if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
+    //   this.stateOptions = this.stateOptions.filter(opt => opt.value === 'production');
+    //   this.value = 'production';
+    // }
     this.updateDisabled();
   }
 
@@ -69,6 +81,10 @@ export class Navbar implements OnInit, OnDestroy {
           this.value = newVal;
           this.updateDisabled();
         }
+      }),
+       this.openLayoutsService.openLayouts$.subscribe(layouts => {
+        this.openlayouts = layouts;
+        console.log('Open layouts updated', layouts);
       })
     );
 
@@ -88,6 +104,11 @@ export class Navbar implements OnInit, OnDestroy {
   }
 
   onLockClick(newValue: string) {
+    // if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
+    //   this.value = 'production';
+    //   return;
+    // }
+
     if (!newValue) return;
     this.value = newValue;
     this.actions.triggerLock();
@@ -110,16 +131,25 @@ export class Navbar implements OnInit, OnDestroy {
     }));
   }
 
-  removeLayout(layoutId: string, event: MouseEvent) {
-    event.stopPropagation();
-    this.registry.removeLayout(layoutId);
-  }
 
   addWidgetFromNav() {
     this.router.navigate(['/add-widget']);
   }
 
+  addLayout(layout: { id: string; name: string }) {
+    const updated = [...this.openlayouts, layout];
+    this.openLayoutsService.set(updated);
+  }
+
+  removeLayout(layoutId: string) {
+    const updated = this.openlayouts.filter(l => l.id !== layoutId);
+    this.openLayoutsService.set(updated);
+  }
+
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
   }
+  reloadPage(): void {
+  window.location.reload();
+}
 }

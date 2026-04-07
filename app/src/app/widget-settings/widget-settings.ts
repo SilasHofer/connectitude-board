@@ -1,35 +1,99 @@
-import { CommonModule, Location } from '@angular/common';
-import { Component, inject, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {CommonModule, Location} from '@angular/common';
+import {
+  AfterViewInit,
+  ApplicationRef,
+  Component,
+  ComponentRef,
+  ElementRef,
+  EnvironmentInjector,
+  Injector,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  createComponent,
+  inject
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { CheckboxModule } from 'primeng/checkbox';
+import { LayoutRendererService } from '../services/layout-renderer.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { WIDGET_DATA, Widget } from '../widgets/widget-data';
-import { LayoutRendererService } from '../services/layout-renderer.service';
-import { ComponentRef, ApplicationRef, EnvironmentInjector, Injector, createComponent } from '@angular/core';
+import { WidgetFieldsComponent } from '../components/widget-fields/widget-fields';
 
-const WIDGET_METADATA: Record<string,  { defaultW?: number; defaultH?: number; inputs?: Record<string, InputMeta> }> = {
-  'produced-units':                    { inputs: { metricKey: { value: 'produced-units', editable: false }, nodeId: 18555, day: { value: 'yesterday', editable: false }, target: 90000 }, defaultW: 4, defaultH: 4.7 },
-  'green-cross':                       { inputs: { commentToggle: true }, defaultW: 4, defaultH: 12 },
-  'calendar-quality':                  { inputs: { commentToggle: true, type: { value: 'Quality', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-cost':                     { inputs: { commentToggle: true, type: { value: 'Cost', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-delivery':                 { inputs: { commentToggle: true, type: { value: 'Delivery', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'calendar-people':                   { inputs: { commentToggle: true, type: { value: 'People', editable: false }, thresholdBad: 80, thresholdGood: 100 }, defaultW: 4, defaultH: 10 },
-  'sqcdp':                             { defaultW: 20, defaultH: 12 },
-  'three-week-attendance':             { inputs: { showTasks: true, showRoles: true }, defaultW: 16, defaultH: 7 },
-  'todo':                              { defaultW: 10, defaultH: 4 },
-  'five-s':                            { defaultW: 10, defaultH: 7 },
-  'five-s-custom-tasks':               { defaultW: 10, defaultH: 7 },
+export const WIDGET_METADATA: Record<string, {
+  defaultW?: number;
+  defaultH?: number;
+  inputs?: Record<string, InputMeta>
+
+}> = {  'produced-units': {
+    inputs: {
+      metricKey: {value: 'produced-units', editable: false},
+      nodeId: 18555,
+      day: {value: 'yesterday', editable: false},
+      target: 90000
+    }, defaultW: 4, defaultH: 4.7
+
+  },'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
+  'calendar-quality': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'Quality', editable: false},
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+
+  },'calendar-cost': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'Cost', editable: false},
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+
+  },'calendar-delivery': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'Delivery', editable: false},
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+  },
+  'calendar-people': {
+    inputs: {
+      commentToggle: true,
+      type: {value: 'People', editable: false},
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350'
+    }, defaultW: 4, defaultH: 10
+  },
+  'sqcdp': {defaultW: 20, defaultH: 12},
+  'three-week-attendance': {inputs: {showTasks: true, showRoles: true}, defaultW: 16, defaultH: 7},
+  'todo': {defaultW: 10, defaultH: 4},
+  'five-s': {defaultW: 10, defaultH: 7},
+  'five-s-custom-tasks': {defaultW: 10, defaultH: 7},
+  'label-text-input': { inputs: { label: 'Label', value: '', fontSize: 14 }, defaultW: 6, defaultH: 3 },
 };
 
-interface InputField {
+export interface InputField {
   key: string;
-  type: 'text' | 'number' | 'boolean';
+  type: 'text' | 'number' | 'boolean' | 'color';
   value: any;
   editable: any;
+  step?: number;
 }
 
 type InputMeta =
@@ -38,10 +102,14 @@ type InputMeta =
   | boolean
   | { value: string | number | boolean; editable?: boolean };
 
+export const stepMap: Record<string, number> = {
+  target: 1000,
+};
+
 @Component({
   selector: 'app-widget-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, InputNumberModule, CheckboxModule],
+  imports: [CommonModule, WidgetFieldsComponent],
   templateUrl: './widget-settings.html',
   styleUrl: './widget-settings.scss',
 })
@@ -56,11 +124,10 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   private injector = inject(Injector);
 
   @ViewChild('previewContainer') previewContainer!: ElementRef<HTMLDivElement>;
+  @ViewChild(WidgetFieldsComponent) widgetFields!: WidgetFieldsComponent;
 
   widget?: Widget;
   widgetName = '';
-  fields: InputField[] = [];
-  hasSettings = false;
 
   previewWidth = 0;
   previewHeight = 0;
@@ -72,42 +139,17 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   private previewRef?: ComponentRef<any>;
 
   popupVisible = false;
-  popupPosition = { x: 0, y: 0 };
+  popupPosition = {x: 0, y: 0};
 
-  goBack() { this.location.back(); }
+  goBack() {
+    this.location.back();
+  }
 
   ngOnInit() {
     this.widgetName = this.route.snapshot.paramMap.get('name') ?? '';
     this.widget = WIDGET_DATA.find(w => w.slug === this.widgetName);
-    const meta = WIDGET_METADATA[this.widgetName];
-    const defaults = meta?.inputs ?? {};
 
     this.computePreview();
-
-    this.hasSettings = Object.keys(defaults).length > 0;
-
-    this.fields = Object.entries(defaults).map(([key, val]) => {
-      let fieldValue: string | number | boolean;
-      let editable = true;
-
-      if (typeof val === 'object' && val !== null && 'value' in val) {
-        fieldValue = val.value;
-        if ('editable' in val) editable = val.editable!;
-      } else {
-        fieldValue = val as string | number | boolean;
-      }
-
-      return {
-        key,
-        type: typeof fieldValue === 'boolean'
-          ? 'boolean'
-          : typeof fieldValue === 'number'
-            ? 'number'
-            : 'text',
-        value: fieldValue,
-        editable,
-      };
-    });
   }
 
   ngAfterViewInit() {
@@ -118,10 +160,6 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     this.destroyPreview();
   }
 
-  onFieldChange() {
-    this.renderPreview();
-  }
-
   private getComponentType() {
     let componentType = this.widgetName;
     if (componentType.startsWith('calendar-')) componentType = 'calendar';
@@ -129,8 +167,14 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private getCurrentInputs(): Record<string, any> {
-    return this.fields.length
-      ? Object.fromEntries(this.fields.map(f => [f.key, f.value]))
+    const fields = this.widgetFields?.fields ?? [];
+    const colorOverrideEnabled = this.widgetFields?.colorOverrideEnabled ?? false;
+    return fields.length
+      ? Object.fromEntries(
+        fields
+          .filter(f => f.type !== 'color' || colorOverrideEnabled)
+          .map(f => [f.key, f.value])
+      )
       : {};
   }
 
@@ -142,7 +186,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private renderPreview() {
+  renderPreview() {
     if (!this.previewContainer) return;
     const ComponentClass = this.getComponentType();
     if (!ComponentClass) return;
@@ -173,14 +217,15 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     container.appendChild(el);
   }
 
-  labelFor(key: string): string {
-    return key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
-  }
-
   addWidget(event: MouseEvent) {
     const meta = WIDGET_METADATA[this.widgetName];
-    const inputs = this.fields.length
-      ? Object.fromEntries(this.fields.map(f => [f.key, f.value]))
+    const fields = this.widgetFields?.fields ?? [];
+    const colorOverrideEnabled = this.widgetFields?.colorOverrideEnabled ?? false;
+    const inputs = fields.length
+      ? {
+        ...Object.fromEntries(fields.map(f => [f.key, f.value])),
+        colorOverrideEnabled,
+      }
       : undefined;
 
     this.pendingWidgetService.enqueue({
@@ -190,7 +235,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
       defaultH: meta?.defaultH,
     });
 
-    this.popupPosition = {x: event.clientX, y: event.clientY };
+    this.popupPosition = {x: event.clientX, y: event.clientY};
     this.popupVisible = true;
   }
 
@@ -200,7 +245,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     const MARGIN = 16;
     const meta = WIDGET_METADATA[this.widgetName];
 
-    this.previewWidth  = (meta?.defaultW ?? 4) * (CELL_W + MARGIN) - MARGIN;
+    this.previewWidth = (meta?.defaultW ?? 4) * (CELL_W + MARGIN) - MARGIN;
     this.previewHeight = (meta?.defaultH ?? 4) * (CELL_H + MARGIN) - MARGIN;
 
     const scaleX = this.MAX_PREVIEW_W / this.previewWidth;
@@ -216,37 +261,5 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   goToDashboard() {
     this.popupVisible = false;
     this.router.navigate(['/dashboard']);
-  }
-
-  get hasThresholds(): boolean {
-    return this.fields.some(f => f.key === 'thresholdBad');
-  }
-
-  isThresholdField(key: string): boolean {
-    return ['thresholdBad', 'thresholdGood'].includes(key);
-  }
-
-  get thresholdBad(): number { return this.getThreshold('thresholdBad', 80); }
-  set thresholdBad(v: number) { this.setThreshold('thresholdBad', v); }
-
-  get thresholdGood(): number { return this.getThreshold('thresholdGood', 100); }
-  set thresholdGood(v: number) { this.setThreshold('thresholdGood', v); }
-
-  private getThreshold(key: string, fallback: number): number {
-    return (this.fields.find(f => f.key === key)?.value as number) ?? fallback;
-  }
-
-  private setThreshold(key: string, value: number): void {
-    const field = this.fields.find(f => f.key === key);
-    if (field) field.value = value;
-  }
-
-  onThresholdChange(changed: 'bad' | 'good') {
-    if (changed === 'bad' && this.thresholdBad >= this.thresholdGood) {
-      this.thresholdGood = this.thresholdBad + 1;
-    } else if (changed === 'good' && this.thresholdGood <= this.thresholdBad) {
-      this.thresholdBad = this.thresholdGood - 1;
-    }
-    this.onFieldChange();
   }
 }

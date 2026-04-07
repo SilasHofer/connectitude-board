@@ -1,0 +1,29 @@
+@use '../../variables.scss' as *;
+@use 'sass:color';
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: min(32rem, 100%);
+  background: $light-white;
+  border: 1px solid color.adjust($black, $alpha: -0.85);
+  border-radius: 1rem;
+  box-shadow: 0 20px 35px color.adjust($black, $alpha: -0.83);
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+
+}
+
+#login-button {
+  justify-self: right;
+}
+
+h1 {
+  color: $black;
+}

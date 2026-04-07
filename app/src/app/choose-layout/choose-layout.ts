@@ -1,37 +1,53 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { StepperModule } from 'primeng/stepper';
 import { Subscription } from 'rxjs';
 import { ApiService, NavigationTree } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
+import { OpenLayoutsService } from '../services/localstorage.service';
+import { PermissionService } from '../services/permission.service';
+import { APP_PERMISSIONS } from '../services/permissions';
+import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navigation-point';
 
 @Component({
   selector: 'app-choose-layout',
-  imports: [ButtonModule, MessageModule, StepperModule, CommonModule, RouterLink],
+  imports: [ButtonModule, MessageModule, StepperModule, CommonModule ,AddNavigationPoint],
   templateUrl: './choose-layout.html',
   styleUrl: './choose-layout.scss',
 })
 export class ChooseLayout implements OnInit, OnDestroy {
+  isEditMode = false;
   selectedFacility: any = null;
   selectedRoom: any = null;
   selectedBoard: any = null;
   selectedLayout: any = null;
+  activeNewType: LayoutStep | null = null;
   stepperValue = 1;
+
+  editingItem: any = null;
+
 
   private selectionSub!: Subscription;
   isLoading = true;
   loadError = false;
+
+
   private hasLoadedTree = false;
 
   data: NavigationTree = { facilities: [] };
 
+  permissionService = inject(PermissionService);
+  protected readonly APP_PERMISSIONS = APP_PERMISSIONS;
+
   constructor(
     private layoutSelectionService: LayoutSelectionService,
     private api: ApiService,
-    private router: Router
+    private router: Router,
+    private openLayoutsService: OpenLayoutsService
+
   ) {}
 
   ngOnInit(): void {
@@ -54,15 +70,23 @@ export class ChooseLayout implements OnInit, OnDestroy {
     return this.isLoading || this.loadError;
   }
 
-  //new 
-  linkToSettings(type: string): void {
+  //new code for add navigation point
+  showNewForm(type: LayoutStep): void {
     if (type === 'layout') {
       this.router.navigate([`/dashboard`]);
     } else {
-      this.router.navigate([`/add-navigation-point/${type}`]);
+    this.activeNewType = type;
+    this.editingItem = null;
+    this.isEditMode = false;
     }
-  
   }
+
+  hideNewForm(): void {
+    this.activeNewType = null;
+    this.editingItem = null;
+    this.isEditMode = false;
+  }
+
 
   private fetchNavigationTree(): void {
     this.isLoading = true;
@@ -107,9 +131,48 @@ export class ChooseLayout implements OnInit, OnDestroy {
     } else {
       this.stepperValue = 1;
     }
+    if (this.pendingSelection) {
+      const { type, name } = this.pendingSelection;
+      this.pendingSelection = null;
+      this.autoSelect(type, name);
+    }
   }
 
-  private resetIfSelectionMissing() {
+  startEdit(type: LayoutStep, item: any) {
+    this.activeNewType = type;
+    this.editingItem = item;
+    this.isEditMode = true;
+  }
+
+  private autoSelect(type: LayoutStep, name: string): void {
+  const fakeCallback = (step: number) => { this.stepperValue = step; };
+
+  switch (type) {
+    case 'facility': {
+      const item = this.data.facilities.find(f => f.name === name);
+      if (item) this.selectFacility(item, fakeCallback);
+      break;
+    }
+    case 'room': {
+      const item = this.selectedFacility?.rooms.find((r: any) => r.name === name);
+      if (item) this.selectRoom(item, fakeCallback);
+      break;
+    }
+    case 'board': {
+      const item = this.selectedRoom?.boards.find((b: any) => b.name === name);
+      if (item) this.selectBoard(item, fakeCallback);
+      break;
+    }
+    case 'layout': {
+      const item = this.selectedBoard?.layouts.find((l: any) => l.name === name);
+      if (item) this.selectLayout(item);
+      break;
+    }
+  }
+}
+
+  private resetIfSelectionMissing(): boolean {
+
     // if (this.layoutSelectionService.getSelectedFacility() && !this.selectedFacility) {
     //   this.stepperValue = this.layoutSelectionService.resetFromStep('facility');
     //   return true;
@@ -234,6 +297,10 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.selectedBoard = board;
     this.selectedLayout = null;
 
+    const openlayouts = this.selectedBoard?.layouts ?? []
+    this.openLayoutsService.remove();
+    this.openLayoutsService.set(openlayouts.map((l: any) => ({ id: l.id, name: l.name })));
+
     this.layoutSelectionService.setSelectedBoard(board);
     this.layoutSelectionService.setSelectedLayout(null);
 
@@ -245,5 +312,12 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
     this.router.navigate([`/dashboard/${layout.name}`]);
+  }
+
+  private pendingSelection: {type: LayoutStep, name: string} | null = null;
+
+  onItemAdded(event: {type: LayoutStep, name: string}): void {
+    this.pendingSelection = event;
+    this.fetchNavigationTree();
   }
 }

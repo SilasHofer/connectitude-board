@@ -1,189 +1,225 @@
 @use '../../../variables' as *;
 
 :host {
-	display: block;
-	flex: 1;
-	min-height: 0;
-	height: 100%;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+:host ::ng-deep .p-select-option {
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 1.2;
 }
 
 .comment-board {
-	margin-top: 16px;
-	flex: 1;
-	display: flex;
-	flex-direction: column;
-	height: 100%;
-	min-height: 0;
-	width: 100%;
-	box-sizing: border-box;
-	padding-bottom: 2vh;
+  margin-top: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  padding-bottom: 2vh;
 
-	.columns {
-		display: flex;
-		gap: 12px;
-		flex: 1;
-		width: 100%;
-		height: 100%;
-		min-height: 0;
-	}
+  .columns {
+    display: flex;
+    gap: 12px;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
 
-	.column {
-		flex: 1;
-		width: 100%;
-		border: 1px solid $stop-grey3;
-		border-radius: 8px;
-		background-color: $white;
-		padding: 10px;
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		min-height: 0;
-	}
+  .column {
+    flex: 1;
+    width: 100%;
+    border-top: 1px solid $stop-grey3;
+    background-color: $white;
+    padding: 8px 0 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
 
-	.sticky-column-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		margin-bottom: 8px;
+  .sticky-column-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 8px 8px;
 
-		h4 {
-			margin: 0;
-		}
-	}
+    h5 {
+      margin: 0;
+    }
+  }
 
-	.header-add-btn {
-		border: 1px solid $stop-grey3;
-		border-radius: 999px;
-		background-color: $white;
-		color: $blue;
-		padding: 4px 10px;
-		font-size: 12px;
-		line-height: 1.2;
-		cursor: pointer;
+  .header-add-btn {
+    border: 1px solid $stop-grey3;
+    border-radius: 6px;
+    background-color: $white;
+    color: $blue;
+    padding: 4px 12px;
+    font-size: 12px;
+    line-height: 1.2;
+    cursor: pointer;
 
-		&:hover {
-			background-color: $light-white;
-		}
-	}
+    &:hover {
+      background-color: $light-white;
+    }
+  }
 
-	.comments-list {
-		flex: 1;
-		min-height: 0;
-		overflow-y: auto;
-		padding-right: 4px;
-	}
+  .comments-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
 
-	.comment-form {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		margin-bottom: 10px;
-	}
+  .add-task-btn {
+    align-self: flex-start;
+    border: none;
+    border-radius: 6px;
+    background-color: $blue;
+    color: $white;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
 
-	.comment-input {
-		width: 100%;
-		border: 1px solid $stop-grey3;
-		border-radius: 6px;
-		background-color: $white;
-		color: $black;
-		padding: 8px;
-		box-sizing: border-box;
-		font-family: $font;
-		font-size: 14px;
-	}
+  .card {
+    border: 1px solid $stop-grey3;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+    background-color: $light-white;
 
-	.add-task-btn {
-		align-self: flex-start;
-		border: none;
-		border-radius: 6px;
-		background-color: $blue;
-		color: $white;
-		padding: 6px 12px;
-		cursor: pointer;
-	}
+    .comment-day {
+      display: block;
+      margin-top: 4px;
+      color: $grey;
+      font-size: 12px;
+    }
 
-	.card {
-		border: 1px solid $stop-grey3;
-		border-radius: 8px;
-		padding: 8px;
-		margin-bottom: 8px;
-		background-color: $light-white;
+    .comment-title {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: normal;
+    }
 
-		.comment-day {
-			display: block;
-			margin-top: 4px;
-			color: $grey;
-			font-size: 12px;
-		}
+    .comment-status {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+    }
 
-		.comment-title {
-			overflow-wrap: anywhere;
-			word-break: break-word;
-			white-space: normal;
-		}
+    .comment-status.good {
+      background-color: $stop-green2;
+      color: $black;
+    }
 
-		.comment-status {
-			display: inline-block;
-			margin-top: 4px;
-			padding: 2px 8px;
-			border-radius: 999px;
-			font-size: 11px;
-			font-weight: 500;
-		}
+    .comment-status.ok {
+      background-color: $stop-yellow;
+      color: $black;
+    }
 
-		.comment-status.good {
-			background-color: $stop-green2;
-			color: $black;
-		}
+    .comment-status.bad {
+      background-color: $stop-red;
+      color: $white;
+    }
 
-		.comment-status.ok {
-			background-color: $stop-yellow;
-			color: $black;
-		}
+    .comment-status.no-data {
+      background-color: $stop-grey3;
+      color: $black;
+    }
 
-		.comment-status.bad {
-			background-color: $stop-red;
-			color: $white;
-		}
+    p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
 
-		.comment-status.no-data {
-			background-color: $stop-grey3;
-			color: $black;
-		}
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
 
-		p {
-			margin: 4px 0 0;
-			font-size: 13px;
-			overflow-wrap: anywhere;
-			word-break: break-word;
-			white-space: pre-wrap;
-		}
-	}
+    .remove-btn {
+      flex-shrink: 0;
+      border: none;
+      background: none;
+      color: $grey;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+
+      &:hover {
+        color: $stop-red;
+      }
+    }
+  }
+  .empty-comments {
+    text-align: center;
+    color: $light-grey;
+    font-size: 14px;
+    padding: 8px;
+    font-style: italic;
+  }
 }
 
 
 .dialog-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 1rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
 
-	.add-task-btn {
-		border: none;
-		border-radius: 6px;
-		background-color: $blue;
-		color: $white;
-		padding: 6px 12px;
-		cursor: pointer;
-	}
+  .add-task-btn {
+    border: none;
+    border-radius: 6px;
+    background-color: $blue;
+    color: $white;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.05s ease;
 
-	.secondary-btn {
-		border: 1px solid $stop-grey3;
-		border-radius: 6px;
-		background-color: $white;
-		color: $black;
-		padding: 6px 12px;
-		cursor: pointer;
-	}
+    &:hover:not(:disabled) {
+      background-color: $dark-blue
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    &:disabled {
+      background-color: $stop-grey3;
+      color: $grey;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+  }
+
+  .secondary-btn {
+    border: 1px solid $stop-grey3;
+    border-radius: 6px;
+    background-color: $white;
+    color: $black;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: $light-white;
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+  }
 }

@@ -124,10 +124,8 @@ export class QrOverlayComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private async renderQr(url: string): Promise<void> {
     try {
-      const panelWidth = (this.qrCanvas.nativeElement.closest('.qr-panel') as HTMLElement)?.clientWidth ?? 180;
-      const qrSize = Math.max(140, panelWidth - 32);
       await QRCode.toCanvas(this.qrCanvas.nativeElement, url, {
-        width: qrSize,
+        width: 150,
         margin: 1,
         color: { dark: '#000000', light: '#ffffff' },
       });
