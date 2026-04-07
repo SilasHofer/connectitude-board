@@ -111,6 +111,7 @@ export class Navbar implements OnInit, OnDestroy {
 
     if (!newValue) return;
     this.value = newValue;
+
     this.actions.triggerLock();
     this.updateDisabled();
   }

@@ -308,6 +308,16 @@ export class ChooseLayout implements OnInit, OnDestroy {
     activateCallback(4);
   }
 
+  openBoardSettings(board: any): void {
+    this.selectedBoard = board;
+    this.selectedLayout = null;
+
+    this.layoutSelectionService.setSelectedBoard(board);
+    this.layoutSelectionService.setSelectedLayout(null);
+
+    this.router.navigate(['/board-settings', 'board', board.id]);
+  }
+
   selectLayout(layout: any) {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
