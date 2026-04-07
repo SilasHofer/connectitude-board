@@ -49,7 +49,7 @@ export class CommentBoardComponent implements OnChanges {
 
   @Input() daysInMonth: number[] = [];
   @Input() currentYear!: number;
-  @Input() currentMonth!: number; // 0-based
+  @Input() currentMonth!: number;
   @Input() productionData: Record<string, number> = {};
   @Input() commentBoard: CommentBoard = {
     id: 'calendar-comments-board',

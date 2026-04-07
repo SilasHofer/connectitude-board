@@ -29,21 +29,7 @@ export class FiveSService {
       const defaultBoard: FiveSBoard = {
         id: '1',
         name: '5S',
-        auditItems: [
-          // {
-          //   id: 'item-1',
-          //   area: 'Production Line 1',
-          //   scores: {
-          //     sort: 4,
-          //     setInOrder: 3,
-          //     shine: 5,
-          //     standardize: 4,
-          //     sustain: 3
-          //   },
-          //   notes: 'Good overall, needs work on sustain',
-          //   date: new Date()
-          // }
-        ]
+        auditItems: []
       };
 
       this.boardSubject.next(defaultBoard);

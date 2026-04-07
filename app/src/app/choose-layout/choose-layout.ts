@@ -70,7 +70,6 @@ export class ChooseLayout implements OnInit, OnDestroy {
     return this.isLoading || this.loadError;
   }
 
-  //new code for add navigation point
   showNewForm(type: LayoutStep): void {
     if (type === 'layout') {
       this.router.navigate([`/dashboard`]);
@@ -174,12 +173,6 @@ export class ChooseLayout implements OnInit, OnDestroy {
   }
 
   private resetIfSelectionMissing(): boolean {
-
-    // if (this.layoutSelectionService.getSelectedFacility() && !this.selectedFacility) {
-    //   this.stepperValue = this.layoutSelectionService.resetFromStep('facility');
-    //   return true;
-    // }
-
     const selectedFacilityId = this.layoutSelectionService.getSelectedFacility();
     if (selectedFacilityId) {
       const facilityExists = this.data.facilities.some((facility) => facility.id === selectedFacilityId.facilityId);

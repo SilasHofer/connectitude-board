@@ -52,8 +52,7 @@
 }
 
 ::ng-deep .choose-layout-wrapper .p-stepper {
-  // width: 100%;
-  width: 50vw; // Force width to not change when content changes (going between steps)
+  width: 50vw;
 }
 
 ::ng-deep .choose-layout-wrapper .p-step-panel-content {

@@ -327,7 +327,6 @@ export class ApiService {
   }
 
   // For add-navigation-point,
-  // ASLSO NEW CODE ALERT
   updateBoardLayout(layoutId: string, boardId: string): Observable<BoardDto> {
     return this.http.put<BoardDto>(
       `${ this.baseUrl }/board/${ encodeURIComponent(boardId) }`,

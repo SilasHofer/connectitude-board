@@ -49,10 +49,6 @@ export class Navbar implements OnInit, OnDestroy {
   value = 'edit';
 
   constructor(public actions: LayoutActionsService) {
-    // if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
-    //   this.stateOptions = this.stateOptions.filter(opt => opt.value === 'production');
-    //   this.value = 'production';
-    // }
     this.updateDisabled();
   }
 
@@ -104,11 +100,6 @@ export class Navbar implements OnInit, OnDestroy {
   }
 
   onLockClick(newValue: string) {
-    // if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
-    //   this.value = 'production';
-    //   return;
-    // }
-
     if (!newValue) return;
     this.value = newValue;
 
