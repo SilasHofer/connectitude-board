@@ -2,3 +2,17 @@ bin/
 obj/
 .env
 appsettings.Development.json
+ManageWidget.cs
+tests/
+# Docker files (not needed inside)
+.dockerignore
+
+# Tests (not for production image)
+tests/
+
+# EF Core local DBs
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf

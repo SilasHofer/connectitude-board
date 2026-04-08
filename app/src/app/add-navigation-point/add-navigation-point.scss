@@ -1,0 +1,120 @@
+@use '../../variables.scss' as *;
+.child-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+
+  @media (max-width: 768px) {
+    max-width: 92vw;
+  }
+}
+
+.input-field {
+    width: 100%;
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid $grey;
+    border-radius: 4px;
+    font-size: 14px;
+}
+.choices{
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+/* PrimeNG p-button has internal sizing; force equal heights for both actions. */
+:host ::ng-deep .choices .p-button.cancel-btn,
+:host ::ng-deep .choices .p-button.add-nav-btn {
+  height: 4vh;
+  min-height: 4vh;
+
+  @media (max-width: 768px) {
+    height: 5vh;
+    min-height: 5vh;
+  }
+}
+
+:host ::ng-deep .choices .p-buttongroup {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+}
+
+:host ::ng-deep .choices .p-buttongroup .p-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+}
+
+:host ::ng-deep .choices .p-buttongroup .p-button .p-button-label {
+  white-space: nowrap;
+}
+
+:host ::ng-deep .add-nav-btn {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+:host ::ng-deep .cancel-btn {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+// .add-nav-btn{
+//     display: flex;
+//     justify-content: center;
+//     align-items: center;
+//     gap: 5px;
+//     background-color: $blue;
+//     width: auto;
+//     min-width: max-content;
+//     padding: 0 14px;
+//     height: 4vh;
+//     border-radius: 12px;
+//     color: $white;
+//     font-size: 14px;
+//     white-space: nowrap;
+//     @media (max-width: 768px) {
+//     width: auto;
+//     min-width: max-content;
+//     padding: 0 12px;
+//     height: 5vh;
+//     border-radius: 12px;
+//   }
+// }
+.addnavpoint{
+    width: 16px;
+    height: 16px;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    background-color: $white;
+}
+
+// .cancel-btn {
+//   background-color: $grey;
+//     width: auto;
+//     min-width: max-content;
+//     padding: 0 14px;
+//     height: 4vh;
+//     border: 2px solid $grey;
+//     border-radius: 12px;
+//   color: $white;
+//     font-size: 14px;
+//     white-space: nowrap;
+//     @media (max-width: 768px) {
+//     width: auto;
+//     min-width: max-content;
+//     padding: 0 12px;
+//     height: 5vh;
+//     border-radius: 12px;
+//   }
+// }

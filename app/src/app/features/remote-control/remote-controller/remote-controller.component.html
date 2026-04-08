@@ -1,0 +1,151 @@
+<div class="rc-page">
+  <header class="rc-header">
+    <h1>Connectitude Remote</h1>
+    <span class="session-badge">{{ sessionId() }}</span>
+  </header>
+
+  <!-- Connection states -->
+  @if (status() === 'connecting') {
+    <div class="rc-status">
+      <div class="spinner"></div>
+      <p>Connecting to board...</p>
+    </div>
+  } @else if (status() === 'error' || errorMessage()) {
+    <div class="rc-status error">
+      <p>{{ errorMessage() || 'Connection error' }}</p>
+      <button class="rc-btn" (click)="ngOnInit()">Retry</button>
+    </div>
+  } @else if (status() === 'connected') {
+
+    <!-- Compact toolbar -->
+    <div class="rc-toolbar">
+      <button class="tool-btn" (click)="triggerAction('save')" title="Save">
+        <i class="pi pi-save"></i><small>Save</small>
+      </button>
+      <button class="tool-btn" (click)="triggerAction('lock')" title="Edit / Production">
+        <i class="pi pi-lock"></i><small>Mode</small>
+      </button>
+      <button class="tool-btn" (click)="triggerAction('refresh')" title="Refresh">
+        <i class="pi pi-refresh"></i><small>Refresh</small>
+      </button>
+
+      <div class="toolbar-sep"></div>
+
+      <button class="tool-btn" (click)="scrollBoard('up')" title="Scroll Up">
+        <i class="pi pi-chevron-up"></i><small>Up</small>
+      </button>
+      <button class="tool-btn" (click)="scrollBoard('down')" title="Scroll Down">
+        <i class="pi pi-chevron-down"></i><small>Down</small>
+      </button>
+
+      <div class="toolbar-sep"></div>
+
+      <button class="tool-btn" [class.tool-btn--active]="keyboardVisible()" (click)="toggleKeyboard()" title="Keyboard">
+        <i class="pi pi-pen-to-square"></i><small>Keys</small>
+      </button>
+    </div>
+
+    <!-- Trackpad -->
+    <div class="trackpad-wrap">
+      <div class="trackpad"
+           [class.trackpad--dragging]="isDragging()"
+           (touchstart)="onTrackpadTouchStart($event)"
+           (touchmove)="onTrackpadTouchMove($event)"
+           (touchend)="onTrackpadTouchEnd($event)"
+           (mousedown)="onTrackpadMouseDown($event)"
+           (mousemove)="onTrackpadMouseMove($event)"
+           (mouseup)="onTrackpadMouseUp()"
+           (click)="onTrackpadClick($event)">
+        <span class="trackpad-hint">
+          @if (isDragging()) {
+            Dragging — lift to drop
+          } @else {
+            Drag to move &nbsp;·&nbsp; Tap to click &nbsp;·&nbsp; Hold to drag
+          }
+        </span>
+      </div>
+
+      <div class="sensitivity-row">
+        <i class="pi pi-minus sens-icon"></i>
+        <input type="range" class="sensitivity-slider"
+               min="0.5" max="1.5" step="0.1"
+               [value]="sensitivity()"
+               (input)="sensitivity.set(+$any($event.target).value)" />
+        <i class="pi pi-plus sens-icon"></i>
+      </div>
+    </div>
+
+    <!-- Scroll hint — separates trackpad from scrollable layout list -->
+    <div class="scroll-hint">
+      <i class="pi pi-chevron-down"></i>
+      Scroll down for layouts &amp; widgets
+      <i class="pi pi-chevron-down"></i>
+    </div>
+
+    <!-- Keyboard input bar -->
+    @if (keyboardVisible()) {
+      <div class="keyboard-bar">
+        <input #keyboardInput
+               type="text"
+               class="keyboard-input"
+               placeholder="Type here to send to board..."
+               autocomplete="off"
+               autocorrect="off"
+               autocapitalize="off"
+               spellcheck="false"
+               (input)="onKeyboardInput($event)"
+               (blur)="onKeyboardBlur()" />
+      </div>
+    }
+
+    <!-- Layout navigation (collapsible) -->
+    @if (boardState()?.availableLayouts?.length) {
+      <section class="rc-section">
+        <h2 class="section-toggle" (click)="showLayouts.set(!showLayouts())">
+          Layouts <span class="toggle-arrow">{{ showLayouts() ? '▲' : '▼' }}</span>
+        </h2>
+        @if (showLayouts()) {
+          <div class="layout-list">
+            @for (layout of boardState()!.availableLayouts; track layout.id) {
+              <button
+                class="rc-btn layout-btn"
+                [class.active]="layout.id === boardState()!.currentLayoutId"
+                (click)="navigateTo(layout)">
+                {{ layout.name || ('Layout ' + layout.id) }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Widgets on current layout (collapsible) -->
+    @if (boardState()?.widgets?.length) {
+      <section class="rc-section">
+        <h2 class="section-toggle" (click)="showWidgets.set(!showWidgets())">
+          Widgets <span class="toggle-arrow">{{ showWidgets() ? '▲' : '▼' }}</span>
+        </h2>
+        @if (showWidgets()) {
+          <div class="widget-list">
+            @for (widget of boardState()!.widgets; track widget.id) {
+              <div class="widget-card">
+                <span class="widget-label">{{ widget.label || widget.type || widget.id }}</span>
+                <button class="rc-btn widget-action-btn" (click)="triggerWidgetAction(widget, 'select')">
+                  Select
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (!boardState()) {
+      <div class="rc-status">
+        <p>Connected. Waiting for board state...</p>
+      </div>
+    }
+
+    <div class="rc-bottom-spacer"></div>
+  }
+</div>

@@ -1,0 +1,45 @@
+<div class="add-widget-menu">
+
+  <div class="filters">
+
+    <!-- TAG FILTER -->
+    <p-autoComplete
+      [(ngModel)]="selectedTags"
+      [suggestions]="filteredTags"
+      (completeMethod)="filterTags($event)"
+      (onSelect)="onTagsChange()"
+      (onUnselect)="onTagsChange()"
+      [multiple]="true"
+      [dropdown]="true"
+      placeholder="Filter by tags">
+    </p-autoComplete>
+
+  </div>
+
+  <!-- WIDGETS GROUPED BY CATEGORY -->
+  <div *ngFor="let category of categoriesArray" class="category-section">
+    <h2>{{ category }}</h2>
+    <div class="widget-grid">
+      <div
+        *ngFor="let widget of groupedWidgets.get(category)"
+        class="widget-card"
+        [routerLink]="widget.route">
+
+        <div class="widget-preview">
+          <img
+            *ngIf="widget.img"
+            [src]="widget.img"
+            [alt]="widget.name + ' preview'"
+            class="preview-image" />
+        </div>
+
+        <div class="widget-info">
+          <h4>{{ widget.name }}</h4>
+          <p *ngIf="widget.shortDescription">{{ widget.shortDescription }}</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>

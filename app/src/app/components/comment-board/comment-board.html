@@ -1,0 +1,79 @@
+<div class="comment-board">
+  <div class="columns">
+    <div class="column" *ngFor="let column of commentBoard.columns">
+      <div class="sticky-column-header">
+        <h5>{{ column.name }}</h5>
+        <button
+          *ngIf="column.order === 0"
+          type="button"
+          class="header-add-btn"
+          (click)="openCommentDialog()">
+          Add Comment
+        </button>
+      </div>
+
+      <div class="comments-list">
+        <div
+          class="empty-comments"
+          *ngIf="commentsForCurrentMonth(column).length === 0">
+          Comments added will appear here.
+        </div>
+        <div class="card" *ngFor="let task of commentsForCurrentMonth(column)">
+          <div class="card-header">
+            <div class="comment-title">{{ task.title }}</div>
+            <button
+              type="button"
+              class="remove-btn"
+              (click)="removeComment(task.id)"
+              title="Remove comment">
+              ✕
+            </button>
+          </div>
+          <small class="comment-day">{{ task.dayKey }}</small>
+          <small
+            class="comment-status"
+            [ngClass]="getStatusForDayKey(task.dayKey)">
+            {{ getStatusLabel(getStatusForDayKey(task.dayKey)) }}
+          </small>
+          <p>{{ task.description }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p-dialog
+    header="Add Comment"
+    [(visible)]="showCommentDialog"
+    [modal]="true"
+    [dismissableMask]="true"
+    appendTo="body"
+    (onHide)="closeCommentDialog()">
+    <div class="comment-form p-fluid">
+      <div class="p-field">
+        <label for="comment-day">Day of the month:</label>
+        <p-select
+          [options]="dayOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="selectedDay"
+          styleClass="comment-input"
+          appendTo="body">
+        </p-select>
+      </div>
+      <div class="p-field">
+        <label for="comment-title">Comment:</label>
+        <input
+          id="comment-title"
+          type="text"
+          pInputText
+          [(ngModel)]="newCommentTitle"
+          placeholder="Some text...."
+          class="comment-input" />
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-btn" (click)="closeCommentDialog()"> ✕ Cancel </button>
+        <button type="button" class="add-task-btn" (click)="addComment()" [disabled]="!newCommentTitle.trim()"> + Add </button>
+      </div>
+    </div>
+  </p-dialog>
+</div>

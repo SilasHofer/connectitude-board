@@ -1,0 +1,113 @@
+<div class="dashboard-controls">
+  @if (showLayoutControls) {
+    <div class="add-widget-section">
+      <select [(ngModel)]="selectedWidgetType" class="widget-dropdown">
+        <option value="">Select widget type...</option>
+        @for (type of getAvailableWidgetTypes(); track type.key) {
+          <option [value]="type.key">{{ type.label }}</option>
+        }
+      </select>
+
+      <button (click)="addWidget()" [disabled]="!selectedWidgetType" class="btn-add">
+        Add Widget
+      </button>
+    </div>
+
+    <div class="layout-controls">
+      <button (click)="newLayout()" class="btn-new">New Layout</button>
+      <button (click)="clearLayout()" class="btn-clear">Clear Layout</button>
+    </div>
+  }
+</div>
+
+@if (editMode) {
+  <app-ai-command-bar
+    [enabled]="!!currentLayoutId"
+    [loading]="aiLoading"
+    [lastResponse]="aiLastResponse"
+    (commandSubmitted)="onAiCommand($event)"
+    (dismissed)="aiLastResponse = null">
+  </app-ai-command-bar>
+}
+
+<div class="grid-stack">
+  @for (widget of widgets; track widget.id) {
+    <div class="grid-stack-item"
+         [id]="widget.id"
+         [attr.gs-x]="widget.x"
+         [attr.gs-y]="widget.y"
+         [attr.gs-w]="widget.w"
+         [attr.gs-h]="widget.h"
+         [attr.gs-id]="widget.id"
+         [class.selected]="selectedWidgetId === widget.id"
+         (click)="selectWidget(widget.id)"
+    >
+
+      @if (widget.componentType && getComponentClass(widget.componentType)) {
+        <div class="grid-stack-item-content">
+          <app-widget-wrapper
+            [editMode]="editMode"
+            [widgetId]="widget.id"
+            [widgetType]="widget.componentType"
+            [currentInputs]="widget.inputs || {}"
+            (settingsChanged)="onWidgetSettingsChanged(widget, $event)"
+            (fontSizeChange)="onFontSizeChange(widget, $event)"
+          >
+            <ng-container
+              *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: widget.inputs">
+            </ng-container>
+          </app-widget-wrapper>
+        </div>
+      } @else {
+        <div class="grid-stack-item-content">Unknown widget</div>
+      }
+    </div>
+  }
+</div>
+
+<p-dialog
+  header="Save Layout"
+  [(visible)]="saveDialogVisible"
+  [modal]="true"
+  [style]="{ width: '360px' }"
+  [dismissableMask]="true"
+  [closable]="true"
+  [closeOnEscape]="true"
+  (onHide)="cancelSaveDialog()">
+
+  <div class="save-dialog-content">
+    <p class="save-dialog-text">Give this layout a name (optional):</p>
+    <input
+      type="text"
+      class="save-dialog-input"
+      [(ngModel)]="saveLayoutName"
+      placeholder="e.g. Morning Shift"/>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="cancelSaveDialog()"></button>
+    <button pButton type="button" label="Save" (click)="confirmSaveDialog()"></button>
+  </ng-template>
+</p-dialog>
+
+<app-warning-popup
+  [visible]="warningPopupVisible"
+  [message]="warningPopupMessage"
+  [confirmLabel]="warningPopupConfirmLabel"
+  (confirmed)="confirmWarningPopup()"
+  (cancelled)="closeWarningPopup()">
+</app-warning-popup>
+
+<p-dialog
+  header="Select Layout"
+  [(visible)]="loadDialogVisible"
+  [modal]="true"
+  [style]="{ width: '50vw' }"
+  [contentStyle]="{ padding: '2rem', overflow: 'auto' }"
+  [dismissableMask]="true"
+  [closable]="true"
+  [closeOnEscape]="true"
+  (onShow)="onDialogOpen()">
+
+  <app-layout-preview (layoutSelected)="selectLayout($event)"></app-layout-preview>
+</p-dialog>

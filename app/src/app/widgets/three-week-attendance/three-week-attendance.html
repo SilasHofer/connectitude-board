@@ -1,0 +1,88 @@
+<div class="attendance-widget" [class.has-tasks]="showTasks" [class.has-roles]="showRoles" [style.--days-per-week]="daysPerWeek">
+  <div class="attendance-header">
+    <div class="name-column">Person</div>
+    <div class="role-column" *ngIf="showRoles">Role</div>
+    <ng-container *ngFor="let day of headerDays; let i = index">
+      <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
+      <div class="day-header">
+        <div>{{ getDayLabel(day.date) }}</div>
+        <div>{{ getDateLabel(day.date) }}</div>
+      </div>
+    </ng-container>
+
+    <div class="task-column task-header" *ngIf="showTasks">
+      Tasks
+    </div>
+  </div>
+
+  <div class="attendance-body">
+    <div class="attendance-row" *ngFor="let person of people">
+      <div class="name-column">
+        {{ person.name }}
+      </div>
+      <div class="role-column" *ngIf="showRoles">
+        {{ person.role }}
+      </div>
+
+      <ng-container *ngFor="let day of getVisibleDays(person); let i = index">
+        <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
+        <div class="day-cell"
+             [ngClass]="['day-cell--' + day.status, isSelected(day) ? 'day-cell--selected' : '']"
+             (click)="onCellClick(day, $event)"
+             [style.cursor]="day.status === 'weekend' ? 'default' : 'pointer'">
+        </div>
+      </ng-container>
+
+      <div class="task-column" *ngIf="showTasks">
+        <div class="task-pills">
+          <span class="task-pill" *ngFor="let t of getTaskList(person)" [title]="t">{{ t }}</span>
+          <span class="task-pill task-pill--empty" *ngIf="!getTaskList(person).length">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="attendance-row summary-row">
+    <div class="name-column summary-label">Dominant Status</div>
+    <div class="role-column" *ngIf="showRoles"></div>
+    <ng-container *ngFor="let day of headerDays; let i = index">
+      <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
+      <div class="day-cell day-cell--{{ getDayDominantStatus(i) }} summary-cell"></div>
+    </ng-container>
+    <div class="task-column" *ngIf="showTasks"></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--present"></div>
+      <span>Present</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--absent"></div>
+      <span>Absent</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--late"></div>
+      <span>Late</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--holiday"></div>
+      <span>Holiday</span>
+    </div>
+    <div class="workday-toggle">
+      <button [class.active]="daysPerWeek === 5" (click)="setWorkdays(5)">5d</button>
+      <button [class.active]="daysPerWeek === 6" (click)="setWorkdays(6)">6d</button>
+      <button [class.active]="daysPerWeek === 7" (click)="setWorkdays(7)">7d</button>
+    </div>
+  </div>
+</div>
+
+<div class="status-popup" *ngIf="popupVisible"
+     [style.left.px]="popupPosition.x"
+     [style.top.px]="popupPosition.y">
+  <button class="status-btn status-btn--present" (click)="applyStatus('present')">Present</button>
+  <button class="status-btn status-btn--absent" (click)="applyStatus('absent')">Absent</button>
+  <button class="status-btn status-btn--late" (click)="applyStatus('late')">Late</button>
+  <button class="status-btn status-btn--holiday" (click)="applyStatus('holiday')">Holiday</button>
+  <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕ Cancel</button>
+</div>

@@ -1,8 +1,8 @@
 .env
 *.env
+api/models/
 .config/*
 .vscode/*
-**/package-lock.json
 
 
 /Properties/launchSettings.json
@@ -238,3 +238,10 @@ _Pvt_Extensions
 
 # FAKE - F# Make
 .fake/
+
+# EF Core local DBs
+api/*.db
+api/*.db-shm
+api/*.db-wal
+api/*.mdf
+api/*.ldf

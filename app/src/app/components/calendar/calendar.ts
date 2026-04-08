@@ -1,5 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Observable } from 'rxjs';
+
 @Component({
   selector: 'app-calendar',
   standalone: true,
@@ -8,21 +10,51 @@ import { CommonModule } from '@angular/common';
   styleUrl: './calendar.scss',
 })
 
-export class CalendarComponent {
-  // Dont know how the type will look yet so I just put the variable here :)
+export class CalendarComponent implements  OnInit {
+  // Don't know how the type will look yet so I just put the variable here :)
   @Input()type: string = "Default Calendar"
+  @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
 
-  @Input()productionData: Record<string, number> = {};
+  productionData: Record<string, number> = {};
+  isLoading = false;
+  loadedMonths = new Set<string>();
 
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
 
-
+  typeFirstLetter = this.type[0]
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+  ngOnInit() {
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
+  }
+
+  loadMonth(year: number, month: number) {
+    const monthKey = `${year}-${month}`;
+    if (this.loadedMonths.has(monthKey)) {
+      console.log(`${this.type}: data for ${monthKey} already loaded`);
+      return;
+    }
+
+    this.isLoading = true;
+    console.log(`${this.type}: loading data for ${monthKey}`);
+
+    this.fetchData(year, month).subscribe({
+      next: (response) => {
+        this.productionData = { ...this.productionData, ...response };
+        this.loadedMonths.add(monthKey);
+        this.isLoading = false;
+        console.log(`${this.type}: data loaded for ${monthKey}`, this.productionData);
+      },
+      error: (error) => {
+        console.error(`${this.type}: error loading data for ${monthKey}`, error);
+        this.isLoading = false;
+      }
+    });
+  }
 
   // This will get all the day numbers :)
   get daysInMonth(): number[] {
@@ -58,6 +90,7 @@ export class CalendarComponent {
     } else {
       this.currentMonth++
     }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
   prevMonth() {
@@ -67,6 +100,7 @@ export class CalendarComponent {
     } else {
       this.currentMonth--;
     }
+    this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
   // get the current month
@@ -100,5 +134,5 @@ export class CalendarComponent {
 }
 
 export class Calendar {
-  
+
 }

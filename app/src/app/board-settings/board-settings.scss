@@ -1,0 +1,256 @@
+@use '../../variables' as *;
+
+.board-settings-page {
+  min-height: calc(100vh - 6.5rem);
+  padding: 1.5rem 2rem 2rem;
+  background: linear-gradient(180deg, #fdfefe 0%, #f5fbfe 100%);
+}
+
+.message-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.message-row.compact {
+  margin-top: -0.25rem;
+}
+
+.retry-btn {
+  border: none;
+  border-radius: 0.75rem;
+  background: $stop-red;
+  color: $white;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.8rem 1.2rem;
+}
+
+.settings-shell {
+  display: grid;
+  gap: 1.5rem;
+  justify-content: start;
+}
+
+.settings-card,
+.current-layouts {
+  background: rgba($white, 0.96);
+  border: 1px solid rgba($dark-blue, 0.35);
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px rgba(50, 93, 118, 0.08);
+  width: fit-content;
+  max-width: min(100%, 72rem);
+}
+
+.settings-card {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.75rem 2rem;
+  min-width: 38rem;
+}
+
+.settings-copy {
+  max-width: 38rem;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 0.45rem;
+  color: $dark-blue;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.settings-copy h1 {
+  margin: 0 0 0.5rem;
+  color: $black;
+  font-size: 2rem;
+  line-height: 1.05;
+}
+
+.settings-copy p {
+  margin: 0;
+  color: $darkgrey;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.choose-layouts-btn {
+  border: none;
+  border-radius: 0.8rem;
+  background: $blue;
+  color: $white;
+  cursor: pointer;
+  font-size: 0.98rem;
+  font-weight: 600;
+  padding: 0.95rem 1.3rem;
+  white-space: nowrap;
+}
+
+.current-layouts {
+  padding: 1.4rem 1.5rem 1.5rem;
+  min-width: 28rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.section-head h2 {
+  margin: 0;
+  color: $black;
+  font-size: 1.25rem;
+}
+
+.count {
+  min-width: 2rem;
+  border-radius: 999px;
+  background: rgba($dark-blue, 0.12);
+  color: $dark-blue;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  text-align: center;
+}
+
+.layout-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.layout-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid $dark-blue;
+  border-radius: 8px;
+  background-color: #f0f8ff;
+  color: #004a7c;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.1;
+  min-height: 28px;
+  max-width: 140px;
+  overflow: hidden;
+  padding: 4px 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-state,
+.loading-state {
+  border: 1px dashed rgba($dark-blue, 0.35);
+  border-radius: 1rem;
+  background: rgba($white, 0.92);
+  color: $greyprogessbar;
+  font-size: 1rem;
+  padding: 1.5rem;
+}
+
+.dialog-copy {
+  margin-bottom: 1rem;
+}
+
+.dialog-copy p {
+  margin: 0 0 0.2rem;
+  color: $black;
+  font-size: 0.98rem;
+}
+
+.dialog-copy small {
+  color: $greyprogessbar;
+  font-size: 0.86rem;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+
+.selection-summary {
+  color: $darkgrey;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+:host ::ng-deep .board-layout-dialog {
+  .p-dialog {
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(16, 24, 40, 0.22);
+  }
+
+  .p-dialog-header {
+    background: #ffffff;
+    border-bottom: 1px solid rgba($dark-blue, 0.18);
+    color: $black;
+    padding: 1.2rem 1.5rem;
+  }
+
+  .p-dialog-title {
+    color: $black;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .p-dialog-content {
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbfe 100%);
+  }
+
+  .p-dialog-footer {
+    background: #ffffff;
+    border-top: 1px solid rgba($dark-blue, 0.14);
+    padding: 1rem 1.5rem 1.25rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .board-settings-page {
+    padding: 1rem;
+  }
+
+  .settings-card {
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .choose-layouts-btn {
+    width: 100%;
+  }
+
+  .current-layouts,
+  .settings-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dialog-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dialog-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

@@ -1,0 +1,64 @@
+<div
+  *ngIf="!actions.isLocked"
+  class="sidebar body-large"
+  [ngClass]="{
+    'collapsed': isCollapsed,
+    'expanded': !isCollapsed
+    }"
+>
+  <div class="sidebar-content">
+
+    <div class="menu">
+      @for (item of items; track item.label) {
+        @if (!item['requiredPermissions'] || item['requiredPermissions'].length < 1 || (item['requiredPermissions'] && permissionService.hasAnyPermission(item['requiredPermissions']))) {
+          <a
+            class="menu-item"
+            type="button"
+            [routerLink]="item.routerLink ? item.routerLink : null"
+            [ngClass]="{
+            'menu-item': isCollapsed,
+            'menu-item-expanded': !isCollapsed
+          }"
+            (click)="item['clickAction'] ? item['clickAction']() : null"
+          >
+            <img [src]="item.icon" class="icon {{ item['css'] }}"/>
+            <span class="label">{{ item.label }}</span>
+          </a>
+        }
+      }
+
+    </div>
+
+    <!-- TOGGLE BUTTON -->
+    <button
+      class="toggle-btn"
+      (click)="toggleSidebar()"
+    >
+      <img
+        *ngIf="isCollapsed"
+        src="/icons/Openarrows.png"
+        alt="Open"
+      />
+      <img
+        *ngIf="!isCollapsed"
+        src="/icons/CLoseingarrows.png"
+        alt="Collapse"
+      />
+    </button>
+
+  </div>
+  <div class="navigation">
+    <app-navigation-component></app-navigation-component>
+  </div>
+
+  @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+    <a
+      class="menu-item delete"
+      id="widget-trash"
+      (click)="onDeleteClick()"
+    >
+      <img src="/icons/delete.png" class="icon"/>
+      <span class="label delete-label">Delete widget</span>
+    </a>
+  }
+</div>

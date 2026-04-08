@@ -15,7 +15,10 @@ export const appConfig: ApplicationConfig = {
 
     providePrimeNG({
       theme: {
-        preset: Material
+        preset: Material,
+        options: {
+          darkModeSelector: false,
+        }
       }
     })
   ],

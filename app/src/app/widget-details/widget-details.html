@@ -1,0 +1,24 @@
+<a (click)="goBack()" class="back-btn"><img src="/icons/back.png" class="back" alt="back"> Back</a>
+<div class="widget-details-holder">
+  <div>
+    <h2 class="widget-name">{{ widget?.name || 'Undefined Widget' }}</h2>
+    <p class="widget-description">{{ widget?.description}}</p>
+
+    <div class="chip-holder">
+      @for (tag of widget?.tags || []; track widget?.name) {
+        <p-chip [label]="tag"></p-chip>
+      }
+    </div>
+
+    <button class="add-widget-btn" (click)="goToSettings()">
+      <img src="/icons/settings.png" alt="settings">
+      Configure & Add
+    </button>
+  </div>
+
+  <div>
+    @if (widget?.img) {
+      <img [src]="'/widgets/' + widget!.img" alt="Image of {{ widget?.name || 'Undefined Widget' }}" class="widget-image" width="250" height="250" />
+    }
+  </div>
+</div>

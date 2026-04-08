@@ -1,0 +1,72 @@
+<div class="calendar"
+     [ngStyle]="{
+       '--color-good': effectiveColorGood,
+       '--color-ok':   effectiveColorOk,
+       '--color-bad':  effectiveColorBad
+     }">
+  <div class="letter-header {{type}}">
+    <h1 class="{{type}} headings">{{ type[0] }}</h1>
+  </div>
+  <div class="header">
+    <span>{{ type }}</span>
+    <div class="monthPicker">
+      <img src="/icons/back.png" class="back" alt="back" (click)="prevMonth()">
+      <span>{{ displayedDate }}</span>
+      <img src="/icons/forward.png" class="forward" alt="forward" (click)="nextMonth()">
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <div *ngFor="let day of weekdays">{{ day }}</div>
+  </div>
+
+  <div class="days" *ngIf="isLoading">
+    <div class="empty" *ngFor="let _ of [].constructor(firstDayOfWeek)"></div>
+    <div class="day skeleton-day" *ngFor="let _ of daysInMonth">&nbsp;</div>
+  </div>
+
+  <div class="days" *ngIf="!isLoading">
+    <div class="empty" *ngFor="let _ of [].constructor(firstDayOfWeek)"></div>
+
+    <div
+      class="day"
+      *ngFor="let day of daysInMonth"
+      [ngClass]="{
+        current: isToday(day),
+        good: getDayStatus(day) === 'good',
+        ok: getDayStatus(day) === 'ok',
+        bad: getDayStatus(day) === 'bad'
+      }"
+      [style.color]="getDayStatus(day) === 'good' ? getTextColor(effectiveColorGood) :
+                 getDayStatus(day) === 'ok'   ? getTextColor(effectiveColorOk)   :
+                 getDayStatus(day) === 'bad'  ? getTextColor(effectiveColorBad)  : null"
+    >
+      {{ day }}
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--good"></div>
+      <span>>={{ thresholdGood }}</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--ok"></div>
+      <span>{{ thresholdGood - 1 }} - {{ thresholdBad + 1 }}</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot legend-dot--bad"></div>
+      <span><={{ thresholdBad }}</span>
+    </div>
+  </div>
+
+  <app-comment-board
+    *ngIf="commentToggle"
+    [daysInMonth]="daysInMonth"
+    [currentYear]="currentYear"
+    [currentMonth]="currentMonth"
+    [productionData]="productionData"
+    [commentBoard]="commentBoard"
+    (commentBoardChange)="onCommentBoardChange($event)">
+  </app-comment-board>
+</div>

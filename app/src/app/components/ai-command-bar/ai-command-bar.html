@@ -1,0 +1,76 @@
+<div class="ai-command-bar">
+  <div class="ai-input-row">
+    <div class="ai-label">AI</div>
+    <button class="ai-presets-btn" (click)="togglePresets()" [disabled]="loading || !enabled"
+            [class.active]="presetsOpen">
+      Examples
+      <span class="ai-caret" [class.open]="presetsOpen"></span>
+    </button>
+    <input
+      type="text"
+      class="ai-input"
+      [(ngModel)]="command"
+      (keyup.enter)="send()"
+      [disabled]="loading || !enabled || transcribing"
+      [placeholder]="transcribing ? 'Transcribing...' : 'Type a command or use the mic... (You need to be in an active layout)'"
+    />
+    <button
+      class="ai-mic-btn"
+      [class.recording]="recording"
+      [class.transcribing]="transcribing"
+      (click)="toggleRecording()"
+      [disabled]="loading || !enabled || transcribing"
+      [title]="recording ? 'Stop recording' : 'Start voice input'">
+      @if (transcribing) {
+        <span class="ai-spinner small"></span>
+      } @else if (recording) {
+        <span class="mic-icon recording-icon"></span>
+      } @else {
+        <span class="mic-icon"></span>
+      }
+    </button>
+    <button
+      class="ai-send-btn"
+      (click)="send()"
+      [disabled]="loading || !command.trim() || !enabled || transcribing">
+      @if (loading) {
+        <span class="ai-spinner"></span>
+      } @else {
+        Send
+      }
+    </button>
+  </div>
+
+  @if (presetsOpen) {
+    <div class="ai-presets-panel">
+      @for (cat of categories; track cat.name) {
+        <div class="ai-preset-category">
+          <div class="ai-preset-category-name">{{ cat.name }}</div>
+          <div class="ai-preset-chips">
+            @for (preset of cat.presets; track preset.label) {
+              <button class="ai-preset-chip"
+                      [class.disabled]="!preset.ready"
+                      [disabled]="!preset.ready || loading"
+                      (click)="usePreset(preset)"
+                      [title]="preset.command">
+                {{ preset.label }}
+                @if (!preset.ready) {
+                  <span class="ai-chip-soon">soon</span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (lastResponse) {
+    <div class="ai-response" [class.ai-success]="lastResponse.success"
+         [class.ai-clarify]="lastResponse.requiresClarification"
+         [class.ai-error]="!lastResponse.success && !lastResponse.requiresClarification">
+      <span class="ai-response-text">{{ lastResponse.message }}</span>
+      <button class="ai-dismiss" (click)="dismiss()">&times;</button>
+    </div>
+  }
+</div>

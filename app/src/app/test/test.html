@@ -1,0 +1,38 @@
+<h2>Test - Fetch Machines</h2>
+
+<p-button label="Fetch Machines" (onClick)="fetchMachines()"></p-button>
+
+@if (loading()) {
+  <p>Loading machines...</p>
+}
+
+@if (error(); as err) {
+  <p style="color: red;">Error: {{ err }}</p>
+}
+
+@if (!loading() && machines().length > 0) {
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Node ID</th>
+        <th>Enabled</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (machine of machines(); track machine.id) {
+        <tr>
+          <td>{{ machine.id }}</td>
+          <td>{{ machine.name }}</td>
+          <td>{{ machine.nodeId }}</td>
+          <td>{{ machine.isEnabled ? 'Yes' : 'No' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (!loading() && !error() && machines().length === 0) {
+  <p>Click the button above to fetch machines from the Connectitude API.</p>
+}

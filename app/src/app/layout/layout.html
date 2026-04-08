@@ -1,9 +1,25 @@
-<header>
+
+<div class="app-layout">
+ <app-sidebar
+  (saveLayout)="handleSaveLayout()"
+  (loadLayout)="handleLoadLayout()"
+  ></app-sidebar>
+
+  <!-- Main Area -->
+  <div class="main-area">
+
+    <!-- Navbar -->
     <app-navbar></app-navbar>
-</header>
 
-<main>
-  <router-outlet></router-outlet>
-</main>
+    <!-- Page Content -->
+    <div class="page-content" 
+    [ngClass]="{
+    'edit': !actions.isLocked,
+    'production': actions.isLocked
+    }">
+      <router-outlet></router-outlet>
+    </div>
 
+  </div>  
+</div>
 

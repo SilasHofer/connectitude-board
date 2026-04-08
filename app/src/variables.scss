@@ -1,10 +1,142 @@
+// Primary colors
+$dark-blue: #4BAEE2;
+$blue: #63BBE9;
+$light-blue: #BDE0F0;
+$lighter-blue: #DEF2F9;
 
+$black: #010101;
 
-// Colors
-$green: #82C341;
-$yellow: #FFEE00;
-$red: #EF5350;
-$font-blue: #4BAEE2;
+$darkgrey: #3E3E3D;
+$greyprogessbar: #69727D;
+$grey: #999A9B;
+$light-grey: #CECECD;
+$lighter-grey: #EFEFEF;
+
+$white: #FFFFFF;
+$light-white: #F0F8FA;
+
+// stop colors
+$stop-green: #82C341;
+$stop-green2: #B3D1A9;
+$stop-yellow: #FDD835;
+$stop-red: #EF5350;
+$stop-orange: #FFA726;
+$stop-dark-blue: #1F3A93;
+$stop-pink: #D279E2;
+$stop-pink2: #E4B9B9;
+$stop-grey: #DBD1CE;
+$stop-grey2: #A9A9A9;
+$stop-grey3: #D9D9D9;
 
 // Font
 $font: Roboto, sans-serif;
+
+.headings {
+    font-family: $font;
+    font-weight: 400;
+    font-size: 57px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 64px;
+    color: #000000;
+}
+
+h1 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 36px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #ffffff;
+}
+
+h2 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 28px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h3 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 22px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h4 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 20px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h5 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 18px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+h6 {
+    font-family: $font;
+    font-weight: 500;
+    font-size: 16px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+.body-large {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 16px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+.body-medium {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 14px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+p {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 14px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}
+
+.body-small {
+     font-family: $font;
+    font-weight: 400;
+    font-size: 12px;
+    font-style: normal;
+    letter-spacing: 0;
+    line-height: 100%;
+    color: #000000;
+}

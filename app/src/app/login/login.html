@@ -1,0 +1,17 @@
+<main class="login-page">
+  <section class="login-card">
+    <h1>Connectitude Board</h1>
+
+    @if (missingPermissions.length > 0) {
+      <p-message severity="error">{{ permissionErrorText }}</p-message>
+    }
+
+    <div class="role-picker">
+      <app-dev-role-switcher [reloadOnChange]="false"></app-dev-role-switcher>
+    </div>
+
+    <!-- <p class="current-role">Current role: <strong>{{ permissionService.role() }}</strong></p> -->
+
+    <p-button label="Login" id="login-button" (onClick)="enterBoard()" />
+  </section>
+</main>

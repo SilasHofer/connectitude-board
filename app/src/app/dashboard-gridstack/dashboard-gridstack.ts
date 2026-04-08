@@ -1,0 +1,1040 @@
+import { CommonModule } from '@angular/common';
+import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { GridStack, GridStackNode } from 'gridstack';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { forkJoin, of, Subscription, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
+import { LayoutActionsService } from '../services/layout-actions.service';
+import { LayoutRendererService } from '../services/layout-renderer.service';
+import { WidgetDeleteService } from '../services/widget-delete.service';
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
+import { OpenLayoutsService } from '../services/localstorage.service';
+import { ActivatedRoute } from '@angular/router';
+import { WarningPopup } from '../components/warning-popup/warning-popup';
+import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
+import { GridReferenceService } from '../services/grid-reference.service';
+import { LayoutRegistryService } from '../services/layout-registry.service';
+import { LayoutSelectionService } from '../services/layout-selection.service';
+import { PendingWidgetService } from '../services/pending-widget.service';
+import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
+import { PermissionService } from '../services/permission.service';
+import { APP_PERMISSIONS } from '../services/permissions';
+
+
+interface WidgetConfig {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  componentType?: string;
+  inputs?: Record<string, any>;
+  isLocked?: boolean;
+}
+
+interface DashboardLayout {
+  widgets: WidgetConfig[];
+  name?: string;
+}
+
+type LayoutStore = Record<string, DashboardLayout>;
+
+@Component({
+  selector: 'app-dashboard',
+  standalone: true,
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
+  templateUrl: './dashboard-gridstack.html',
+  styleUrl: './dashboard-gridstack.scss'
+})
+export class DashboardComponent implements AfterViewInit, OnDestroy {
+  private grid?: GridStack;
+  private deleteSub!: Subscription;
+  private routeSub!: Subscription;
+
+  private readonly STORAGE_KEY = 'dashboard-layouts';
+  private readonly requiredEditPermission = APP_PERMISSIONS.layoutEdit;
+  private isRebuilding = false;
+  private suppressNextSave = false;
+  editMode = true;
+  showLayoutControls = false;
+  aiLoading = false;
+  aiLastResponse: AiCommandResponse | null = null;
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private widgetDeleteService: WidgetDeleteService,
+    private actions: LayoutActionsService,
+    private route: ActivatedRoute,
+    private registry: LayoutRegistryService,
+    private api: ApiService,
+    private layoutRenderer: LayoutRendererService,
+    private settingsModal: WidgetSettingsModalService,
+    private permissions: PermissionService,
+    private gridRef: GridReferenceService,
+    private pendingWidgetService: PendingWidgetService,
+    private layoutSelection: LayoutSelectionService,
+    private openLayoutsService: OpenLayoutsService,
+
+  ) {}
+
+
+  widgetMetadata: Record<string, { label: string; defaultW?: number; defaultH?: number; defaultInputs?: any }> = {
+    'produced-units': {
+      label: 'Produced Units',
+      defaultInputs: {metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000},
+      defaultW: 4,
+      defaultH: 5,
+    },
+    'green-cross': {
+      label: 'Green Cross',
+      defaultInputs: {commentToggle: true},
+      defaultW: 4,
+      defaultH: 11,
+    },
+    'calendar-quality': {
+      label: 'Quality',
+      defaultW: 4,
+      defaultH: 9,
+      defaultInputs: { type: 'Quality', commentToggle: true }
+    },
+    'calendar-cost': {
+      label: 'Cost',
+      defaultW: 4,
+      defaultH: 9,
+      defaultInputs: { type: 'Cost', commentToggle: true }
+    },
+    'calendar-delivery': {
+      label: 'Delivery',
+      defaultW: 4,
+      defaultH: 9,
+      defaultInputs: { type: 'Delivery', commentToggle: true }
+    },
+    'calendar-people': {
+      label: 'People',
+      defaultW: 4,
+      defaultH: 9,
+      defaultInputs: { type: 'People', commentToggle: true }
+    },
+    'sqcdp': {
+      label: 'SQCDP',
+      defaultW: 20,
+      defaultH: 14
+    },
+    'three-week-attendance': {
+      label: 'Three Week Attendance',
+      defaultW: 11,
+      defaultH: 7,
+    },
+
+    'three-week-attendance-tasks': {
+      label: 'Three Week Attendance (with Tasks)',
+      defaultW: 14,
+      defaultH: 7,
+      defaultInputs: {showTasks: true}
+    },
+    'three-week-attendance-roles': {
+      label: 'Three Week Attendance (with Roles)',
+      defaultW: 13,
+      defaultH: 7,
+      defaultInputs: {showRoles: true}
+    },
+
+    'three-week-attendance-roles+tasks': {
+      label: 'Three Week Attendance (with Roles & Tasks)',
+      defaultW: 16,
+      defaultH: 7,
+      defaultInputs: {showTasks: true, showRoles: true}
+    },
+
+    'todo': {
+      label: 'TODO',
+      defaultW: 10,
+      defaultH: 4,
+    },
+
+    'five-s': {
+      label: '5S',
+      defaultW: 10,
+      defaultH: 7,
+    },
+
+    'five-s-custom-tasks': {
+      label: '5S with Custom Tasks',
+      defaultW: 10,
+      defaultH: 7,
+    },
+
+    'label-text-input': {
+      label: 'Label + Text Input',
+      defaultW: 6,
+      defaultH: 2.5,
+      defaultInputs: { label: 'Label', value: '' },
+    },
+  };
+
+  selectedWidgetType: string = '';
+  selectedWidgetId: string | null = null;
+  private widgetCounter = 1;
+
+  widgets: WidgetConfig[] = [];
+
+  loadDialogVisible = false;
+  saveDialogVisible = false;
+  saveLayoutName = '';
+  savedLayoutIds: string[] = [];
+  warningPopupVisible = false;
+  warningPopupMessage = '';
+  warningPopupConfirmLabel = 'Delete';
+  private pendingWarningAction: 'delete' | 'clear' | null = null;
+
+  currentLayoutId: string | null = null;
+
+  @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
+
+  ngAfterViewInit() {
+    this.updateWidgetCounter();
+    this.cdr.detectChanges();
+
+    setTimeout(() => {
+      this.initGrid();
+      this.applyPermissionMode();
+
+      this.routeSub = this.route.paramMap.subscribe(params => {
+        const paramId = params.get('layoutId');
+        if (paramId) {
+          this.api.getLayout(paramId).subscribe({
+            next: layout => {
+              this.applyRemoteLayout(layout);
+              this.consumePendingWidgets();
+            },
+            error: () => {
+              const store = this.readStore();
+              const localLayout = store[paramId];
+              if (localLayout) {
+                this.applyLocalLayout(paramId, localLayout.widgets ?? []);
+              }
+              this.consumePendingWidgets();
+            }
+          });
+        } else {
+          this.rebuildGridFromWidgets();
+          setTimeout(() => this.consumePendingWidgets(), 60);
+        }
+      });
+    }, 10);
+
+    this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
+      if (this.selectedWidgetId) {
+        this.openWarningPopup('delete');
+      }
+    });
+
+    this.actions.save$.subscribe(() => {
+      this.openSaveDialog();
+    });
+
+    this.actions.load$.subscribe(() => {
+      this.openLoadDialog();
+    });
+     this.actions.lock$.subscribe(() => {
+      if (!this.canEditLayouts()) {
+        this.applyPermissionMode();
+        this.cdr.detectChanges();
+        return;
+      }
+
+      this.settingsModal.closeAll();
+      this.toggleLockAllWidgets();
+      this.editMode = !this.editMode;
+      this.cdr.detectChanges();
+    });
+  }
+
+  private applyPermissionMode() {
+    const canEdit = this.canEditLayouts();
+    this.editMode = canEdit;
+
+    if (!canEdit) {
+      this.selectedWidgetId = null;
+      this.grid?.setStatic(true);
+    }
+  }
+
+  private canEditLayouts(): boolean {
+    return this.permissions.hasPermission(this.requiredEditPermission);
+  }
+
+
+  private initGrid() {
+    this.grid = GridStack.init({
+      column: 20,
+      cellHeight: '55px',
+      margin: 16,
+      float: true,
+      animate: false,
+      resizable: {
+        handles: 'se',
+        autoHide: false,
+      },
+      disableResize: false,
+      alwaysShowResizeHandle: true,
+    }, '.grid-stack');
+
+    this.gridRef.setGrid(this.grid);
+
+    this.grid.on('change', (event, items) => {
+      if (this.isRebuilding) return;
+      this.onGridChange(items);
+    });
+
+    this.grid.on('removed', (event, items) => {
+      if (this.isRebuilding) return;
+      if (!items) return;
+
+      (items as GridStackNode[]).forEach(item => {
+        this.widgets = this.widgets.filter(w => w.id !== item.id);
+      });
+
+      this.selectedWidgetId = null;
+    });
+
+    this.grid.on('dragstop', (event, el) => {
+      if (this.isRebuilding || !el?.id) return;
+      if (!this.isPointerOverTrash(event)) return;
+
+      this.selectedWidgetId = el.id;
+      this.openWarningPopup('delete');
+    });
+  }
+
+  ngOnDestroy() {
+    this.gridRef.setGrid(null);
+    if (this.grid) {
+      this.grid.off('change');
+      this.grid.off('removed');
+      this.grid.destroy(true);
+    }
+    this.deleteSub?.unsubscribe();
+  }
+
+  private onGridChange(items?: GridStackNode[]) {
+    if (!items) return;
+
+    items.forEach(item => {
+      const widget = this.widgets.find(w => w.id === item.id);
+      if (widget) {
+        widget.x = item.x ?? widget.x;
+        widget.y = item.y ?? widget.y;
+        widget.w = item.w ?? widget.w;
+        widget.h = item.h ?? widget.h;
+      }
+    });
+  }
+
+  private syncWidgetsFromGrid() {
+    if (!this.grid) return;
+
+    const nodes = (this.grid as any).engine?.nodes as any[] | undefined;
+    if (!nodes || nodes.length === 0) return;
+
+    nodes.forEach(n => {
+      const id = (n?.id ?? n?.el?.id) as string | undefined;
+      if (!id) return;
+
+      const widget = this.widgets.find(w => w.id === id);
+      if (!widget) return;
+
+      widget.x = n.x ?? widget.x;
+      widget.y = n.y ?? widget.y;
+      widget.w = n.w ?? widget.w;
+      widget.h = n.h ?? widget.h;
+    });
+  }
+
+  newLayout() {
+    if (!this.permissions.canEditLayouts()) return;
+
+    const store = this.readStore();
+    this.currentLayoutId = this.getNextLayoutId(store);
+
+    this.widgets = [];
+    this.widgetCounter = 1;
+    this.selectedWidgetId = null;
+
+    this.rebuildGridFromWidgets();
+    this.registry.refresh()
+  }
+
+  openSaveDialog() {
+    if (!this.permissions.canEditLayouts()) return;
+
+    const store = this.readStore();
+    const entry = this.currentLayoutId ? store[this.currentLayoutId] : undefined;
+    this.saveLayoutName = entry?.name ?? '';
+    this.saveDialogVisible = true;
+  }
+
+  cancelSaveDialog() {
+    this.saveDialogVisible = false;
+    this.saveLayoutName = '';
+  }
+
+  confirmSaveDialog() {
+    const name = this.saveLayoutName?.trim();
+    this.saveLayout(name || undefined);
+    this.saveDialogVisible = false;
+    this.saveLayoutName = '';
+  }
+ onFontSizeChange(widget: WidgetConfig, fontSize: number): void {
+    if (!widget.inputs) widget.inputs = {};
+    widget.inputs = { ...widget.inputs, fontSize };
+    this.cdr.detectChanges();  // 👈 add this line
+  }
+
+  saveLayout(name?: string) {
+    if (!this.permissions.canEditLayouts()) return;
+
+    const raw = localStorage.getItem(this.STORAGE_KEY);
+    let store: LayoutStore;
+
+    try {
+      store = JSON.parse(raw || '{}');
+    } catch {
+      return;
+    }
+
+    if (!this.currentLayoutId) this.currentLayoutId = this.getNextLayoutId(store);
+
+    const savingEmpty = this.widgets.length === 0;
+    const exists = !!store[this.currentLayoutId];
+
+    if (savingEmpty && exists) return;
+
+    this.syncWidgetsFromGrid();
+
+    const existingName = store[this.currentLayoutId]?.name;
+
+    store[this.currentLayoutId] = {
+      widgets: this.widgets.map(w => ({
+        id: w.id,
+        x: w.x,
+        y: w.y,
+        w: w.w,
+        h: w.h,
+        componentType: w.componentType,
+        inputs: w.inputs,
+        isLocked: w.isLocked
+      })),
+      ...(name ? { name } : existingName ? { name: existingName } : {})
+    };
+
+    this.writeStore(store);
+    this.registry.refresh();
+    this.saveLayoutToApi(this.currentLayoutId);
+  }
+
+  clearLayout() {
+    if (!this.permissions.canEditLayouts()) return;
+
+    this.openWarningPopup('clear');
+  }
+
+  private finishClearLayout() {
+    localStorage.removeItem(this.STORAGE_KEY);
+    this.savedLayoutIds = [];
+    this.currentLayoutId = null;
+    this.saveLayoutName = '';
+    this.registry.refresh();
+    window.location.reload();
+  }
+
+  confirmWarningPopup() {
+    const action = this.pendingWarningAction;
+    this.closeWarningPopup();
+
+    if (action === 'delete' && this.selectedWidgetId) {
+      this.suppressNextSave = true;
+      this.removeWidget(this.selectedWidgetId);
+      return;
+    }
+
+    if (action !== 'clear') {
+      return;
+    }
+
+    // Delete from backend first (best effort) so it does not reappear later.
+    this.api.getLayouts().subscribe({
+      next: layouts => {
+        const requests = layouts.map(layout =>
+          this.api.deleteLayout(layout.name).pipe(catchError(() => of(null)))
+        );
+
+        forkJoin(requests).subscribe({
+          next: () => this.finishClearLayout(),
+          error: () => this.finishClearLayout(),
+        });
+      },
+      error: () => this.finishClearLayout(),
+    });
+  }
+
+  closeWarningPopup() {
+    this.warningPopupVisible = false;
+    this.warningPopupMessage = '';
+    this.warningPopupConfirmLabel = 'Delete';
+    this.pendingWarningAction = null;
+  }
+
+  private openWarningPopup(action: 'delete' | 'clear') {
+    this.pendingWarningAction = action;
+    this.warningPopupVisible = true;
+
+    if (action === 'delete') {
+      this.warningPopupMessage = 'Are you sure you want to delete this widget?';
+      this.warningPopupConfirmLabel = 'Delete';
+      return;
+    }
+
+    this.warningPopupMessage = 'Are you sure you want to clear all saved layouts?';
+    this.warningPopupConfirmLabel = 'Clear';
+  }
+
+  openLoadDialog() {
+    this.loadDialogVisible = true;
+  }
+
+  onDialogOpen() {
+    this.layoutPreview?.refresh();
+  }
+
+  get currentLayoutLabel(): string {
+    if (!this.currentLayoutId) return '—';
+
+    const store = this.readStore();
+    const entry = store[this.currentLayoutId];
+    if (entry?.name) {
+      return entry.name;
+    }
+
+    return `Layout ${this.currentLayoutId}`;
+  }
+
+  selectLayout(id: string) {
+    
+    
+    if (this.currentLayoutId === id) {
+      this.loadDialogVisible = false;
+      return;
+    }
+    const name = id
+    this.openLayoutsService.addLayout({
+      id: id,
+      name: name
+    });
+
+    this.api.getLayout(id).subscribe({
+      next: layout => this.applyRemoteLayout(layout),
+      error: () => {
+        const store = this.readStore();
+        const localLayout = store[id];
+        if (!localLayout) return;
+
+        this.applyLocalLayout(id, localLayout.widgets ?? []);
+        console.log(id, "test");
+        
+      }
+    });
+  }
+
+private saveLayoutToApi(layoutId: string): void {
+  const payload = this.toLayoutDto(layoutId);
+  const layoutName = payload.name;
+
+  this.api.updateLayout(layoutName, payload).subscribe({
+    next: () => {
+      console.log(`Layout ${layoutName} saved in database`);
+    },
+    error: (error) => {
+      if (error?.status === 404) {
+        // Create new layout if not found
+        this.api.createLayout(payload).subscribe({
+          next: (updatedLayout: any) => {
+            const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
+            const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+            console.log("Backend Layout ID:", backendLayoutId);
+
+            // Save to board
+            this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
+              next: () => {
+                console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
+
+                // ✅ Add layout to localStorage via service
+                this.openLayoutsService.addLayout({
+                  id: backendLayoutId,
+                  name: layoutName
+                });
+              },
+              error: err => console.error('Failed to update board layout', err)
+            });
+          },
+          error: createError => {
+            console.error('Failed to create layout in database', createError);
+          }
+        });
+        return;
+      }
+      console.error('Failed to save layout in database', error);
+    }
+  });
+}
+
+  private toLayoutDto(layoutId: string): LayoutDto {
+    const store = this.readStore();
+    // Use a user-provided name if available, otherwise fallback to a default
+    const userName = this.saveLayoutName?.trim() || store[layoutId]?.name || '';
+    const displayName = userName;
+
+    return {
+      name: userName || `Layout ${layoutId}`,
+      displayName: displayName || `Layout ${layoutId}`,
+      widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
+    };
+  }
+
+  private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
+    const aiComment = widget.inputs?.['aiComment'];
+    return {
+      type: widget.componentType ?? null,
+      posX: widget.x,
+      posY: widget.y,
+      width: widget.w,
+      height: widget.h,
+      comment: typeof aiComment === 'string' ? aiComment : null,
+      inputs: widget.inputs,
+    };
+  }
+
+  private applyRemoteLayout(layout: LayoutDto): void {
+    const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
+      id: `widget-${index + 1}`,
+      x: widget.posX,
+      y: widget.posY,
+      w: widget.width,
+      h: widget.height,
+      componentType: widget.type ?? undefined,
+      inputs: (() => {
+        const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
+          ? widget.inputs as Record<string, any>
+          : this.getDefaultInputsForType(widget.type) ?? {};
+
+        if (widget.comment && !fromApi['aiComment']) {
+          fromApi['aiComment'] = widget.comment;
+        }
+
+        return fromApi;
+      })(),
+    }));
+
+    this.applyLocalLayout(layout.name, widgets);
+
+    const store = this.readStore();
+    const existingName = store[layout.name]?.name;
+    const nameFromApi = layout.displayName ?? layout.name;
+
+    store[layout.name] = {
+      widgets,
+      name: existingName ?? nameFromApi,
+    };
+
+    this.writeStore(store);
+    this.registry.refresh();
+  }
+
+  private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
+    switch (componentType) {
+      case 'calendar-quality':
+        return {type: 'Quality'};
+      case 'calendar-cost':
+        return {type: 'Cost'};
+      case 'calendar-delivery':
+        return {type: 'Delivery'};
+      case 'calendar-people':
+        return {type: 'People'};
+      default:
+        return undefined;
+    }
+  }
+
+  private getDefaultInputsForType(componentType: string | null): Record<string, any> | undefined {
+    if (!componentType) {
+      return undefined;
+    }
+
+    const metadataDefaults = this.widgetMetadata[componentType]?.defaultInputs;
+    if (metadataDefaults) {
+      return { ...metadataDefaults };
+    }
+
+    return this.buildInputsFromComponentType(componentType);
+  }
+
+  private applyLocalLayout(layoutId: string, widgets: WidgetConfig[]): void {
+    this.loadDialogVisible = false;
+    this.currentLayoutId = layoutId;
+    this.pendingWidgetService.saveLastLayoutId(layoutId);
+    this.widgets = widgets;
+    this.selectedWidgetId = null;
+    this.updateWidgetCounter();
+    this.rebuildGridFromWidgets();
+  }
+
+  private compareLayoutIds(a: string, b: string): number {
+    const aNum = Number(a);
+    const bNum = Number(b);
+
+    if (Number.isFinite(aNum) && Number.isFinite(bNum)) {
+      return aNum - bNum;
+    }
+
+    return a.localeCompare(b);
+  }
+
+  private readStore(): LayoutStore {
+    try {
+      return JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  private writeStore(store: LayoutStore) {
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(store));
+  }
+
+  private getNextLayoutId(store: LayoutStore): string {
+    const nums = Object.keys(store)
+      .map(k => Number(k))
+      .filter(n => Number.isFinite(n));
+
+    return nums.length ? String(Math.max(...nums) + 1) : '1';
+  }
+
+  private rebuildGridFromWidgets() {
+    if (!this.grid) return;
+
+    this.isRebuilding = true;
+
+    this.grid.removeAll(false);
+    this.cdr.detectChanges();
+
+    setTimeout(() => {
+      this.widgets.forEach(w => {
+        this.grid?.makeWidget(`#${w.id}`);
+        if (w.isLocked) {
+
+          const el = document.getElementById(w.id);
+
+          if (el) {
+            this.grid?.update(el, {
+              locked: true,
+              noMove: true,
+              noResize: true
+            });
+
+            el.classList.add('locked');
+          }
+
+        }
+      });
+      this.isRebuilding = false;
+    }, 50);
+  }
+
+  updateWidgetCounter() {
+    const widgetNumbers = this.widgets
+      .map(w => {
+        const match = w.id.match(/widget-(\d+)/);
+        return match ? parseInt(match[1], 10) : 0;
+      })
+      .filter(n => n > 0);
+
+    if (widgetNumbers.length > 0) {
+      this.widgetCounter = Math.max(...widgetNumbers) + 1;
+    }
+  }
+
+  getComponentClass(componentType: string): Type<any> | null {
+    if (componentType.startsWith('calendar-')) {
+      return this.layoutRenderer.componentMap['calendar'] || null;
+    }
+    return this.layoutRenderer.componentMap[componentType] || null;
+  }
+
+  getAvailableWidgetTypes() {
+    return Object.keys(this.widgetMetadata).map(key => ({
+      key,
+      label: this.widgetMetadata[key]?.label || key,
+    }));
+  }
+
+  private getNextYPosition(): number {
+    if (this.widgets.length === 0) return 0;
+    return Math.max(...this.widgets.map(w => w.y + w.h));
+  }
+
+  addWidget() {
+    if (!this.permissions.canEditLayouts()) return;
+
+    if (!this.selectedWidgetType) return;
+
+    const meta = this.widgetMetadata[this.selectedWidgetType];
+    const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
+    const newWidget: WidgetConfig = {
+      id: `widget-${this.widgetCounter++}`,
+      x: 0,
+      y: this.getNextYPosition(),
+      w: meta?.defaultW ?? 8,
+      h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
+      componentType: this.selectedWidgetType,
+      inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
+    };
+
+    this.widgets.push(newWidget);
+
+    if (this.grid) {
+      setTimeout(() => {
+        this.grid?.makeWidget(`#${newWidget.id}`);
+      }, 50);
+    }
+
+    this.selectedWidgetType = '';
+  }
+
+  onAiCommand(command: string) {
+    if (!this.currentLayoutId) return;
+
+    this.aiLoading = true;
+    this.aiLastResponse = null;
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
+
+    const payload = this.toLayoutDto(this.currentLayoutId);
+    const layoutName = payload.name;
+
+    // Ensure layout exists in DB (upsert), then send AI command
+    this.api.updateLayout(layoutName, payload).pipe(
+      catchError(err => {
+        if (err?.status === 404) {
+          return this.api.createLayout(payload);
+        }
+        return throwError(() => err);
+      }),
+      switchMap(() => {
+        const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
+        return this.api.interpretAiCommand({
+          layoutName,
+          command: commandWithRuntimeContext,
+          context: {
+            boardId: boardId ? Number(boardId) : undefined,
+          },
+        });
+      })
+    ).subscribe({
+      next: (response) => {
+        this.aiLoading = false;
+        this.aiLastResponse = response;
+        if (response.success && response.updatedLayout) {
+          this.applyRemoteLayout(response.updatedLayout);
+        }
+      },
+      error: (err) => {
+        this.aiLoading = false;
+        this.aiLastResponse = {
+          message: err?.error?.message || err?.message || 'Request failed.',
+          success: false,
+          requiresClarification: false,
+          actions: [],
+        };
+      },
+    });
+  }
+
+  private enrichAiCommandWithAttendanceContext(command: string): string {
+    const hasAttendanceWidget = this.widgets.some(w =>
+      (w.componentType ?? '').startsWith('three-week-attendance')
+    );
+
+    if (!hasAttendanceWidget) {
+      return command;
+    }
+
+    const saved = localStorage.getItem('attendanceData');
+    if (!saved) {
+      return command;
+    }
+
+    try {
+      const parsed = JSON.parse(saved);
+      const people = Array.isArray(parsed?.people)
+        ? parsed.people.map((p: any) => p?.name).filter((n: unknown) => typeof n === 'string' && n.trim().length > 0)
+        : [];
+
+      const validDates = Array.isArray(parsed?.people?.[0]?.days)
+        ? parsed.people[0].days
+            .map((d: any) => {
+              const dt = new Date(d?.date);
+              if (Number.isNaN(dt.getTime())) return null;
+              return {
+                day: dt.getDate(),
+                iso: dt.toISOString().slice(0, 10),
+              };
+            })
+            .filter((x: any) => x !== null)
+        : [];
+
+      if (!people.length || !validDates.length) {
+        return command;
+      }
+
+      const uniqueDays = Array.from(new Set(validDates.map((d: { day: number }) => d.day))) as number[];
+      uniqueDays.sort((a, b) => a - b);
+      const dateHints = validDates.map((d: { iso: string; day: number }) => `${d.iso} (day ${d.day})`).join(', ');
+
+      return `${command}
+
+ATTENDANCE_CONTEXT:
+- Valid worker names: ${people.join(', ')}
+- Valid day numbers in current 3-week window: ${uniqueDays.join(', ')}
+- Valid dates in current 3-week window: ${dateHints}
+- IMPORTANT: Use ONLY these worker names and dates when updating attendance.`;
+    } catch {
+      return command;
+    }
+  }
+
+  selectWidget(id: string) {
+
+    if (this.grid?.opts.staticGrid) {
+      return;
+    }
+    this.selectedWidgetId = this.selectedWidgetId === id ? null : id;
+  }
+
+  removeWidget(id: string) {
+    if (!this.permissions.canEditLayouts()) return;
+
+    const widget = this.widgets.find(w => w.id === id); // 🔹 find widget
+    if (widget?.isLocked) {
+      return;
+    }
+    const el = document.getElementById(id);
+    if (el && this.grid) {
+      this.grid.removeWidget(el, true);
+    }
+
+    this.widgets = this.widgets.filter(w => w.id !== id);
+    this.selectedWidgetId = null;
+
+    if (this.suppressNextSave) {
+      this.suppressNextSave = false;
+      return;
+    }
+
+    this.saveLayout();
+  }
+
+  private isPointerOverTrash(event: Event): boolean {
+    const trash = document.getElementById('widget-trash');
+    if (!trash) return false;
+
+    const mouseEvent = event as MouseEvent;
+    if (typeof mouseEvent.clientX !== 'number' || typeof mouseEvent.clientY !== 'number') {
+      return false;
+    }
+
+    const rect = trash.getBoundingClientRect();
+    return mouseEvent.clientX >= rect.left
+      && mouseEvent.clientX <= rect.right
+      && mouseEvent.clientY >= rect.top
+      && mouseEvent.clientY <= rect.bottom;
+  }
+
+
+  toggleLockAllWidgets() {
+
+    if (this.permissions.canEditLayouts()) {
+      if (!this.grid) return;
+      if (this.grid.opts.staticGrid) {
+        this.grid.setStatic(false);
+      } else {
+        this.grid.setStatic(true);
+        this.selectedWidgetId = null; // Unselect widget if any is selected
+      }
+    }
+
+    if (!this.permissions.canEditLayouts()) {
+      this.grid?.setStatic(true);
+    }
+  }
+
+  private consumePendingWidgets() {
+    const pending = this.pendingWidgetService.getQueue();
+    if (!pending.length) return;
+
+    this.pendingWidgetService.clearQueue();
+
+    pending.forEach(widget => {
+      const meta = this.widgetMetadata[widget.componentType];
+      if (!meta) return;
+
+      const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
+
+      const doAdd = () => {
+        const newWidget: WidgetConfig = {
+          id: `widget-${this.widgetCounter++}`,
+          x: 0,
+          y: this.getNextYPosition(),
+          w: widget.defaultW ?? meta.defaultW ?? 8,
+          h: widget.defaultH ?? meta.defaultH ?? 5,
+          componentType: widget.componentType,
+          inputs: widget.inputs ?? meta.defaultInputs ?? {},
+        };
+        this.widgets.push(newWidget);
+        this.cdr.detectChanges();
+        setTimeout(() => {
+          this.grid?.makeWidget(`#${newWidget.id}`);
+          this.saveLayout();
+        }, 100);
+      };
+
+      if (!lastLayoutId || this.currentLayoutId === lastLayoutId) {
+        doAdd();
+        return;
+      }
+
+      this.api.getLayout(lastLayoutId).subscribe({
+        next: layout => {
+          this.applyRemoteLayout(layout);
+          setTimeout(doAdd, 100);
+        },
+        error: () => {
+          const store = this.readStore();
+          const localLayout = store[lastLayoutId];
+          if (localLayout) {
+            this.applyLocalLayout(lastLayoutId, localLayout.widgets ?? []);
+            setTimeout(doAdd, 100);
+          } else {
+            doAdd();
+          }
+        }
+      });
+    });
+  }
+
+  onWidgetSettingsChanged(widget: any, inputs: Record<string, any>): void {
+    widget.inputs = inputs;
+    this.saveLayout();
+  }
+}

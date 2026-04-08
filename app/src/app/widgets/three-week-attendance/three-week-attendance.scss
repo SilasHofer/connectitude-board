@@ -1,0 +1,334 @@
+@use '../../../variables' as *;
+
+$green: #82C341;
+$yellow: #FFEE00;
+$red: #EF5350;
+$divider-width: 10px;
+$day-width: 28px;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+
+.attendance-widget {
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  font-family: "Roboto", sans-serif;
+  border: 1px solid $white;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+
+$day-columns: repeat(var(--days-per-week), #{$day-width}) #{$divider-width}
+repeat(var(--days-per-week), #{$day-width}) #{$divider-width}
+repeat(var(--days-per-week), #{$day-width});
+
+.attendance-header,
+.attendance-row {
+  display: grid;
+  grid-template-columns: 200px $day-columns;
+  align-items: center;
+}
+
+.attendance-widget {
+  &.has-tasks {
+    .attendance-header,
+    .attendance-row {
+      grid-template-columns: 200px $day-columns 1fr;
+    }
+  }
+
+  &.has-roles {
+    .attendance-header,
+    .attendance-row {
+      grid-template-columns: 200px 200px $day-columns;
+    }
+  }
+
+  &.has-roles.has-tasks {
+    .attendance-header,
+    .attendance-row {
+      grid-template-columns: 200px 200px $day-columns 1fr;
+    }
+  }
+}
+
+.attendance-header {
+  border-bottom: 1px solid $light-white;
+  background: $light-white;
+  text-align: center;
+}
+
+.name-column,
+.role-column {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 12px;
+  font-weight: 400;
+  border-right: 1px solid $light-white;
+  white-space: nowrap;
+  height: 100%;
+}
+
+.attendance-header .name-column,
+.attendance-header .role-column,
+.attendance-header .task-column {
+  font-weight: 500;
+}
+
+.day-header {
+  padding: 6px;
+  font-size: 11px;
+}
+
+.attendance-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.attendance-row {
+  margin: 1px 0;
+  border-bottom: 1px solid $lighter-grey;
+}
+
+.attendance-row:nth-child(even) {
+  background-color: $lighter-blue;
+}
+
+.week-divider {
+  width: #{$divider-width};
+  height: 100%;
+  background-color: transparent;
+}
+
+.day-cell {
+  margin: 1px;
+  border-radius: 4px;
+  border: 1px solid $black;
+  width: calc(#{$day-width} - 4px);
+  height: calc(#{$day-width} - 4px);
+  transition: background-color 0.2s;
+}
+
+.day-cell:hover {
+  outline: 2px solid $light-blue;
+}
+
+.day-cell.day-cell--selected {
+  background-color: $light-white !important;
+  outline: 2px solid $light-blue;
+}
+
+.task-column {
+  padding: 0 10px;
+  border-left: 1px solid $lighter-grey;
+  height: 100%;
+  display: flex;
+  align-items: center;
+
+  .task-column {
+    border-left: 1px solid $lighter-grey;
+    height: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .task-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .task-pill {
+    background: $light-blue;
+    color: $darkgrey;
+    border-radius: 2px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+
+    &--empty {
+      background: transparent;
+      color: $lighter-grey;
+      font-style: italic;
+    }
+  }
+}
+
+.status-popup {
+  position: fixed;
+  z-index: 1000;
+  transform: translate(-50%, 12px);
+  display: flex;
+  gap: 6px;
+  background: white;
+  border: 1px solid $lighter-grey;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  animation: popup-in 0.12s ease-out;
+}
+
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 12px) scale(1);
+  }
+}
+
+.status-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  color: white;
+  transition: filter 0.1s;
+
+  &:hover {
+    filter: brightness(0.9);
+  }
+
+  &--present {
+    background-color: $green;
+    color: $black;
+  }
+
+  &--absent {
+    background-color: $red;
+  }
+
+  &--late {
+    background-color: $yellow;
+    color: $black;
+  }
+
+  &--holiday {
+    background-color: $light-blue;
+    color: $black;
+  }
+
+  &--cancel {
+    background-color: $light-grey;
+    color: $black;
+  }
+}
+
+.legend {
+  flex-shrink: 0;
+  display: flex;
+  gap: 24px;
+  padding: 6px 12px;
+  background: $light-white;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: $darkgrey;
+  white-space: nowrap;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid $black;
+  flex-shrink: 0;
+}
+
+.workday-toggle {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+
+  button {
+    border: 1px solid $light-white;
+    background: $light-blue;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    color: $darkgrey;
+    transition: all 0.5s;
+
+    &:hover {
+      border-color: $black;
+      color: $black;
+    }
+
+    &.active {
+      background: $dark-blue;
+      color: white;
+      font-weight: 600;
+    }
+  }
+}
+
+.summary-row {
+  border-top: 2px solid $lighter-grey;
+  margin-top: 2px;
+  background-color: transparent !important;
+}
+
+.summary-label {
+  font-weight: 600;
+  font-size: 11px;
+  color: $darkgrey;
+  font-style: italic;
+}
+
+.summary-cell {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+/* Status & Legend Colors */
+.day-cell--present,
+.legend-dot--present {
+  background-color: $green;
+}
+
+.day-cell--absent,
+.legend-dot--absent {
+  background-color: $red;
+}
+
+.day-cell--late,
+.legend-dot--late {
+  background-color: $yellow;
+}
+
+.day-cell--holiday,
+.legend-dot--holiday {
+  background-color: $light-blue;
+}
+
+.day-cell--weekend,
+.legend-dot--weekend {
+  background-color: #f5f5f5;
+  opacity: 0.5;
+}
