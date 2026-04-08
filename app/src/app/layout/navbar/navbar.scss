@@ -1,5 +1,23 @@
 @use '../../../variables' as *;
 
+.current-board-chip {
+  max-width: 200px;
+}
+
+.current-board {
+  color: #004a7c;
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.1;
+  padding: 2px 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
 .container {
   z-index: 1000;
   position: fixed;
