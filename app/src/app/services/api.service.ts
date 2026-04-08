@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 export interface WasteStatusResponse {
   flag: string;
@@ -49,7 +50,7 @@ export interface FacilityNode {
   rooms: RoomNode[];
 }
 
-//NEW CODE ALERT ! 
+//NEW CODE ALERT !
 export interface CreateFacilityBody {
   name: string;
   companyId: number | null;
@@ -119,12 +120,24 @@ export interface LayoutWidgetDto {
   inputs?: Record<string, unknown>;
 }
 
+export interface WidgetCalendarDataEntry {
+  date: string;
+  value: string;
+  comment?: string | null;
+}
+
+export interface WidgetCalendarDataBatchDto {
+  widgetTempId: string;
+  data: WidgetCalendarDataEntry[];
+}
+
 export interface LayoutDto {
   id?: number;
   name: string;
   displayName?: string;
   boardIds?: number[];
   widgets: LayoutWidgetDto[];
+  widgetCalendarDataBatch?: WidgetCalendarDataBatchDto[];
 }
 
 // ── AI Command Types ─────────────────────────────────────────
@@ -165,6 +178,13 @@ export interface AiCommandResponse {
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
+
+    saveWidgetCalendarDataBatch(widgetId: number, data: Record<string, number>): Observable<any> {
+      return this.http.post<any>(`${this.baseUrl}/calendar/batch`, {
+        widgetId,
+        data
+      });
+    }
   // Works for both local dev (proxied) and production (same origin)
   private readonly baseUrl = '/api';
   private readonly useNavigationTreeMock = false;
@@ -287,19 +307,40 @@ export class ApiService {
     return this.http.get(`${this.baseUrl}/machines`);
   }
 
-  getQuality(nodeId: number, from: string): Observable<DeliveryResponse> {
+  /**
+   * Fetches calendar data for any widget (Green Cross, etc) from the backend.
+   * Returns a map of date string to value (number).
+   */
+  getWidgetCalendarData(widgetId: number, from: string): Observable<Record<string, number>> {
+    let url = `${this.baseUrl}/calendar/${widgetId}?from=${from}`;
+    return this.http.get<any[]>(url).pipe(
+      map((dataArr: any[]): Record<string, number> => {
+        const result: Record<string, number> = {};
+        dataArr.forEach((entry: any) => {
+          const dateStr = entry.date || entry.Date;
+          const valueNum = Number(entry.value || entry.Value);
+          if (dateStr && !isNaN(valueNum)) {
+            result[dateStr] = valueNum;
+          }
+        });
+        return result;
+      })
+    );
+  }
+
+  getQualityFromApi(nodeId: number, from: string): Observable<DeliveryResponse> {
     let url =  `${this.baseUrl}/quality?nodeId=${nodeId}&from=${from}`;
 
     return this.http.get<DeliveryResponse>(url);
   }
 
-  getCost(from: string): Observable<DeliveryResponse> {
+  getCostFromApi(from: string): Observable<DeliveryResponse> {
     let url = `${this.baseUrl}/cost?from=${from}`;
 
     return this.http.get<DeliveryResponse>(url);
   }
 
-  getDelivery(nodeId: number, from: string): Observable<DeliveryResponse> {
+  getDeliveryFromApi(nodeId: number, from: string): Observable<DeliveryResponse> {
     let url =  `${this.baseUrl}/delivery?nodeId=${nodeId}&from=${from}`;
 
     return this.http.get<DeliveryResponse>(url);
@@ -329,7 +370,7 @@ export class ApiService {
     return this.http.delete<void>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
   }
 
-  // For add-navigation-point, 
+  // For add-navigation-point,
   // ASLSO NEW CODE ALERT
   updateBoardLayout(layoutId: string, boardId: string): Observable<BoardDto> {
   return this.http.put<BoardDto>(

@@ -1,41 +1,30 @@
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
-import { GreenCrossStateService } from './green-cross-state.service';
-import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
+
 @Component({
   selector: 'app-greenCross',
   standalone: true,
-  providers: [WidgetLiveUpdatesService],
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
 })
 
-export class GreenCross implements OnInit, OnDestroy {
-  // Dont know how the type will look yet so I just put the variable here :)
-  @Input()type: string = "Safety"
-  @Input()commentToggle: boolean = true
+export class GreenCross implements OnInit{
+  private static readonly EMPTY_VALUE = '' as const;
+  // Widget type and data
+  @Input() type: string = "Safety";
+  @Input() commentToggle: boolean = true;
   @Input()aiComment: string = ''
-  @Input()widgetId: string = 'default-widget'
-  @Input()boardId: string = 'default'
-  @Input()productionData: Record<string, number> = {};
-
-  today: Date = new Date();
-  currentMonth: number = this.today.getMonth();
-  currentYear: number = this.today.getFullYear();
-  selected: Set<string> = new Set();
-  popupVisible = false;
-  popupPosition = { x: 0, y: 0 };
-  private COMMENT_STORAGE_KEY = 'greenCrossCommentBoard';
-
-    commentBoard: CommentBoard = {
-    id: 'calendar-comments-board',
+  @Input() productionData: Record<string, { value: number | '', comments: CommentTask[] }> = {};
+  @Input() widgetId!: string;
+  @Input() commentBoard: CommentBoard = {
+    id: 'green-cross-comments-board',
     name: 'Comments',
     columns: [
       {
-        id: 'calendar-comments-column',
+        id: 'green-cross-comments-column',
         name: 'Comments',
         order: 0,
         tasks: []
@@ -43,43 +32,77 @@ export class GreenCross implements OnInit, OnDestroy {
     ]
   };
 
-  constructor(
-    private greenCrossState: GreenCrossStateService,
-    private liveUpdates: WidgetLiveUpdatesService
-  ) {}
+  today: Date = new Date();
+  currentMonth: number = this.today.getMonth();
+  currentYear: number = this.today.getFullYear();
+  selected: Set<string> = new Set();
+  popupVisible = false;
+  popupPosition = { x: 0, y: 0 };
+
+  // All Green Cross widgets share the same storage key
+  private static STORAGE_KEY = 'calenderData';
 
   ngOnInit(): void {
-    this.connectRealtime().catch((error) => {
-      console.warn('[GreenCross] Realtime connection failed', error);
-    });
-
-    this.greenCrossState.get(this.boardId, this.widgetId).subscribe({
-      next: (data) => {
-        this.productionData = data ?? {};
-      },
-      error: (error) => {
-        console.error('Failed to load green cross state from API', error);
-        this.productionData = {};
-      }
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.liveUpdates.disconnect().catch(() => {});
-  }
-
-  private async connectRealtime(): Promise<void> {
-    await this.liveUpdates.connectForWidget({
-      boardId: this.boardId,
-      widgetId: this.widgetId,
-      widgetType: 'green-cross',
-      onUpdate: (payload) => {
-        this.productionData = (payload ?? {}) as Record<string, number>;
-      }
-    });
-
-    this.loadCommentBoard();
+    this.loadFromLocalStorage();
+    this.syncCommentBoardFromProductionData();
     this.appendAiCommentIfNeeded();
+  }
+
+  private loadFromLocalStorage(): void {
+    if (!this.widgetId) {
+      return;
+    }
+
+    const savedData = localStorage.getItem(GreenCross.STORAGE_KEY);
+    if (!savedData) {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(savedData);
+      const widgetData = parsed[this.widgetId] || {};
+      this.productionData = this.normalizeProductionData(widgetData);
+    } catch (error) {
+      console.error('Failed to parse localstorage data', error);
+      this.productionData = {};
+    }
+  }
+
+  private normalizeProductionData(rawData: Record<string, any>): Record<string, { value: number | '', comments: CommentTask[] }> {
+    const normalized: Record<string, { value: number | '', comments: CommentTask[] }> = {};
+
+    for (const [dayKey, entry] of Object.entries(rawData || {})) {
+      if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        const value = this.normalizeValue((entry as any).value);
+        const comments = Array.isArray((entry as any).comments) ? (entry as any).comments : [];
+        normalized[dayKey] = {
+          value,
+          comments,
+        };
+      } else {
+        const value = this.normalizeValue(entry);
+        normalized[dayKey] = {
+          value,
+          comments: [],
+        };
+      }
+    }
+
+    return normalized;
+  }
+
+  private saveToLocalStorage() {
+    let allData: Record<string, any> = {};
+    const raw = localStorage.getItem(GreenCross.STORAGE_KEY);
+    if (raw) {
+      try {
+        allData = JSON.parse(raw);
+      } catch {
+        allData = {};
+      }
+    }
+    allData[this.widgetId] = this.productionData;
+    localStorage.setItem(GreenCross.STORAGE_KEY, JSON.stringify(allData));
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -147,12 +170,12 @@ export class GreenCross implements OnInit, OnDestroy {
   }
 
   // Do calculations for if the day is OK GOOD or BAD
-  calculateDay(production: number | undefined): string {
-    if (production === undefined) return 'no-data';
-    if (production === 3) return 'bad';
-    if (production === 2) return 'ok';
-    if (production === 1) return 'good';
-    return 'good'; // >100 also considered good
+  calculateDay(entry: { value: number | '', comments: CommentTask[] } | undefined): string {
+    if (!entry || entry.value === undefined || entry.value === GreenCross.EMPTY_VALUE) return 'no-data';
+    if (entry.value === 3) return 'bad';
+    if (entry.value === 2) return 'ok';
+    if (entry.value === 1) return 'good';
+    return 'no-data';
   }
 
   // Get status for a day based on productionData
@@ -186,15 +209,14 @@ export class GreenCross implements OnInit, OnDestroy {
     };
 
     this.selected.forEach((key) => {
-      this.productionData[key] = valueMap[status];
-    });
-
-    this.greenCrossState.save(this.boardId, this.widgetId, this.productionData).subscribe({
-      error: (error) => {
-        console.error('Failed to save green cross state', error);
+      if (!this.productionData[key]) {
+        this.productionData[key] = { value: valueMap[status], comments: [] };
+      } else {
+        this.productionData[key].value = valueMap[status];
       }
     });
 
+    this.saveToLocalStorage();
     this.cancelSelection();
   }
 
@@ -203,26 +225,39 @@ export class GreenCross implements OnInit, OnDestroy {
     this.popupVisible = false;
   }
 
+
   isSelected(day: number) {
     return this.selected.has(this.formatDateKey(day));
   }
 
-  onCommentBoardChange(board: CommentBoard): void {
-    this.commentBoard = board;
-    localStorage.setItem(this.COMMENT_STORAGE_KEY, JSON.stringify(board));
+  onCommentBoardChange(updatedBoard: { columns: { tasks: CommentTask[] }[] }) {
+    if (!updatedBoard || !updatedBoard.columns || updatedBoard.columns.length === 0) return;
+    const tasks = updatedBoard.columns[0].tasks;
+    this.commentBoard.columns[0].tasks = tasks;
+    Object.keys(this.productionData).forEach(key => {
+      if (this.productionData[key]) this.productionData[key].comments = [];
+    });
+    tasks.forEach(task => {
+      if (!this.productionData[task.dayKey]) {
+        this.productionData[task.dayKey] = { value: GreenCross.EMPTY_VALUE, comments: [] };
+      }
+      this.productionData[task.dayKey].comments.push(task);
+    });
+    this.saveToLocalStorage();
   }
 
-  private loadCommentBoard(): void {
-    const saved = localStorage.getItem(this.COMMENT_STORAGE_KEY);
-    if (!saved) return;
-    try {
-      const parsed = JSON.parse(saved);
-      if (parsed?.columns?.[0]?.tasks) {
-        this.commentBoard = parsed;
-      }
-    } catch {
-      // ignore invalid persisted comment board
+  private normalizeValue(rawValue: unknown): number | '' {
+    if (rawValue === '' || rawValue === null || rawValue === undefined) {
+      return GreenCross.EMPTY_VALUE;
     }
+
+    const numeric = Number(rawValue);
+    return Number.isFinite(numeric) ? numeric : GreenCross.EMPTY_VALUE;
+  }
+
+  private syncCommentBoardFromProductionData(): void {
+    const tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    this.commentBoard.columns[0].tasks = tasks;
   }
 
   private appendAiCommentIfNeeded(): void {

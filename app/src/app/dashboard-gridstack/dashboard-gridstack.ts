@@ -14,7 +14,7 @@ import { WrapperComponent } from '../widgets/wrapper/wrapper';
 import { OpenLayoutsService } from '../services/localstorage.service';
 import { ActivatedRoute } from '@angular/router';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
-import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto } from '../services/api.service';
+import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
 import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
 import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
@@ -35,6 +35,15 @@ interface WidgetConfig {
   inputs?: Record<string, any>;
   isLocked?: boolean;
 }
+
+interface DashboardLayoutDto {
+    id?: number;
+    name: string;
+    displayName?: string;
+    boardIds?: number[];
+    widgets: WidgetConfig[];
+    widgetCalendarDataBatch?: WidgetCalendarDataBatchDto[];
+  }
 
 interface DashboardLayout {
   widgets: WidgetConfig[];
@@ -62,6 +71,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private suppressNextSave = false;
   private suppressNextLayoutUpdate = false;
   editMode = true;
+  //NEWER MERGE THIS AS TRUE IN DEV
   showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
@@ -197,6 +207,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
+    const store = this.readStore();
+    const layoutIds = Object.keys(store);
+    if (layoutIds.length > 0) {
+      this.currentLayoutId = layoutIds[0];
+      this.widgets = store[this.currentLayoutId].widgets ?? [];
+    }
     this.updateWidgetCounter();
     this.cdr.detectChanges();
 
@@ -223,7 +239,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
             }
           });
         } else {
-          this.rebuildGridFromWidgets();
+          if (this.currentLayoutId && store[this.currentLayoutId]) {
+            this.widgets = store[this.currentLayoutId].widgets ?? [];
+            this.rebuildGridFromWidgets();
+          }
           setTimeout(() => this.consumePendingWidgets(), 60);
         }
       });
@@ -468,8 +487,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     if (action !== 'clear') {
       return;
     }
-
-    // Delete from backend first (best effort) so it does not reappear later.
     this.api.getLayouts().subscribe({
       next: layouts => {
         const requests = layouts.map(layout =>
@@ -557,7 +574,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
 private saveLayoutToApi(layoutId: string, broadcast = false): void {
-  const payload = this.toLayoutDto(layoutId);
+  const payload = this.toLayoutDtoWithCalendarData(layoutId);
   const layoutName = payload.name;
 
   if (broadcast) this.suppressNextLayoutUpdate = true;
@@ -602,19 +619,79 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     }
   });
 }
-
-  private toLayoutDto(layoutId: string): LayoutDto {
+  /**
+   * Build the layout payload including widget calendar data for backend atomic save.
+   */
+  private toLayoutDtoWithCalendarData(layoutId: string): any {
     const store = this.readStore();
-    // Use a user-provided name if available, otherwise fallback to a default
     const userName = this.saveLayoutName?.trim() || store[layoutId]?.name || '';
     const displayName = userName;
+
+    // List of all calendar widget types
+    const calendarWidgetTypes = [
+      'green-cross',
+      'calendar-quality',
+      'calendar-cost',
+      'calendar-delivery',
+      'calendar-people',
+    ];
+
+    const getCalendarStorageKey = (type: string) => {
+      if (calendarWidgetTypes.includes(type)) {
+        return 'calenderData';
+      }
+      return '';
+    };
+
+    const widgets = this.widgets.map((widget, idx) => {
+      const tempId = widget.id || `widget-${idx + 1}`;
+      const base: any = {
+        type: widget.componentType ?? null,
+        posX: widget.x,
+        posY: widget.y,
+        width: widget.w,
+        height: widget.h,
+        inputs: { ...(widget.inputs || {}), widgetId: tempId },
+      };
+      if (calendarWidgetTypes.includes(widget.componentType || '')) {
+        const storageKey = getCalendarStorageKey(widget.componentType || '');
+        if (storageKey) {
+          const raw = localStorage.getItem(storageKey);
+          let allData: Record<string, any> = {};
+          if (raw) {
+            try { allData = JSON.parse(raw); } catch { allData = {}; }
+          }
+          const widgetId = widget.inputs?.['widgetId'] || tempId;
+          if (allData[widgetId]) {
+            const isUseApiWidget = !!widget.inputs?.['useApi'];
+            if (isUseApiWidget) {
+              const transformed: Record<string, { value: ''; comments: any[] }> = {};
+              for (const [dateKey, entry] of Object.entries(allData[widgetId] || {})) {
+                const comments = Array.isArray((entry as any)?.comments) ? (entry as any).comments : [];
+                if (comments.length > 0) {
+                  transformed[dateKey] = {
+                    value: '',
+                    comments,
+                  };
+                }
+              }
+              base.productionData = transformed;
+            } else {
+              base.productionData = allData[widgetId];
+            }
+          }
+        }
+      }
+      return base;
+    });
 
     return {
       name: userName || `Layout ${layoutId}`,
       displayName: displayName || `Layout ${layoutId}`,
-      widgets: this.widgets.map(widget => this.toLayoutWidgetDto(widget))
+      widgets,
     };
   }
+
 
   private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
     const aiComment = widget.inputs?.['aiComment'];
@@ -631,7 +708,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
   private applyRemoteLayout(layout: LayoutDto): void {
     const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
-      id: `widget-${index + 1}`,
+      id: (widget as any).id || `widget-${index + 1}`,
       x: widget.posX,
       y: widget.posY,
       w: widget.width,
@@ -650,8 +727,6 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
       })(),
     }));
 
-    this.applyLocalLayout(layout.name, widgets);
-
     const store = this.readStore();
     const existingName = store[layout.name]?.name;
     const nameFromApi = layout.displayName ?? layout.name;
@@ -663,6 +738,108 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
     this.writeStore(store);
     this.registry.refresh();
+
+    // Restore calendar data for all calendar widgets
+    const calendarWidgetTypes = [
+      'green-cross',
+      'calendar-quality',
+      'calendar-cost',
+      'calendar-delivery',
+      'calendar-people',
+    ];
+    const getCalendarStorageKey = (type: string) => {
+      if (calendarWidgetTypes.includes(type)) {
+        return 'calenderData';
+      }
+      return '';
+    };
+
+    (layout.widgets ?? []).forEach(widget => {
+      const widgetWithCalendar: any = widget;
+      if (widget.type === 'green-cross' && Array.isArray(widgetWithCalendar.calendarData)) {
+        const storageKey = 'calenderData';
+        // Load existing data for all widgets of this type
+        let allData: Record<string, any> = {};
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          try { allData = JSON.parse(raw); } catch { allData = {}; }
+        }
+        const widgetId = widget.inputs?.['widgetId'] || (widget as any).id;
+        if (!widgetId) return;
+        const widgetData: Record<string, any> = {};
+        widgetWithCalendar.calendarData.forEach((entry: any, idx: number) => {
+          const date = entry.date;
+          if (!date) return;
+          // If entry.value is a number or string-number, store as value
+          let value = entry.value;
+          if (value !== undefined && value !== null && value !== '') {
+            value = Number(value);
+            if (!isNaN(value)) {
+              widgetData[date] = widgetData[date] || { value: 0, comments: [] };
+              widgetData[date].value = value;
+            }
+          }
+          // If entry.comment is present, store as a comment object
+          if (entry.comment && entry.comment !== '') {
+            widgetData[date] = widgetData[date] || { comments: [] };
+            // Generate a comment object similar to your example
+            const commentObj = {
+              id: `comment-${Date.now()}${Math.floor(Math.random()*10000)}`,
+              title: entry.comment,
+              description: '',
+              dayKey: date,
+              order: idx,
+              createdAt: new Date().toISOString(),
+            };
+            if (!Array.isArray(widgetData[date].comments)) widgetData[date].comments = [];
+            widgetData[date].comments.push(commentObj);
+          }
+        });
+        allData[widgetId] = widgetData;
+        localStorage.setItem(storageKey, JSON.stringify(allData));
+      } else if (calendarWidgetTypes.includes(widget.type || '') && Array.isArray(widgetWithCalendar.calendarData)) {
+        const storageKey = getCalendarStorageKey(widget.type || '');
+        if (storageKey) {
+          let allData: Record<string, any> = {};
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            try { allData = JSON.parse(raw); } catch { allData = {}; }
+          }
+
+          const widgetId = widget.inputs?.['widgetId'] || (widget as any).id;
+          if (!widgetId) return;
+
+          const widgetData: Record<string, { value: number | ''; comments: any[] }> = {};
+          widgetWithCalendar.calendarData.forEach((entry: any, idx: number) => {
+            if (!entry?.date) return;
+            const rawValue = entry.value;
+            const value = rawValue === '' || rawValue === null || rawValue === undefined
+              ? ''
+              : (() => {
+                  const numericValue = Number(rawValue);
+                  return Number.isFinite(numericValue) ? numericValue : '';
+                })();
+            const comments = entry.comment
+              ? [{
+                  id: `comment-${Date.now()}-${idx}`,
+                  title: entry.comment,
+                  description: '',
+                  dayKey: entry.date,
+                  order: idx,
+                  createdAt: new Date().toISOString(),
+                }]
+              : [];
+            widgetData[entry.date] = { value, comments };
+          });
+
+          allData[widgetId] = widgetData;
+          localStorage.setItem(storageKey, JSON.stringify(allData));
+        }
+      }
+    });
+
+    // Render widgets only after calendar data has been restored so widget init can read it.
+    this.applyLocalLayout(layout.name, widgets);
   }
 
   private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
@@ -818,19 +995,35 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
     if (!this.selectedWidgetType) return;
 
+    let store = this.readStore();
+    if (!this.currentLayoutId) {
+      // If no layout is selected and none exist, create the first one
+      const layoutIds = Object.keys(store);
+      if (layoutIds.length > 0) {
+        this.currentLayoutId = layoutIds[0];
+        this.widgets = store[this.currentLayoutId].widgets ?? [];
+      } else {
+        this.currentLayoutId = this.getNextLayoutId(store);
+        this.widgets = [];
+      }
+    }
+
     const meta = this.widgetMetadata[this.selectedWidgetType];
     const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
+    const widgetId = `widget-${this.widgetCounter++}`;
+    const baseInputs = this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {};
     const newWidget: WidgetConfig = {
-      id: `widget-${this.widgetCounter++}`,
+      id: widgetId,
       x: 0,
       y: this.getNextYPosition(),
       w: meta?.defaultW ?? 8,
       h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
       componentType: this.selectedWidgetType,
-      inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
+      inputs: { ...baseInputs, widgetId }
     };
 
     this.widgets.push(newWidget);
+    this.saveLayout();
 
     if (this.grid) {
       setTimeout(() => {
@@ -848,7 +1041,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     this.aiLastResponse = null;
     const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
 
-    const payload = this.toLayoutDto(this.currentLayoutId);
+    const payload = this.toLayoutDtoWithCalendarData(this.currentLayoutId);
     const layoutName = payload.name;
 
     // Ensure layout exists in DB (upsert), then send AI command
@@ -1020,20 +1213,22 @@ ATTENDANCE_CONTEXT:
       const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
 
       const doAdd = () => {
+        const widgetId = `widget-${this.widgetCounter++}`;
+        const baseInputs = { ...(meta.defaultInputs ?? {}), ...(widget.inputs ?? {}), widgetId };
         const newWidget: WidgetConfig = {
-          id: `widget-${this.widgetCounter++}`,
+          id: widgetId,
           x: 0,
           y: this.getNextYPosition(),
           w: widget.defaultW ?? meta.defaultW ?? 8,
           h: widget.defaultH ?? meta.defaultH ?? 5,
           componentType: widget.componentType,
-          inputs: widget.inputs ?? meta.defaultInputs ?? {},
+          inputs: baseInputs,
         };
         this.widgets.push(newWidget);
         this.cdr.detectChanges();
         setTimeout(() => {
           this.grid?.makeWidget(`#${newWidget.id}`);
-          this.saveLayout();
+          this.saveLayout(); // Only updates local storage/UI, not backend
         }, 100);
       };
 

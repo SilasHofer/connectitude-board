@@ -27,8 +27,7 @@ namespace Api.Services
             float posX,
             float posY,
             float width,
-            float height,
-            string? comment = null)
+            float height)
         {
             return new Widget
             {
@@ -37,8 +36,7 @@ namespace Api.Services
                 PosX = posX,
                 PosY = posY,
                 Width = width,
-                Height = height,
-                Comment = comment
+                Height = height
             };
         }
 
@@ -162,7 +160,6 @@ namespace Api.Services
                         PosY = widget.PosY,
                         Width = widget.Width,
                         Height = widget.Height,
-                        Comment = widget.Comment,
                         Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
                             ? inputs
                             : new Dictionary<string, object?>()

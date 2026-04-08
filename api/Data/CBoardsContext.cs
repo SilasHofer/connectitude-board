@@ -41,7 +41,7 @@ namespace Api.Data
         public DbSet<Facility> Facilities => Set<Facility>();
         public DbSet<Room> Rooms => Set<Room>();
         public DbSet<Board> Boards => Set<Board>();
-public DbSet<FiveSAuditItem> FiveSAuditItems => Set<FiveSAuditItem>();
+        public DbSet<FiveSAuditItem> FiveSAuditItems => Set<FiveSAuditItem>();
         public DbSet<AttendanceConfig> AttendanceConfigs => Set<AttendanceConfig>();
         public DbSet<AttendancePerson> AttendancePeople => Set<AttendancePerson>();
         public DbSet<AttendanceDay> AttendanceDays => Set<AttendanceDay>();
@@ -51,6 +51,7 @@ public DbSet<FiveSAuditItem> FiveSAuditItems => Set<FiveSAuditItem>();
         public DbSet<TodoTaskAssignee> TodoTaskAssignees => Set<TodoTaskAssignee>();
         public DbSet<FiveSCustomAuditItem> FiveSCustomAuditItems => Set<FiveSCustomAuditItem>();
         public DbSet<FiveSCustomTaskDef> FiveSCustomTaskDefs => Set<FiveSCustomTaskDef>();
+        public DbSet<WidgetCalendarData> WidgetCalendarData => Set<WidgetCalendarData>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

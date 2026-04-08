@@ -479,9 +479,6 @@ namespace api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Comment")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<float>("Height")
                         .HasColumnType("real");
 
@@ -505,6 +502,34 @@ namespace api.Migrations
                     b.HasIndex("LayoutId");
 
                     b.ToTable("Widgets");
+                });
+
+            modelBuilder.Entity("Api.Models.WidgetCalendarData", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("WidgetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WidgetId");
+
+                    b.ToTable("WidgetCalendarData");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetInput", b =>
@@ -648,6 +673,17 @@ namespace api.Migrations
                         .IsRequired();
 
                     b.Navigation("Layout");
+                });
+
+            modelBuilder.Entity("Api.Models.WidgetCalendarData", b =>
+                {
+                    b.HasOne("Api.Models.Widget", "Widget")
+                        .WithMany()
+                        .HasForeignKey("WidgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Widget");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetInput", b =>
