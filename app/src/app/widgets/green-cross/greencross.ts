@@ -1,17 +1,20 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
+import { WidgetStateService } from '../../services/widget-state.service';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 @Component({
   selector: 'app-greenCross',
   standalone: true,
+  providers: [WidgetLiveUpdatesService],
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
 })
 
-export class GreenCross implements OnInit{
+export class GreenCross implements OnInit, OnDestroy {
   private static readonly EMPTY_VALUE = '' as const;
   // Widget type and data
   @Input() type: string = "Safety";
@@ -19,6 +22,7 @@ export class GreenCross implements OnInit{
   @Input()aiComment: string = ''
   @Input() productionData: Record<string, { value: number | '', comments: CommentTask[] }> = {};
   @Input() widgetId!: string;
+  @Input() boardId!: string;
   @Input() commentBoard: CommentBoard = {
     id: 'green-cross-comments-board',
     name: 'Comments',
@@ -42,10 +46,21 @@ export class GreenCross implements OnInit{
   // All Green Cross widgets share the same storage key
   private static STORAGE_KEY = 'calenderData';
 
+  constructor(
+    private widgetState: WidgetStateService,
+    private liveUpdates: WidgetLiveUpdatesService
+  ) {}
+
   ngOnInit(): void {
     this.loadFromLocalStorage();
     this.syncCommentBoardFromProductionData();
     this.appendAiCommentIfNeeded();
+    this.loadFromApi();
+    this.connectRealtime();
+  }
+
+  ngOnDestroy(): void {
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   private loadFromLocalStorage(): void {
@@ -216,7 +231,7 @@ export class GreenCross implements OnInit{
       }
     });
 
-    this.saveToLocalStorage();
+    this.saveToApi();
     this.cancelSelection();
   }
 
@@ -243,7 +258,41 @@ export class GreenCross implements OnInit{
       }
       this.productionData[task.dayKey].comments.push(task);
     });
-    this.saveToLocalStorage();
+    this.saveToApi();
+  }
+
+  private loadFromApi(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.widgetState.get<Record<string, { value: number | ''; comments: CommentTask[] }>>('green-cross', this.boardId, this.widgetId).subscribe({
+      next: (saved) => {
+        if (!saved) return;
+        this.productionData = { ...this.productionData, ...this.normalizeProductionData(saved) };
+        this.syncCommentBoardFromProductionData();
+      },
+      error: () => {}
+    });
+  }
+
+  private saveToApi(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.widgetState.save('green-cross', this.boardId, this.widgetId, this.productionData).subscribe({
+      error: (err) => console.error('[GreenCross] Failed to save state', err)
+    });
+  }
+
+  private connectRealtime(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId,
+      widgetId: this.widgetId,
+      widgetType: 'green-cross',
+      onUpdate: (payload) => {
+        const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
+        if (!incoming) return;
+        this.productionData = { ...this.productionData, ...incoming };
+        this.syncCommentBoardFromProductionData();
+      }
+    }).catch(err => console.warn('[GreenCross] Realtime connection failed', err));
   }
 
   private normalizeValue(rawValue: unknown): number | '' {

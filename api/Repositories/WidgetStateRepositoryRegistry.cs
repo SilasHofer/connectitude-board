@@ -15,6 +15,8 @@ public class WidgetStateRepositoryRegistry
             ["five-s"]                = new FiveSStateRepository(db),
             ["five-s-custom-tasks"]   = new FiveSCustomTasksRepository(db),
             ["three-week-attendance"] = new ThreeWeekAttendanceRepository(db),
+            ["calendar"]              = new CalendarStateRepository(db),
+            ["green-cross"]           = new CalendarStateRepository(db),
         };
     }
 

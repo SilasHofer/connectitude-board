@@ -512,6 +512,10 @@ namespace api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BoardId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Comment")
                         .HasColumnType("nvarchar(max)");
 
@@ -522,12 +526,11 @@ namespace api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("WidgetId")
-                        .HasColumnType("int");
+                    b.Property<string>("WidgetId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("WidgetId");
 
                     b.ToTable("WidgetCalendarData");
                 });
@@ -673,17 +676,6 @@ namespace api.Migrations
                         .IsRequired();
 
                     b.Navigation("Layout");
-                });
-
-            modelBuilder.Entity("Api.Models.WidgetCalendarData", b =>
-                {
-                    b.HasOne("Api.Models.Widget", "Widget")
-                        .WithMany()
-                        .HasForeignKey("WidgetId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Widget");
                 });
 
             modelBuilder.Entity("Api.Models.WidgetInput", b =>

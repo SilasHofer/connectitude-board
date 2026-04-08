@@ -1,20 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
 import { QualityService } from '../../services/quality.service';
+import { WidgetStateService } from '../../services/widget-state.service';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 @Component({
   selector: 'app-calendar',
   standalone: true,
+  providers: [WidgetLiveUpdatesService],
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
 })
-export class CalendarComponent implements OnInit, OnChanges {
+export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
 
   private static readonly EMPTY_VALUE = '' as const;
 
@@ -22,7 +25,8 @@ export class CalendarComponent implements OnInit, OnChanges {
   @Input() commentToggle: boolean = true;
   @Input() aiComment: string = '';
   @Input() nodeId!: number;
-  @Input() widgetId!: number;
+  @Input() widgetId!: string;
+  @Input() boardId!: string;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
@@ -55,7 +59,6 @@ export class CalendarComponent implements OnInit, OnChanges {
   selected: Set<string> = new Set();
   popupVisible = false;
   popupPosition = { x: 0, y: 0 };
-  // Shared storage with GreenCross, separated by widget id.
   private STORAGE_KEY = 'calenderData';
 
   typeFirstLetter = this.type[0]
@@ -79,16 +82,18 @@ export class CalendarComponent implements OnInit, OnChanges {
   constructor(
     private qualityService: QualityService,
     private costService: CostService,
-    private deliveryService: DeliveryService
+    private deliveryService: DeliveryService,
+    private widgetState: WidgetStateService,
+    private liveUpdates: WidgetLiveUpdatesService
   ) {}
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
     this.loadFromLocalStorage();
-
     this.syncCommentBoardFromProductionData();
-
     this.loadMonth(this.currentYear, this.currentMonth + 1);
+    this.loadFromApi();
+    this.connectRealtime();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -96,6 +101,47 @@ export class CalendarComponent implements OnInit, OnChanges {
       this.loadFromLocalStorage();
       this.syncCommentBoardFromProductionData();
     }
+  }
+
+  ngOnDestroy(): void {
+    this.liveUpdates.disconnect().catch(() => {});
+  }
+
+  private connectRealtime(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId,
+      widgetId: this.widgetId,
+      widgetType: 'calendar',
+      onUpdate: (payload) => {
+        const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
+        if (!incoming) return;
+        this.productionData = { ...this.productionData, ...incoming };
+        this.syncCommentBoardFromProductionData();
+      }
+    }).catch(err => console.warn('[Calendar] Realtime connection failed', err));
+  }
+
+  private loadFromApi(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.widgetState.get<Record<string, { value: number | ''; comments: CommentTask[] }>>('calendar', this.boardId, this.widgetId).subscribe({
+      next: (saved) => {
+        if (!saved) return;
+        // Merge DB data on top — DB manual overrides take precedence
+        const dbData = saved;
+        this.productionData = { ...this.productionData, ...dbData };
+        this.syncCommentBoardFromProductionData();
+        this.saveToLocalStorage();
+      },
+      error: () => {} // silently fall back to localStorage
+    });
+  }
+
+  private saveToApi(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.widgetState.save('calendar', this.boardId, this.widgetId, this.productionData).subscribe({
+      error: (err) => console.error('[Calendar] Failed to save state', err)
+    });
   }
 
   private get widgetStorageId(): string {
@@ -182,12 +228,10 @@ export class CalendarComponent implements OnInit, OnChanges {
       case 'Quality':
         return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId, this.useApi);
       case 'Cost':
-        // Cost backend does not support nodeId, keep as is
         return (y, m) => this.costService.getMonthData(y, m,this.nodeId, this.useApi);
       case 'Delivery':
         return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId, this.useApi);
       case 'People':
-        // If People should use nodeId, update here; for now, keep as cost
         return (y, m) => this.costService.getMonthData(y, m,this.nodeId, this.useApi);
       default:
         return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId, this.useApi);
@@ -209,12 +253,15 @@ export class CalendarComponent implements OnInit, OnChanges {
         const nextProductionData: Record<string, { value: number | ''; comments: CommentTask[] }> = { ...this.productionData };
 
         for (const [dateKey, value] of Object.entries(response)) {
-          const existingComments = nextProductionData[dateKey]?.comments ?? [];
-          const nextValue = Number(value);
-          nextProductionData[dateKey] = {
-            value: Number.isFinite(nextValue) ? nextValue : 0,
-            comments: existingComments,
-          };
+          // Only fill in from API if there's no manual override in productionData
+          if (!nextProductionData[dateKey] || nextProductionData[dateKey].value === CalendarComponent.EMPTY_VALUE) {
+            const existingComments = nextProductionData[dateKey]?.comments ?? [];
+            const nextValue = Number(value);
+            nextProductionData[dateKey] = {
+              value: Number.isFinite(nextValue) ? nextValue : 0,
+              comments: existingComments,
+            };
+          }
         }
 
         this.productionData = nextProductionData;
@@ -293,10 +340,9 @@ export class CalendarComponent implements OnInit, OnChanges {
   onCommentBoardChange(event: { columns: { tasks: CommentTask[] }[] }): void {
     const tasks = event.columns[0]?.tasks ?? [];
     this.commentBoard.columns[0].tasks = tasks;
-
     this.syncProductionDataComments(tasks);
-
     this.saveToLocalStorage();
+    this.saveToApi();
   }
 
   isSelectedDay(day: number): boolean {
@@ -346,7 +392,7 @@ export class CalendarComponent implements OnInit, OnChanges {
     });
 
     this.saveToLocalStorage();
-
+    this.saveToApi();
     this.cancelSelection();
   }
 
