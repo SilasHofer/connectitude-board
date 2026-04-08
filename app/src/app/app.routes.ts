@@ -45,14 +45,6 @@ export const routes: Routes = [
         },
       },
       {
-        path: 'calendar',
-        loadComponent: () => import('./components/calendar/calendar').then(m => m.CalendarComponent)
-      },
-      {
-        path: 'green-cross',
-        loadComponent: () => import('./components/greencross/greencross').then(m => m.GreenCrossComponent)
-      },
-      {
         path: 'add-widget',
         canMatch: [permissionMatchGuard],
         canActivate: [permissionGuard],

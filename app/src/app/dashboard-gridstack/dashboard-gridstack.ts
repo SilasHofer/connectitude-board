@@ -626,14 +626,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     ];
 
     const getCalendarStorageKey = (type: string) => {
-      switch (type) {
-        case 'green-cross': return 'greenCrossProductionData';
-        case 'calendar-quality': return 'calendarQualityProductionData';
-        case 'calendar-cost': return 'calendarCostProductionData';
-        case 'calendar-delivery': return 'calendarDeliveryProductionData';
-        case 'calendar-people': return 'calendarPeopleProductionData';
-        default: return '';
+      if (calendarWidgetTypes.includes(type)) {
+        return 'calenderData';
       }
+      return '';
     };
 
     const widgets = this.widgets.map((widget, idx) => {
@@ -647,15 +643,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         inputs: { ...(widget.inputs || {}), widgetId: tempId },
       };
       if (calendarWidgetTypes.includes(widget.componentType || '')) {
-        // Use the new shared storage key for all widgets of this type
-        let storageKey = '';
-        switch (widget.componentType) {
-          case 'green-cross': storageKey = 'calenderData'; break;
-          case 'calendar-quality': storageKey = 'calendarQualityWidgetData'; break;
-          case 'calendar-cost': storageKey = 'calendarCostWidgetData'; break;
-          case 'calendar-delivery': storageKey = 'calendarDeliveryWidgetData'; break;
-          case 'calendar-people': storageKey = 'calendarPeopleWidgetData'; break;
-        }
+        const storageKey = getCalendarStorageKey(widget.componentType || '');
         if (storageKey) {
           const raw = localStorage.getItem(storageKey);
           let allData: Record<string, any> = {};
@@ -664,7 +652,22 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           }
           const widgetId = widget.inputs?.['widgetId'] || tempId;
           if (allData[widgetId]) {
-            base.productionData = allData[widgetId];
+            const isUseApiWidget = !!widget.inputs?.['useApi'];
+            if (isUseApiWidget) {
+              const transformed: Record<string, { value: ''; comments: any[] }> = {};
+              for (const [dateKey, entry] of Object.entries(allData[widgetId] || {})) {
+                const comments = Array.isArray((entry as any)?.comments) ? (entry as any).comments : [];
+                if (comments.length > 0) {
+                  transformed[dateKey] = {
+                    value: '',
+                    comments,
+                  };
+                }
+              }
+              base.productionData = transformed;
+            } else {
+              base.productionData = allData[widgetId];
+            }
           }
         }
       }
@@ -713,8 +716,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       })(),
     }));
 
-    this.applyLocalLayout(layout.name, widgets);
-
     const store = this.readStore();
     const existingName = store[layout.name]?.name;
     const nameFromApi = layout.displayName ?? layout.name;
@@ -736,14 +737,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       'calendar-people',
     ];
     const getCalendarStorageKey = (type: string) => {
-      switch (type) {
-        case 'green-cross': return 'greenCrossProductionData';
-        case 'calendar-quality': return 'calendarQualityProductionData';
-        case 'calendar-cost': return 'calendarCostProductionData';
-        case 'calendar-delivery': return 'calendarDeliveryProductionData';
-        case 'calendar-people': return 'calendarPeopleProductionData';
-        default: return '';
+      if (calendarWidgetTypes.includes(type)) {
+        return 'calenderData';
       }
+      return '';
     };
 
     (layout.widgets ?? []).forEach(widget => {
@@ -790,17 +787,48 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         allData[widgetId] = widgetData;
         localStorage.setItem(storageKey, JSON.stringify(allData));
       } else if (calendarWidgetTypes.includes(widget.type || '') && Array.isArray(widgetWithCalendar.calendarData)) {
-        // Fallback for other calendar widgets: store as before (number values only)
         const storageKey = getCalendarStorageKey(widget.type || '');
         if (storageKey) {
-          const calendarData: Record<string, number> = {};
-          widgetWithCalendar.calendarData.forEach((entry: any) => {
-            calendarData[entry.date] = Number(entry.value);
+          let allData: Record<string, any> = {};
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            try { allData = JSON.parse(raw); } catch { allData = {}; }
+          }
+
+          const widgetId = widget.inputs?.['widgetId'] || (widget as any).id;
+          if (!widgetId) return;
+
+          const widgetData: Record<string, { value: number | ''; comments: any[] }> = {};
+          widgetWithCalendar.calendarData.forEach((entry: any, idx: number) => {
+            if (!entry?.date) return;
+            const rawValue = entry.value;
+            const value = rawValue === '' || rawValue === null || rawValue === undefined
+              ? ''
+              : (() => {
+                  const numericValue = Number(rawValue);
+                  return Number.isFinite(numericValue) ? numericValue : '';
+                })();
+            const comments = entry.comment
+              ? [{
+                  id: `comment-${Date.now()}-${idx}`,
+                  title: entry.comment,
+                  description: '',
+                  dayKey: entry.date,
+                  order: idx,
+                  createdAt: new Date().toISOString(),
+                }]
+              : [];
+            widgetData[entry.date] = { value, comments };
           });
-          localStorage.setItem(storageKey, JSON.stringify(calendarData));
+
+          allData[widgetId] = widgetData;
+          localStorage.setItem(storageKey, JSON.stringify(allData));
         }
       }
     });
+
+    // Render widgets only after calendar data has been restored so widget init can read it.
+    this.applyLocalLayout(layout.name, widgets);
   }
 
   private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
@@ -986,7 +1014,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.aiLastResponse = null;
     const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
 
-    const payload = this.toLayoutDto(this.currentLayoutId);
+    const payload = this.toLayoutDtoWithCalendarData(this.currentLayoutId);
     const layoutName = payload.name;
 
     // Ensure layout exists in DB (upsert), then send AI command

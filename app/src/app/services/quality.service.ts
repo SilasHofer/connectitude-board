@@ -16,3 +16,5 @@ export class QualityService {
     return this.apiService.getWidgetCalendarData(Id, firstDay);
   }
 }
+
+

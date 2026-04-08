@@ -1,6 +1,6 @@
 <div class="comment-board">
   <div class="columns">
-    <div class="column">
+    <div class="column" *ngFor="let column of commentBoard.columns">
       <div class="sticky-column-header">
         <h5>{{ column.name }}</h5>
         <button

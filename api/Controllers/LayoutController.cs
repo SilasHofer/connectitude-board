@@ -89,47 +89,7 @@ namespace api.Controllers
             }
 
             var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            // Fetch calendar data for all widgets in this layout
-            var widgetIds = layout.Widgets.Select(w => w.Id).ToList();
-            var calendarData = await _context.WidgetCalendarData
-                .Where(cd => widgetIds.Contains(cd.WidgetId))
-                .ToListAsync();
-
-            // Attach calendar data directly to each widget
-            var widgetsWithCalendar = layout.Widgets.Select(widget => {
-                var widgetDto = new WidgetDto {
-                    Type = widget.Type,
-                    PosX = widget.PosX,
-                    PosY = widget.PosY,
-                    Width = widget.Width,
-                    Height = widget.Height,
-                    Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
-                        ? inputs
-                        : new Dictionary<string, object?>(),
-                    CalendarData = null
-                };
-                var data = calendarData
-                    .Where(cd => cd.WidgetId == widget.Id)
-                    .Select(cd => new WidgetCalendarDataDto {
-                        Date = cd.Date.ToString("yyyy-MM-dd"),
-                        Value = cd.Value,
-                        Comment = cd.Comment
-                    }).ToList();
-                if (data.Count > 0)
-                {
-                    widgetDto.CalendarData = data;
-                }
-                return widgetDto;
-            }).ToList();
-
-            var dto = new LayoutDto {
-                Id = layout.Id,
-                Name = layout.Name,
-                DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
-                BoardIds = layout.Boards?.Select(b => b.Id).ToList() ?? new List<int>(),
-                Widgets = widgetsWithCalendar
-            };
-            return Ok(dto);
+            return Ok(await ToDetailedDtoAsync(layout, inputLookup));
         }
 
         // // GET api/layout/{name}
@@ -165,83 +125,7 @@ namespace api.Controllers
             }
 
             var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            // Fetch calendar data for all widgets in this layout
-            var widgetIds = layout.Widgets.Select(w => w.Id).ToList();
-            var calendarData = await _context.WidgetCalendarData
-                .Where(cd => widgetIds.Contains(cd.WidgetId))
-                .ToListAsync();
-
-            // Attach calendar data directly to each widget
-            var widgetsWithCalendar = layout.Widgets.Select(widget => {
-                var widgetDto = new WidgetDto {
-                    Type = widget.Type,
-                    PosX = widget.PosX,
-                    PosY = widget.PosY,
-                    Width = widget.Width,
-                    Height = widget.Height,
-                    Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
-                        ? inputs
-                        : new Dictionary<string, object?>(),
-                    CalendarData = null
-                };
-                var data = calendarData
-                    .Where(cd => cd.WidgetId == widget.Id)
-                    .Select(cd => new WidgetCalendarDataDto {
-                        Date = cd.Date.ToString("yyyy-MM-dd"),
-                        Value = cd.Value,
-                        Comment = cd.Comment
-                    }).ToList();
-                if (data.Count > 0)
-                {
-                    widgetDto.CalendarData = data;
-                }
-                return widgetDto;
-            }).ToList();
-
-            var dto = new LayoutDto {
-                Id = layout.Id,
-                Name = layout.Name,
-                DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
-                BoardIds = layout.Boards?.Select(b => b.Id).ToList() ?? new List<int>(),
-                Widgets = widgetsWithCalendar
-            };
-            return Ok(dto);
-        }
-
-        // // GET api/layout/{name}
-        // [HttpGet("{name}")]
-        // public async Task<ActionResult<LayoutDto>> GetByName(string name)
-        // {
-        //     var layout = await _context.Layouts
-        //         .AsNoTracking()
-        //         .Include(l => l.Widgets)
-        //         .FirstOrDefaultAsync(l => l.Name == name);
-
-        //     if (layout == null)
-        //     {
-        //         return NotFound();
-        //     }
-
-        //     var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-        //     return Ok(ToDto(layout, inputLookup));
-        // }
-
-        // GET api/layout/{name}
-        [HttpGet("{id:int}")]
-        public async Task<ActionResult<LayoutDto>> GetById(int id)
-        {
-            var layout = await _context.Layouts
-                .AsNoTracking()
-                .Include(l => l.Widgets)
-                .FirstOrDefaultAsync(l => l.Id == id);
-
-            if (layout == null)
-            {
-                return NotFound();
-            }
-
-            var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(layout, inputLookup));
+            return Ok(await ToDetailedDtoAsync(layout, inputLookup));
         }
 
         // POST api/layout
@@ -354,7 +238,7 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
 
             var inputLookup = await BuildInputLookupAsync(createdLayout.Widgets.Select(widget => widget.Id));
-            return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, ToDto(createdLayout, inputLookup));
+            return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, await ToDetailedDtoAsync(createdLayout, inputLookup));
         }
 
         // PUT api/layout/{name}
@@ -381,6 +265,7 @@ namespace api.Controllers
                 return NotFound();
 
             // Update existing layout
+            existing.Name = request.Name;
             existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
             existing.Boards = request.BoardIds?.Any() == true 
                 ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() 
@@ -395,8 +280,99 @@ namespace api.Controllers
             SaveWidgetInputs(mappedWidgets);
             await _context.SaveChangesAsync();
 
+            // Upsert calendar data for this layout's widgets
+            var widgetsList = existing.Widgets.ToList();
+            var widgetIds = widgetsList.Select(w => w.Id).ToList();
+            var existingCalendarData = _context.WidgetCalendarData
+                .Where(cd => widgetIds.Contains(cd.WidgetId))
+                .ToList();
+
+            for (int i = 0; i < widgetsList.Count; i++)
+            {
+                var widgetDto = request.Widgets[i];
+                var realWidgetId = widgetsList[i].Id;
+
+                if (widgetDto.ProductionData != null)
+                {
+                    foreach (var kvp in widgetDto.ProductionData.Value.EnumerateObject())
+                    {
+                        var dateStr = kvp.Name;
+                        if (!DateTime.TryParse(dateStr, out var date)) continue;
+                        var valueObj = kvp.Value;
+                        int? value = null;
+                        string? valueStr = null;
+                        List<string> comments = new();
+                        string? commentText = null;
+                        if (valueObj.TryGetProperty("value", out var vProp))
+                        {
+                            if (vProp.ValueKind == System.Text.Json.JsonValueKind.Number)
+                                value = vProp.GetInt32();
+                            else if (vProp.ValueKind == System.Text.Json.JsonValueKind.String)
+                                valueStr = vProp.GetString();
+                        }
+                        if (valueObj.TryGetProperty("comments", out var cProp) && cProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        {
+                            foreach (var c in cProp.EnumerateArray())
+                            {
+                                if (c.TryGetProperty("title", out var tProp))
+                                {
+                                    commentText = tProp.GetString();
+                                    break;
+                                }
+                            }
+                        }
+                        var existingRow = existingCalendarData.FirstOrDefault(cd => cd.WidgetId == realWidgetId && cd.Date.Date == date.Date);
+                        if (existingRow != null)
+                        {
+                            existingRow.Value = value?.ToString() ?? valueStr ?? "";
+                            existingRow.Comment = commentText;
+                            _context.WidgetCalendarData.Update(existingRow);
+                        }
+                        else
+                        {
+                            var calendarData = new WidgetCalendarData
+                            {
+                                WidgetId = realWidgetId,
+                                Date = date,
+                                Value = value?.ToString() ?? valueStr ?? "",
+                                Comment = commentText
+                            };
+                            _context.WidgetCalendarData.Add(calendarData);
+                        }
+                    }
+                }
+                if (widgetDto.CalendarData != null && widgetDto.CalendarData.Count > 0)
+                {
+                    foreach (var entry in widgetDto.CalendarData)
+                    {
+                        if (DateTime.TryParse(entry.Date, out var date))
+                        {
+                            var existingRow = existingCalendarData.FirstOrDefault(cd => cd.WidgetId == realWidgetId && cd.Date.Date == date.Date);
+                            if (existingRow != null)
+                            {
+                                existingRow.Value = entry.Value;
+                                existingRow.Comment = entry.Comment;
+                                _context.WidgetCalendarData.Update(existingRow);
+                            }
+                            else
+                            {
+                                var calendarData = new WidgetCalendarData
+                                {
+                                    WidgetId = realWidgetId,
+                                    Date = date,
+                                    Value = entry.Value,
+                                    Comment = entry.Comment
+                                };
+                                _context.WidgetCalendarData.Add(calendarData);
+                            }
+                        }
+                    }
+                }
+            }
+            await _context.SaveChangesAsync();
+
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(existing, inputLookup));
+            return Ok(await ToDetailedDtoAsync(existing, inputLookup));
         }
 
         // PUT api/layout/{id}
@@ -528,7 +504,7 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
 
             var inputLookup = await BuildInputLookupAsync(widgetsList.Select(widget => widget.Id));
-            return Ok(ToDto(existing, inputLookup));
+            return Ok(await ToDetailedDtoAsync(existing, inputLookup));
         }
 
         // DELETE api/layout/{name}
@@ -589,6 +565,56 @@ namespace api.Controllers
                         : new Dictionary<string, object?>(),
                     CalendarData = null
                 }).ToList()
+            };
+        }
+
+        private async Task<LayoutDto> ToDetailedDtoAsync(Layout layout, Dictionary<int, Dictionary<string, object?>> inputLookup)
+        {
+            var widgetIds = layout.Widgets.Select(w => w.Id).ToList();
+            var calendarData = await _context.WidgetCalendarData
+                .Where(cd => widgetIds.Contains(cd.WidgetId))
+                .ToListAsync();
+
+            var widgetsWithCalendar = layout.Widgets.Select(widget =>
+            {
+                var widgetDto = new WidgetDto
+                {
+                    Type = widget.Type,
+                    PosX = widget.PosX,
+                    PosY = widget.PosY,
+                    Width = widget.Width,
+                    Height = widget.Height,
+                    Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
+                        ? inputs
+                        : new Dictionary<string, object?>(),
+                    CalendarData = null
+                };
+
+                var data = calendarData
+                    .Where(cd => cd.WidgetId == widget.Id)
+                    .Select(cd => new WidgetCalendarDataDto
+                    {
+                        Date = cd.Date.ToString("yyyy-MM-dd"),
+                        Value = cd.Value,
+                        Comment = cd.Comment
+                    })
+                    .ToList();
+
+                if (data.Count > 0)
+                {
+                    widgetDto.CalendarData = data;
+                }
+
+                return widgetDto;
+            }).ToList();
+
+            return new LayoutDto
+            {
+                Id = layout.Id,
+                Name = layout.Name,
+                DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
+                BoardIds = layout.Boards?.Select(b => b.Id).ToList() ?? new List<int>(),
+                Widgets = widgetsWithCalendar
             };
         }
             private async Task<Dictionary<int, Dictionary<string, object?>>> BuildInputLookupAsync(IEnumerable<int> widgetIds)

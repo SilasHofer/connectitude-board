@@ -7,8 +7,11 @@ export class CostService {
 
   constructor(private apiService: ApiService) {}
 
-  getMonthData(year: number, month: number, useApi: boolean): Observable<Record<string, number>> {
+  getMonthData(year: number, month: number, Id: number, useApi: boolean): Observable<Record<string, number>> {
     const firstDay = `${year}-${String(month).padStart(2, '0')}-01`;
+    if(useApi) {
     return this.apiService.getCostFromApi(firstDay);
+    }
+    return this.apiService.getWidgetCalendarData(Id, firstDay);
   }
 }

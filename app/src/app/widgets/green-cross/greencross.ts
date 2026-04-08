@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
+import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 @Component({
   selector: 'app-greenCross',
   standalone: true,
@@ -11,12 +11,25 @@ import { CommentBoardComponent, CommentTask } from '../../components/comment-boa
 })
 
 export class GreenCross implements OnInit{
+  private static readonly EMPTY_VALUE = '' as const;
   // Widget type and data
   @Input() type: string = "Safety";
   @Input() commentToggle: boolean = true;
   @Input()aiComment: string = ''
-  @Input() productionData: Record<string, { value: number, comments: CommentTask[] }> = {};
+  @Input() productionData: Record<string, { value: number | '', comments: CommentTask[] }> = {};
   @Input() widgetId!: string; 
+  @Input() commentBoard: CommentBoard = {
+    id: 'green-cross-comments-board',
+    name: 'Comments',
+    columns: [
+      {
+        id: 'green-cross-comments-column',
+        name: 'Comments',
+        order: 0,
+        tasks: []
+      }
+    ]
+  };
 
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
@@ -29,21 +42,52 @@ export class GreenCross implements OnInit{
   private static STORAGE_KEY = 'calenderData';
 
   ngOnInit(): void {
-    // Wait for widgetId to be set
-    setTimeout(() => {
-      const savedData = localStorage.getItem(GreenCross.STORAGE_KEY);
-      if (savedData) {
-        try {
-          const parsed = JSON.parse(savedData);
-          this.productionData = parsed[this.widgetId] || {};
-        } catch (e) {
-          console.error("Failed to parse localstorage data");
-          this.productionData = {};
-        }
-      }
-    }, 0);
-    console.log(this.widgetId)
+    this.loadFromLocalStorage();
+    this.syncCommentBoardFromProductionData();
     this.appendAiCommentIfNeeded();
+  }
+
+  private loadFromLocalStorage(): void {
+    if (!this.widgetId) {
+      return;
+    }
+
+    const savedData = localStorage.getItem(GreenCross.STORAGE_KEY);
+    if (!savedData) {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(savedData);
+      const widgetData = parsed[this.widgetId] || {};
+      this.productionData = this.normalizeProductionData(widgetData);
+    } catch (error) {
+      console.error('Failed to parse localstorage data', error);
+      this.productionData = {};
+    }
+  }
+
+  private normalizeProductionData(rawData: Record<string, any>): Record<string, { value: number | '', comments: CommentTask[] }> {
+    const normalized: Record<string, { value: number | '', comments: CommentTask[] }> = {};
+
+    for (const [dayKey, entry] of Object.entries(rawData || {})) {
+      if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        const value = this.normalizeValue((entry as any).value);
+        const comments = Array.isArray((entry as any).comments) ? (entry as any).comments : [];
+        normalized[dayKey] = {
+          value,
+          comments,
+        };
+      } else {
+        const value = this.normalizeValue(entry);
+        normalized[dayKey] = {
+          value,
+          comments: [],
+        };
+      }
+    }
+
+    return normalized;
   }
 
   
@@ -126,12 +170,12 @@ export class GreenCross implements OnInit{
   }
 
   // Do calculations for if the day is OK GOOD or BAD
-  calculateDay(entry: { value: number, comments: CommentTask[] } | undefined): string {
-    if (!entry || entry.value === undefined) return 'no-data';
+  calculateDay(entry: { value: number | '', comments: CommentTask[] } | undefined): string {
+    if (!entry || entry.value === undefined || entry.value === GreenCross.EMPTY_VALUE) return 'no-data';
     if (entry.value === 3) return 'bad';
     if (entry.value === 2) return 'ok';
     if (entry.value === 1) return 'good';
-    return 'good';
+    return 'no-data';
   }
 
   // Get status for a day based on productionData
@@ -189,16 +233,31 @@ export class GreenCross implements OnInit{
   onCommentBoardChange(updatedBoard: { columns: { tasks: CommentTask[] }[] }) {
     if (!updatedBoard || !updatedBoard.columns || updatedBoard.columns.length === 0) return;
     const tasks = updatedBoard.columns[0].tasks;
+    this.commentBoard.columns[0].tasks = tasks;
     Object.keys(this.productionData).forEach(key => {
       if (this.productionData[key]) this.productionData[key].comments = [];
     });
     tasks.forEach(task => {
       if (!this.productionData[task.dayKey]) {
-        this.productionData[task.dayKey] = { value: undefined as any, comments: [] };
+        this.productionData[task.dayKey] = { value: GreenCross.EMPTY_VALUE, comments: [] };
       }
       this.productionData[task.dayKey].comments.push(task);
     });
     this.saveToLocalStorage();
+  }
+
+  private normalizeValue(rawValue: unknown): number | '' {
+    if (rawValue === '' || rawValue === null || rawValue === undefined) {
+      return GreenCross.EMPTY_VALUE;
+    }
+
+    const numeric = Number(rawValue);
+    return Number.isFinite(numeric) ? numeric : GreenCross.EMPTY_VALUE;
+  }
+
+  private syncCommentBoardFromProductionData(): void {
+    const tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    this.commentBoard.columns[0].tasks = tasks;
   }
 
   private appendAiCommentIfNeeded(): void {
