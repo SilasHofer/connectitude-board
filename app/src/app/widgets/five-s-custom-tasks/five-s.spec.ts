@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { FiveS } from './five-s';
+import { FiveSCustomTasks } from './five-s';
 
-describe('FiveS', () => {
-  let component: FiveS;
-  let fixture: ComponentFixture<FiveS>;
+describe('FiveSCustomTasks', () => {
+  let component: FiveSCustomTasks;
+  let fixture: ComponentFixture<FiveSCustomTasks>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FiveS]
+      imports: [FiveSCustomTasks]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(FiveS);
+    fixture = TestBed.createComponent(FiveSCustomTasks);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
