@@ -23,6 +23,7 @@ import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 
 interface WidgetConfig {
   id: string;
@@ -46,6 +47,7 @@ type LayoutStore = Record<string, DashboardLayout>;
   selector: 'app-dashboard',
   standalone: true,
   imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
+  providers: [LayoutLiveUpdatesService],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
 })
@@ -58,6 +60,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private readonly requiredEditPermission = APP_PERMISSIONS.layoutEdit;
   private isRebuilding = false;
   private suppressNextSave = false;
+  private suppressNextLayoutUpdate = false;
   editMode = true;
   showLayoutControls = false;
   aiLoading = false;
@@ -76,7 +79,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private pendingWidgetService: PendingWidgetService,
     private layoutSelection: LayoutSelectionService,
     private openLayoutsService: OpenLayoutsService,
-
+    private layoutLiveUpdates: LayoutLiveUpdatesService,
   ) {}
 
 
@@ -207,6 +210,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           this.api.getLayout(paramId).subscribe({
             next: layout => {
               this.applyRemoteLayout(layout);
+              this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
               this.consumePendingWidgets();
             },
             error: () => {
@@ -317,6 +321,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.grid.destroy(true);
     }
     this.deleteSub?.unsubscribe();
+    this.layoutLiveUpdates.disconnect().catch(() => {});
   }
 
   private onGridChange(items?: GridStackNode[]) {
@@ -383,7 +388,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   confirmSaveDialog() {
     const name = this.saveLayoutName?.trim();
-    this.saveLayout(name || undefined);
+    this.saveLayout(name || undefined, true);
     this.saveDialogVisible = false;
     this.saveLayoutName = '';
   }
@@ -393,7 +398,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.cdr.detectChanges();  // 👈 add this line
   }
 
-  saveLayout(name?: string) {
+  saveLayout(name?: string, broadcast = false) {
     if (!this.permissions.canEditLayouts()) return;
 
     const raw = localStorage.getItem(this.STORAGE_KEY);
@@ -432,7 +437,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.writeStore(store);
     this.registry.refresh();
-    this.saveLayoutToApi(this.currentLayoutId);
+    this.saveLayoutToApi(this.currentLayoutId, broadcast);
   }
 
   clearLayout() {
@@ -535,7 +540,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
 
     this.api.getLayout(id).subscribe({
-      next: layout => this.applyRemoteLayout(layout),
+      next: layout => {
+        this.applyRemoteLayout(layout);
+        this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
+      },
       error: () => {
         const store = this.readStore();
         const localLayout = store[id];
@@ -548,13 +556,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-private saveLayoutToApi(layoutId: string): void {
+private saveLayoutToApi(layoutId: string, broadcast = false): void {
   const payload = this.toLayoutDto(layoutId);
   const layoutName = payload.name;
 
-  this.api.updateLayout(layoutName, payload).subscribe({
+  if (broadcast) this.suppressNextLayoutUpdate = true;
+  this.api.updateLayout(layoutName, payload, broadcast).subscribe({
     next: () => {
       console.log(`Layout ${layoutName} saved in database`);
+      this.suppressNextLayoutUpdate = false;
     },
     error: (error) => {
       if (error?.status === 404) {
@@ -580,11 +590,14 @@ private saveLayoutToApi(layoutId: string): void {
             });
           },
           error: createError => {
+            this.suppressNextLayoutUpdate = false;
             console.error('Failed to create layout in database', createError);
           }
         });
+        this.suppressNextLayoutUpdate = false;
         return;
       }
+      this.suppressNextLayoutUpdate = false;
       console.error('Failed to save layout in database', error);
     }
   });
@@ -688,6 +701,14 @@ private saveLayoutToApi(layoutId: string): void {
     this.selectedWidgetId = null;
     this.updateWidgetCounter();
     this.rebuildGridFromWidgets();
+  }
+
+  private onRemoteLayoutUpdated(layout: LayoutDto): void {
+    if (this.suppressNextLayoutUpdate) {
+      this.suppressNextLayoutUpdate = false;
+      return;
+    }
+    this.applyRemoteLayout(layout);
   }
 
   private compareLayoutIds(a: string, b: string): number {

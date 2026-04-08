@@ -1,6 +1,9 @@
 using Api.Data;
+using Api.Extensions;
+using Api.Hubs;
 using Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
@@ -40,10 +43,12 @@ namespace api.Controllers
         }
 
         private readonly CBoardsContext _context;
+        private readonly IHubContext<RemoteControlHub> _hub;
 
-        public LayoutController(CBoardsContext context)
+        public LayoutController(CBoardsContext context, IHubContext<RemoteControlHub> hub)
         {
             _context = context;
+            _hub = hub;
         }
 
         // GET api/layout
@@ -161,7 +166,7 @@ namespace api.Controllers
         // PUT api/layout/{name}
         // Updates layout by name. Returns 404 if layout doesn't exist (triggers frontend to create).
         [HttpPut("{name}")]
-        public async Task<ActionResult<LayoutDto>> UpdateByName(string name, LayoutDto request)
+        public async Task<ActionResult<LayoutDto>> UpdateByName(string name, LayoutDto request, [FromQuery] bool broadcast = false)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return BadRequest("Layout name is required.");
@@ -197,13 +202,15 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
 
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(existing, inputLookup));
+            var dto = ToDto(existing, inputLookup);
+            if (broadcast) await _hub.NotifyLayoutUpdated(name, dto);
+            return Ok(dto);
         }
 
         // PUT api/layout/{id}
         // Replaces the widget list for the layout
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<LayoutDto>> Update(int id, LayoutDto request)
+        public async Task<ActionResult<LayoutDto>> Update(int id, LayoutDto request, [FromQuery] bool broadcast = false)
         {
             if (id != request.Id)
                 return BadRequest("ID in URL must match ID in body.");
@@ -239,7 +246,9 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
 
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(existing, inputLookup));
+            var dto = ToDto(existing, inputLookup);
+            if (broadcast) await _hub.NotifyLayoutUpdated(existing.Name, dto);
+            return Ok(dto);
         }
 
         // DELETE api/layout/{name}

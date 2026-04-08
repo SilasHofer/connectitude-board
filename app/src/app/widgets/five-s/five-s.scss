@@ -56,6 +56,16 @@
         font-size: 1rem;
         margin: 0;
       }
+
+      &.error-state {
+        color: $stop-red;
+        gap: 0.75rem;
+
+        i {
+          opacity: 1;
+          color: $stop-red;
+        }
+      }
     }
 
     .audit-card {

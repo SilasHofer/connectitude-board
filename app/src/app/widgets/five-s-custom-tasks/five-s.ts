@@ -10,6 +10,7 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',
@@ -50,25 +51,19 @@ export interface AuditItem {
 @Component({
   selector: 'app-five-s-custom-tasks',
   standalone: true,
+  providers: [FiveSService, WidgetLiveUpdatesService],
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
 })
 export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
+  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S Custom');
-  readonly configuredWidgetId = input<string>('');
-  
-  private _widgetId: string = '';
-  
-  get widgetId(): string {
-    if (!this._widgetId) {
-      this._widgetId = this.configuredWidgetId() || `widget-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    }
-    return this._widgetId;
-  }
+  readonly widgetId = input<string>('default-widget');
+  readonly boardId = input<string>('default');
 
   board: FiveSBoard | null = null;
   loadingState = LoadingState.Loading;
@@ -116,7 +111,9 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
 
   async ngOnInit() {
-    this.fiveSService.getBoard$(this.widgetId)
+    this.fiveSService.init(this.boardId(), this.widgetId());
+
+    this.fiveSService.getBoard$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(board => {
         this.board = board;
@@ -127,17 +124,27 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
       });
 
     this.loadData();
+
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId(),
+      widgetId: this.widgetId(),
+      widgetType: 'five-s-custom-tasks',
+      onUpdate: (payload) => {
+        if (payload) this.fiveSService.setBoard(payload as FiveSBoard);
+      }
+    }).catch(err => console.warn('[FiveSCustomTasks] Realtime connection failed', err));
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.loadBoard(this.widgetId);
+      await this.fiveSService.loadBoard();
     } catch (error) {
       console.error('Failed to load 5S board:', error);
       this.loadingState = LoadingState.Error;
@@ -202,7 +209,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   async addItem() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.addAuditItem(this.widgetId, this.newArea, this.newTaskDefinitions, this.newScores, this.newNotes);
+      await this.fiveSService.addAuditItem(this.newArea, this.newTaskDefinitions, this.newScores, this.newNotes);
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {
@@ -240,11 +247,10 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
       this.loadingState = LoadingState.Loading;
       
       await this.fiveSService.editAuditItem(
-        this.widgetId, 
-        item.id, 
-        this.newArea, 
+        item.id,
+        this.newArea,
         this.newTaskDefinitions,
-        this.newScores, 
+        this.newScores,
         this.newNotes
       );
       this.resetForm();
@@ -262,7 +268,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.deleteAuditItem(this.widgetId, item.id);
+      await this.fiveSService.deleteAuditItem(item.id);
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {

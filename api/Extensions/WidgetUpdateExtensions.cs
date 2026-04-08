@@ -45,6 +45,22 @@ public static class WidgetUpdateExtensions
             .SendAsync("WidgetUpdated", update);
     }
 
+    /// <summary>
+    /// Notify all dashboards viewing a layout that its structure has changed.
+    /// Broadcast to the board-scoped channel so all subscribers receive the update.
+    /// </summary>
+    public static async Task NotifyLayoutUpdated(
+        this IHubContext<RemoteControlHub> hubContext,
+        string layoutName,
+        object layoutDto)
+    {
+        if (string.IsNullOrEmpty(layoutName)) return;
+
+        await hubContext.Clients
+            .Group(ChannelNames.WidgetBoard(layoutName))
+            .SendAsync("LayoutUpdated", layoutDto);
+    }
+
     /// <summary>Notify multiple widgets at once (batch update).</summary>
     public static async Task NotifyMultipleWidgetsUpdated(
         this IHubContext<RemoteControlHub> hubContext,

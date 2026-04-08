@@ -1,5 +1,8 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
+import { WidgetStateService } from '../../services/widget-state.service';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 type AttendanceStatus = 'present' | 'absent' | 'late' | 'holiday' | 'weekend';
 
@@ -18,19 +21,21 @@ interface PersonAttendance {
 @Component({
   selector: 'app-three-week-attendance',
   standalone: true,
+  providers: [WidgetLiveUpdatesService],
   imports: [CommonModule],
   templateUrl: './three-week-attendance.html',
   styleUrl: './three-week-attendance.scss',
 })
-export class ThreeWeekAttendanceComponent implements OnInit {
+export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
+  @Input() widgetId: string = 'default-widget';
+  @Input() boardId: string = 'default';
   @Input() showTasks: boolean = false;
   @Input() showRoles: boolean = false;
   @Input() attendanceUpdates?: unknown;
 
   daysPerWeek: 5 | 6 | 7 = 5;
 
-
-  private STORAGE_KEY = 'attendanceData';
+  private readonly widgetType = 'three-week-attendance';
 
   selected: Set<AttendanceCell> = new Set();
   popupVisible = false;
@@ -39,49 +44,104 @@ export class ThreeWeekAttendanceComponent implements OnInit {
   startMonday = this.getMonday(new Date());
   people: PersonAttendance[] = [];
 
+  constructor(
+    private widgetStateService: WidgetStateService,
+    private liveUpdates: WidgetLiveUpdatesService
+  ) {}
+
   ngOnInit() {
     this.loadData();
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId,
+      widgetId: this.widgetId,
+      widgetType: this.widgetType,
+      onUpdate: (payload) => { if (payload) this.applyState(payload); }
+    }).catch(err => console.warn('[ThreeWeekAttendance] Realtime connection failed', err));
+  }
+
+  ngOnDestroy() {
+    this.liveUpdates.disconnect().catch(() => {});
+  }
+
+  private async loadData() {
+    const currentMonday = this.getMonday(new Date()).toISOString();
+    try {
+      const saved = await firstValueFrom(
+        this.widgetStateService.get<{ startMonday: string; daysPerWeek: 5 | 6 | 7; people: PersonAttendance[] }>(
+          this.widgetType, this.boardId, this.widgetId
+        )
+      );
+
+      if (saved?.people) {
+        const savedDate = new Date(saved.startMonday).toDateString();
+        const currentDate = new Date(currentMonday).toDateString();
+        if (savedDate !== currentDate) {
+          await this.resetData(currentMonday);
+          return;
+        }
+        this.applyState(saved);
+        this.applyAiAttendanceUpdates();
+        this.loadTasksFromTodoBoard();
+        return;
+      }
+    } catch {
+      // Fall through to reset
+    }
+    await this.resetData(currentMonday);
     this.applyAiAttendanceUpdates();
     this.loadTasksFromTodoBoard();
   }
 
-  private loadData() {
-    const saved = localStorage.getItem(this.STORAGE_KEY);
-    const currentMonday = this.getMonday(new Date()).toISOString();
-
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.startMonday !== currentMonday) {
-          this.resetData(currentMonday);
-          return;
-        }
-        this.startMonday = new Date(parsed.startMonday);
-        this.daysPerWeek = parsed.daysPerWeek ?? 5;
-        this.people = parsed.people.map((person: PersonAttendance) => ({
-          ...person,
-          days: person.days.map((day: AttendanceCell) => ({ ...day, date: new Date(day.date) }))
-        }));
-        return;
-      } catch (e) {
-        console.error('Failed to parse attendance data', e);
-      }
-    }
-    this.resetData(currentMonday);
-  }
-
-  private saveData() {
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
-      startMonday: this.startMonday.toISOString(),
-      daysPerWeek: this.daysPerWeek,
-      people: this.people
+  private applyState(raw: unknown): void {
+    const saved = raw as { startMonday: string; daysPerWeek: 5 | 6 | 7; people: PersonAttendance[] };
+    this.startMonday = new Date(saved.startMonday);
+    this.daysPerWeek = saved.daysPerWeek ?? 5;
+    this.people = saved.people.map((person: PersonAttendance) => ({
+      ...person,
+      days: person.days.map((day: AttendanceCell) => ({ ...day, date: new Date(day.date) }))
     }));
   }
 
-  private resetData(startMonday: string) {
+  private async saveData() {
+    await firstValueFrom(
+      this.widgetStateService.save(this.widgetType, this.boardId, this.widgetId, {
+        startMonday: this.startMonday.toISOString(),
+        daysPerWeek: this.daysPerWeek,
+        people: this.people
+      })
+    ).catch(err => console.error('Failed to save attendance data', err));
+  }
+
+  private async resetData(startMonday: string) {
     this.startMonday = new Date(startMonday);
-    this.people = this.generateMockData();
-    this.saveData();
+    this.people = this.generateDefaultPeople();
+    await this.saveData();
+  }
+
+  private generateDefaultPeople(): PersonAttendance[] {
+    const members = [
+      { name: 'F. Cenusa',           role: 'Product Owner' },
+      { name: 'D. Mohagheghifard',   role: 'Scrum Master' },
+      { name: 'E. Bakhshi',          role: 'Backend' },
+      { name: 'A. Larsson',          role: 'Database' },
+      { name: 'A. Sundvisson',       role: 'Fullstack' },
+      { name: 'S. Hofer',            role: 'Fullstack' },
+      { name: 'M. Ahlin',            role: 'Frontend' },
+      { name: 'W. Stenqvist',        role: 'UI/UX Designer' },
+      { name: 'N. Moahammadi',       role: 'Frontend' },
+      { name: 'D. Svensson',         role: 'Frontend' },
+    ];
+
+    return members.map(m => ({
+      name: m.name,
+      role: m.role,
+      task: '',
+      days: Array.from({ length: 21 }, (_, i) => {
+        const date = new Date(this.startMonday);
+        date.setDate(this.startMonday.getDate() + i);
+        return { date, status: 'present' as AttendanceStatus };
+      })
+    }));
   }
 
   onCellClick(day: AttendanceCell, event: MouseEvent) {
@@ -103,7 +163,7 @@ export class ThreeWeekAttendanceComponent implements OnInit {
 
   applyStatus(status: AttendanceStatus) {
     this.selected.forEach(cell => cell.status = status);
-    this.saveData();
+    this.saveData().catch(() => {});
     this.cancelSelection();
   }
 
@@ -116,26 +176,6 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     return this.selected.has(day);
   }
 
-  private generateMockData(): PersonAttendance[] {
-    const names = ['F. Cenusa', 'D. Mohagheghifard', 'E. Bakhshi', 'A. Larsson', 'A. Sundvisson', 'S. Hofer', 'M. Ahlin', 'W. Stenqvist', 'N. Moahammadi', 'D. Svensson'];
-    const roles = ['Product Owner', 'Scrum Master', 'Backend', 'Database', 'Fullstack', 'Fullstack', 'Frontend', 'UI/UX Designer', 'Frontend', 'Frontend']
-    return names.map((name, index) => ({
-      name,
-      role: roles[index],
-      days: this.generateDays(),
-      task: ''
-    }));
-  }
-
-  private generateDays(): AttendanceCell[] {
-    const days: AttendanceCell[] = [];
-    for (let i = 0; i < 21; i++) {
-      const date = new Date(this.startMonday);
-      date.setDate(this.startMonday.getDate() + i);
-      days.push({ date, status: this.randomStatus() });
-    }
-    return days;
-  }
 
   getVisibleDays(person: PersonAttendance): AttendanceCell[] {
     const result: AttendanceCell[] = [];
@@ -145,11 +185,6 @@ export class ThreeWeekAttendanceComponent implements OnInit {
       }
     }
     return result;
-  }
-
-  private randomStatus(): AttendanceStatus {
-    const statuses: AttendanceStatus[] = ['present', 'present', 'present', 'absent', 'late'];
-    return statuses[Math.floor(Math.random() * statuses.length)];
   }
 
   private getMonday(date: Date): Date {
@@ -181,7 +216,7 @@ export class ThreeWeekAttendanceComponent implements OnInit {
   setWorkdays(days: 5 | 6 | 7) {
     if (this.daysPerWeek === days) return;
     this.daysPerWeek = days;
-    this.saveData();
+    this.saveData().catch(() => {});
   }
 
   getDayDominantStatus(dayIndex: number): AttendanceStatus {
@@ -275,7 +310,7 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     }
 
     if (changed) {
-      this.saveData();
+      this.saveData().catch(() => {});
     }
   }
 

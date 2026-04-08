@@ -10,6 +10,7 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',
@@ -46,15 +47,19 @@ export interface AuditItem {
 @Component({
   selector: 'app-five-s',
   standalone: true,
+  providers: [FiveSService, WidgetLiveUpdatesService],
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
 })
 export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
+  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S');
+  readonly widgetId = input<string>('default-widget');
+  readonly boardId = input<string>('default');
 
   board: FiveSBoard | null = null;
   loadingState = LoadingState.Loading;
@@ -94,6 +99,8 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
 
   async ngOnInit() {
+    this.fiveSService.init(this.boardId(), this.widgetId());
+
     this.fiveSService.board$
       .pipe(takeUntil(this.destroy$))
       .subscribe(board => {
@@ -102,11 +109,23 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
       });
 
     this.loadData();
+
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId(),
+      widgetId: this.widgetId(),
+      widgetType: 'five-s',
+      onUpdate: (payload) => {
+        if (payload) {
+          this.fiveSService.setBoard(payload as FiveSBoard);
+        }
+      }
+    }).catch(err => console.warn('[FiveS] Realtime connection failed', err));
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {

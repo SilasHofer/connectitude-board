@@ -5,6 +5,7 @@ using Api.Services.AI.Implementations;
 using Api.Services.AI.Models;
 using Api.Data;
 using Api.Hubs;
+using Api.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Internal;
 
@@ -73,6 +74,7 @@ builder.Services.AddSingleton(sttOptions);
 builder.Services.AddSingleton<ISttProvider, WhisperSttProvider>();
 
 // Remote-control companion feature
+builder.Services.AddScoped<WidgetStateRepositoryRegistry>();
 builder.Services.AddSingleton<RemoteControlSessionService>();
 builder.Services.AddSingleton<NgrokService>();
 builder.Services.AddSignalR();

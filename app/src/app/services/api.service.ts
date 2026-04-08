@@ -321,8 +321,8 @@ export class ApiService {
     return this.http.post<LayoutDto>(`${this.baseUrl}/layout`, layout);
   }
 
-  updateLayout(name: string, layout: LayoutDto): Observable<LayoutDto> {
-    return this.http.put<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`, layout);
+  updateLayout(name: string, layout: LayoutDto, broadcast = false): Observable<LayoutDto> {
+    return this.http.put<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}?broadcast=${broadcast}`, layout);
   }
 
   deleteLayout(name: string): Observable<void> {
