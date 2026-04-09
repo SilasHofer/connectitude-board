@@ -152,7 +152,7 @@ export const WIDGET_DATA: Widget[] = [
     preview: 'Widget Preview',
     shortDescription: 'Displays a customizable label with an inline text input field.',
     description: 'A simple interactive widget that lets users enter text. Good for quick notes or short task markers on dashboards.',
-    img: 'all-purpose.png',
+    img: 'label.png',
     tags: ['other']
   },
   {
