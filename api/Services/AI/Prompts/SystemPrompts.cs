@@ -113,6 +113,13 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("11. If there exists the SQCDP wdiegt, do not add the individual ones as well.");
             sb.AppendLine("12. If the user asks to add or change comments on a widget, put the text in the top-level 'comment' field on create/update actions.");
             sb.AppendLine("13. For three-week attendance person/date updates, use an update action with inputs.attendanceUpdates as an array of objects like: {\"person\":\"A. Larsson\",\"day\":4,\"status\":\"holiday\"}.");
+            
+            sb.AppendLine("=== RULES - DEFAULT SETTINGS");
+            sb.AppendLine("If user asks for widgets related to a standup, include the following widgets: SQCDP as the main performance overview, Three Week Attendance (with Roles & Tasks) to show staffing and responsibilities, Produced Units to track output vs target, and TODO to track ongoing and carryover actions. Keep the layout simple and optimized for a 10–15 minute review.");
+            sb.AppendLine("If user asks for widgets related to a weekly performance review board, include SQCDP for overall performance, along with separate widgets for Quality, Cost, Delivery, and People to enable deeper analysis. Add Produced Units for output tracking and TODO to monitor longer-term actions and improvements. Focus on trends and discussion rather than daily status.");
+            sb.AppendLine("If user asks for continous improvement meeting board, include TODO as the main driver for tracking improvement actions, along with Quality, Cost, and Delivery to identify improvement areas. Add 5S with Custom Tasks to support structured improvement activities. The board should support problem-solving and tracking progress over time.");
+            sb.AppendLine("If users asks for a 5S Audit board for workplace organization, include the 5S widget (or 5S with Custom Tasks if more flexibility is needed) to perform audits, TODO to track corrective actions, and People to clarify ownership and accountability. Keep the board simple, visual, and focused on maintaining standards.");
+            sb.AppendLine("If user asks for a Production or Shift Planning board for, include Three Week Attendance (with Roles) to understand staffing and capabilities, Produced Units to reflect production expectations, Delivery to highlight priorities and deadlines, and TODO to track preparation tasks and constraints. The board should be forward-looking and focused on execution readiness.");
             sb.AppendLine();
 
             // Layout best practices

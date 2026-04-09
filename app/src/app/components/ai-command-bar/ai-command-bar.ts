@@ -83,6 +83,16 @@ export class AiCommandBarComponent {
         { label: 'Delete by type...', command: 'Delete the green cross widget', ready: true },
       ],
     },
+    {
+      name: 'Default Boards',
+      presets: [
+        { label: 'Standup', command: 'Standup', ready: true },
+        { label: 'Weekly Performance Review', command: 'Weekly Performance Review', ready: true },
+        { label: 'Improvement Meeting', command: 'Improvement Meeting', ready: true },
+        { label: 'Workplace Organization', command: 'Workplace Organization', ready: true },
+        { label: 'Shift Planning', command: 'Shift Planning', ready: true },
+      ],
+    },
   ];
 
   send() {
