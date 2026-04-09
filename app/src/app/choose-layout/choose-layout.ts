@@ -292,9 +292,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.selectedBoard = board;
     this.selectedLayout = null;
 
-    const openlayouts = this.selectedBoard?.layouts ?? []
+    const openLayouts = this.selectedBoard?.layouts ?? []
     this.openLayoutsService.remove();
-    this.openLayoutsService.set(openlayouts.map((l: any) => ({id: l.id, name: l.name})));
+    this.openLayoutsService.set(openLayouts.map((l: any) => ({id: l.id, name: l.name})));
 
     this.layoutSelectionService.setSelectedBoard(board);
     this.layoutSelectionService.setSelectedLayout(null);

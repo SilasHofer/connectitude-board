@@ -169,10 +169,6 @@ export class ThreeWeekAttendanceComponent implements OnInit {
     return date.getDate().toString();
   }
 
-  get weekSize() {
-    return this.daysPerWeek;
-  }
-
   get headerDays(): AttendanceCell[] {
     return this.people[0] ? this.getVisibleDays(this.people[0]) : [];
   }

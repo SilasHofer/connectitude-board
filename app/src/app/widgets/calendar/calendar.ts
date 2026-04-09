@@ -42,8 +42,6 @@ export class CalendarComponent implements OnInit {
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
 
-  typeFirstLetter = this.type[0];
-
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -197,10 +195,6 @@ export class CalendarComponent implements OnInit {
     this.commentsService.saveComments(this.type, sanitized).subscribe({
       error: (err) => console.error('Failed to save comments', err),
     });
-  }
-
-  isSelectedDay(day: number): boolean {
-    return this.isToday(day);
   }
 
   private getDateKey(day: number): string {

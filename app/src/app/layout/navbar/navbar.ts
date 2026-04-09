@@ -27,11 +27,9 @@ export class Navbar implements OnInit, OnDestroy {
   private boardHandler = inject(BoardRemoteHandlerService);
   private sessionService = inject(RemoteSessionService);
   private openLayoutsService = inject(OpenLayoutsService);
-  openlayouts: { id: string; name: string }[] = [];
+  openLayouts: { id: string; name: string }[] = [];
   permissions = inject(PermissionService);
   protected readonly appPermissions = APP_PERMISSIONS;
-  lockRoute = "icons/play.png";
-  Locktext = "Production Mode";
 
   showQrOverlay = signal(true);
   remoteActive = signal(false);
@@ -79,7 +77,7 @@ export class Navbar implements OnInit, OnDestroy {
         }
       }),
       this.openLayoutsService.openLayouts$.subscribe(layouts => {
-        this.openlayouts = layouts;
+        this.openLayouts = layouts;
         console.log('Open layouts updated', layouts);
       })
     );
@@ -129,12 +127,12 @@ export class Navbar implements OnInit, OnDestroy {
   }
 
   addLayout(layout: { id: string; name: string }) {
-    const updated = [...this.openlayouts, layout];
+    const updated = [...this.openLayouts, layout];
     this.openLayoutsService.set(updated);
   }
 
   removeLayout(layoutId: string) {
-    const updated = this.openlayouts.filter(l => l.id !== layoutId);
+    const updated = this.openLayouts.filter(l => l.id !== layoutId);
     this.openLayoutsService.set(updated);
   }
 

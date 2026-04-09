@@ -16,7 +16,6 @@ import { CommentBoard, CommentBoardComponent } from '../../components/comment-bo
 })
 
 export class GreenCross implements OnInit {
-  // Dont know how the type will look yet so I just put the variable here :)
   @Input() type: string = "Safety"
   @Input() commentToggle: boolean = true
   @Input() aiComment: string = ''
@@ -62,8 +61,6 @@ export class GreenCross implements OnInit {
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
 
   // This will get all the day numbers :)
   get daysInMonth(): number[] {
@@ -74,12 +71,6 @@ export class GreenCross implements OnInit {
       date.setDate(date.getDate() + 1)
     }
     return days
-  }
-
-  // Here we have the first day of the month
-  get firstDayOfWeek(): number {
-    const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
-    return jsDay === 0 ? 6 : jsDay - 1;
   }
 
   isToday(day: number): boolean {
