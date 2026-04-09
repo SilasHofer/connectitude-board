@@ -29,8 +29,6 @@ export class Sidebar implements OnInit, OnDestroy {
   items: MenuItem[] = [];
 
   isCollapsed = true;
-  lockRoute = "icons/play.png";
-  Locktext = "Production Mode";
 
   private routerSub!: Subscription;
 

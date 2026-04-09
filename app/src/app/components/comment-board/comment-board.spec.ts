@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { CommentBoard } from './comment-board';
+import { CommentBoardComponent } from './comment-board';
 
 describe('CommentBoard', () => {
-  let component: CommentBoard;
-  let fixture: ComponentFixture<CommentBoard>;
+  let component: CommentBoardComponent;
+  let fixture: ComponentFixture<CommentBoardComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CommentBoard]
+      imports: [CommentBoardComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(CommentBoard);
+    fixture = TestBed.createComponent(CommentBoardComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

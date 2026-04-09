@@ -31,11 +31,3 @@
     </div>
   </div>
 </div>
-
-<div class="popup"
-     *ngIf="popupVisible"
-     [style.left.px]="popupPosition.x"
-     [style.top.px]="popupPosition.y">
-  <button class="popup-btn popup-btn--add_more" (click)="addAnotherWidget()">Add Another Widget</button>
-  <button class="popup-btn popup-btn--dashboard" (click)="goToDashboard()">Go to Dashboard</button>
-</div>

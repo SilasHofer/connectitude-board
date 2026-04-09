@@ -54,6 +54,8 @@ export class LayoutSelectionService {
   }
 
   setSelectedFacility(facility: any): void {
+    console.log('setSelectedFacility called with:', facility);
+    console.log('facility?.id:', facility?.id);
     this.setSelection('facility', facility?.id ? { facilityId: facility.id, facilityName: facility.name } : null);
     this.notify();
   }

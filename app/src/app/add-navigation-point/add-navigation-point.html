@@ -1,18 +1,41 @@
-<h2>Add new {{ type }}</h2>
+<h2>{{ editMode ? ('Edit ' + type) : ('Add new ' + type) }}</h2>
 
 <div class="child-filter">
-    <input
-      type="text"
-      pInputText
-      placeholder="Add new {{ type }}"
-      [formControl]="nameControl"
-    />
-
+  <input
+    class="input-field"
+    type="text"
+    pInputText
+    [placeholder]="editMode ? ('Edit ' + type + ' name') : ('Add new ' + type)"
+    [formControl]="nameControl"
+  />
   <div *ngIf="nameControl.touched && nameControl.hasError('required')">
     Name is required
   </div>
-  <button class="add-widget-btn" (click)="addNavigationPoint()">
-    <img src="/icons/cross.png" alt="settings" class="addnavpoint" />
-    Add {{ type }}
-  </button>
+    <!-- Duplicate name error -->
+    <div class="status-row" *ngIf="nameError">
+      <p-message
+        severity="error"
+        [text]="'You can’t have two ' + type + 's with the same name.'">
+      </p-message>
+    </div>
+  <div class="choices">
+      <p-button
+        styleClass="cancel-btn"
+        label="Cancel"
+        icon="pi pi-times"
+        severity="danger"
+        variant="outlined"
+        (onClick)="onCancelClick()"
+        size="large"
+      ></p-button>
+      <p-button
+        styleClass="add-nav-btn"
+        [label]="editMode ? 'Save changes' : ('Add ' + type)"
+        icon="pi pi-plus"
+        variant="outlined"
+        (onClick)="addNavigationPoint()"
+        size="large"
+      ></p-button>
+  </div>
+
 </div>

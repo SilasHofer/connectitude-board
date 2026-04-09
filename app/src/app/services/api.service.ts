@@ -338,6 +338,24 @@ export class ApiService {
   );
 }
 
+  updateBoard(
+    id: string | number,
+    body: { name?: string; roomId?: number | null; layoutId?: string | number | null }
+  ): Observable<BoardNode> {
+    return this.http.put<BoardNode>(`${this.baseUrl}/board/${encodeURIComponent(String(id))}`, body);
+  }
+
+  updateNavigationPoint<K extends HierarchyNodeType>(
+    type: K,
+    id: number,
+    body: { name: string }
+  ): Observable<any> {
+    return this.http.put<any>(
+      `${this.baseUrl}/${type}/${id}`,
+      body
+    );
+  }
+
   addNewNavigationPoint<K extends HierarchyNodeType>(
     type: K,
     body: CreateNodeMap[K]

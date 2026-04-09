@@ -84,6 +84,14 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("- posX + width must not exceed 20");
             sb.AppendLine();
 
+            // Grid visual model
+            sb.AppendLine("=== GRID VISUAL MODEL ===");
+            sb.AppendLine("- The grid is 20 columns wide. Each cell is 55px tall with 16px margins.");
+            sb.AppendLine("- A widget of width=4 occupies 20% of the row. Width=10 is half the row. Width=20 is full width.");
+            sb.AppendLine("- Height is measured in rows: height=5 means 5 grid rows (~275px + margins).");
+            sb.AppendLine("- Common column splits: 2 widgets → 10+10, 3 widgets → 7+7+6 or 6+8+6, 4 widgets → 5+5+5+5, 5 widgets → 4+4+4+4+4.");
+            sb.AppendLine();
+
             // Rules
             sb.AppendLine("=== RULES ===");
             sb.AppendLine("1. Only use widget types listed above. NEVER invent types.");
@@ -92,8 +100,14 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("4. For required inputs that DO have a default value, use the default.");
             sb.AppendLine("5. Produce as many actions as are reasonably needed to fulfill the user's command. For example, for a daily standup layout you may need to create SEVERAL widgets, not just one.");
             sb.AppendLine("6. For move commands, use semanticPosition. Supported values: \"top_left\", \"top_right\", \"top_center\", \"bottom_left\", \"bottom_right\", \"bottom_center\", \"center\", \"right\", \"left\", \"up\", \"down\", \"below_<type>\", \"next_to_<type>\". Do NOT compute absolute coordinates.");
-            sb.AppendLine("7. For resize, set semanticPosition to EXACTLY ONE of these keywords: \"wider\", \"narrower\", \"taller\", \"shorter\", \"larger\", \"smaller\". Do NOT use positional values like \"below_...\" for resize — those are only for move/create.");
+            sb.AppendLine("7. For resize:");
+            sb.AppendLine("   - If the user says \"twice as big\" or \"2x\", multiply BOTH current width and height by 2 and provide explicit position.width and position.height values.");
+            sb.AppendLine("   - If the user says \"three times as big\" or \"3x\", multiply by 3. For \"half the size\", divide by 2.");
+            sb.AppendLine("   - For relative changes (\"a bit bigger\", \"slightly wider\"), use semanticPosition with one of: \"wider\", \"narrower\", \"taller\", \"shorter\", \"larger\", \"smaller\".");
+            sb.AppendLine("   - Always ensure the resized width does not exceed 20. If it would, cap at 20.");
+            sb.AppendLine("   - For multiplicative resizes, always provide calculated values in position.width and position.height — do NOT use semantic hints.");
             sb.AppendLine("8. For update/move/resize/delete, identify the target widget by widgetId (preferred), widgetType (if unique), or widgetName (natural language name).");
+            sb.AppendLine("8b. Use update when changing widget content/configuration (for example todo text, notes, checklist items, or attendance updates). Put changed values inside inputs.");
             sb.AppendLine("9. NEVER output markdown, code fences, or prose. Output ONLY the raw JSON object.");
             sb.AppendLine("10. When the user says \"last widget\", they mean the widget with the HIGHEST ID number (marked with >>> above). Always use its widgetId.");
             sb.AppendLine("11. If there exists the SQCDP wdiegt, do not add the individual ones as well.");
@@ -106,6 +120,16 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("If user asks for continous improvement meeting board, include TODO as the main driver for tracking improvement actions, along with Quality, Cost, and Delivery to identify improvement areas. Add 5S with Custom Tasks to support structured improvement activities. The board should support problem-solving and tracking progress over time.");
             sb.AppendLine("If users asks for a 5S Audit board for workplace organization, include the 5S widget (or 5S with Custom Tasks if more flexibility is needed) to perform audits, TODO to track corrective actions, and People to clarify ownership and accountability. Keep the board simple, visual, and focused on maintaining standards.");
             sb.AppendLine("If user asks for a Production or Shift Planning board for, include Three Week Attendance (with Roles) to understand staffing and capabilities, Produced Units to reflect production expectations, Delivery to highlight priorities and deadlines, and TODO to track preparation tasks and constraints. The board should be forward-looking and focused on execution readiness.");
+            sb.AppendLine();
+
+            // Layout best practices
+            sb.AppendLine("=== LAYOUT BEST PRACTICES ===");
+            sb.AppendLine("- ALIGNMENT: Place widgets in neat rows. Widgets in the same row should share the same posY value.");
+            sb.AppendLine("- FILL WIDTH: When placing multiple widgets in a row, adjust their widths to fill the full 20 columns with no gaps. For example, 4 calendar widgets → each width=5 (5×4=20).");
+            sb.AppendLine("- NO OVERLAPS: Never place a widget where it would overlap an existing widget. Check that no existing widget's bounding box (posX..posX+width, posY..posY+height) intersects with the new widget's area.");
+            sb.AppendLine("- GROUPING: Related widgets (e.g., all calendar types) should be placed in the same row or adjacent rows.");
+            sb.AppendLine("- CONSISTENT HEIGHTS: Widgets in the same row should have the same height for a clean layout.");
+            sb.AppendLine("- STACKING: When adding below existing widgets, set posY = max(posY + height) of the row above, not an arbitrary value.");
             sb.AppendLine();
 
             // Output schema
@@ -139,6 +163,37 @@ namespace Api.Services.AI.Prompts
                 actions = Array.Empty<object>()
             }, new JsonSerializerOptions { WriteIndented = true }));
             sb.AppendLine();
+
+            // Positioning examples
+            sb.AppendLine("=== POSITIONING EXAMPLES ===");
+            sb.AppendLine("Example 1 — \"Add quality, cost, delivery, and people calendars\":");
+            sb.AppendLine("  Action 1: create calendar-quality, position={posX:0, posY:0, width:5, height:9}");
+            sb.AppendLine("  Action 2: create calendar-cost, position={posX:5, posY:0, width:5, height:9}");
+            sb.AppendLine("  Action 3: create calendar-delivery, position={posX:10, posY:0, width:5, height:9}");
+            sb.AppendLine("  Action 4: create calendar-people, position={posX:15, posY:0, width:5, height:9}");
+            sb.AppendLine();
+            sb.AppendLine("Example 2 — \"Make the todo widget twice as big\" (current size: 10×4):");
+            sb.AppendLine("  Action: resize todo, position={posX:null, posY:null, width:20, height:8}");
+            sb.AppendLine();
+            sb.AppendLine("Example 3 — \"Add a green cross next to the quality calendar\" (quality at posX:0, width:5):");
+            sb.AppendLine("  Action: create green-cross, position={posX:5, posY:0, width:4, height:11}");
+            sb.AppendLine();
+            sb.AppendLine();
+            sb.AppendLine("=== OPERATION EXAMPLES (CRUD) ===");
+            sb.AppendLine("Create example — \"Add a todo widget in the top right\":");
+            sb.AppendLine("  {\"type\":\"create\",\"widgetType\":\"todo\",\"semanticPosition\":\"top_right\",\"inputs\":{\"items\":[\"Check line 3\",\"Escalate blocker\"]},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("Update content example — \"Update the todo widget text to include safety checks\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"items\":[\"Check PPE compliance\",\"Verify emergency stop test\"]},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("Move example — \"Move the todo widget below quality\":");
+            sb.AppendLine("  {\"type\":\"move\",\"widgetType\":\"todo\",\"semanticPosition\":\"below_quality\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("Resize example — \"Make the todo widget twice as big\" (current size 10x4):");
+            sb.AppendLine("  {\"type\":\"resize\",\"widgetType\":\"todo\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":20,\"height\":8}}");
+            sb.AppendLine();
+            sb.AppendLine("Delete example — \"Delete the todo widget\":");
+            sb.AppendLine("  {\"type\":\"delete\",\"widgetType\":\"todo\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
 
             // The actual user command
             sb.AppendLine("=== USER COMMAND ===");

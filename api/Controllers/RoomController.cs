@@ -48,8 +48,11 @@ namespace api.Controllers
         [HttpPost]
         public async Task<ActionResult<Room>> Create(Room room)
         {
-            if (await _context.Rooms.AnyAsync(r => r.Name == room.Name))
-                return Conflict($"Room with name '{room.Name}' already exists.");
+            // Name must be unique in the same facility
+            bool exists = await _context.Rooms
+                .AnyAsync(r => r.Name == room.Name && r.FacilityId == room.FacilityId);
+            if (exists)
+                return Conflict($"Room with name '{room.Name}' already exists in this facility.");
 
             // Require FacilityId
             if (room.FacilityId == 0)
@@ -60,35 +63,50 @@ namespace api.Controllers
             if (facility == null)
                 return BadRequest($"Facility with id {room.FacilityId} does not exist.");
 
-            // Accept FK-based payloads and ignore nested navigation objects from clients.
             room.Facility = null;
-
             _context.Rooms.Add(room);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetByName), new { name = room.Name }, room);
+            return CreatedAtAction(nameof(GetById), new { id = room.Id }, room);
         }
 
-        [HttpPut("{name}")]
-        public async Task<ActionResult<Room>> Update(string name, Room room)
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<Room>> Update(int id, Room room)
         {
-            if (name != room.Name)
-                return BadRequest("Name in URL must match name in body.");
-
-            Room? existingRoom = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
-            if (existingRoom == null)
+            var existing = await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
+            if (existing == null)
                 return NotFound();
 
-            existingRoom.FacilityId = room.FacilityId;
-            existingRoom.Facility = null;
+            int facilityIdToCheck = room.FacilityId != 0 ? room.FacilityId : existing.FacilityId;
+
+            if (!string.IsNullOrWhiteSpace(room.Name))
+            {
+                bool conflict = await _context.Rooms
+                    .AnyAsync(r => r.Id != id && r.Name == room.Name && r.FacilityId == facilityIdToCheck);
+                if (conflict)
+                    return Conflict($"Room with name '{room.Name}' already exists in this facility.");
+
+                existing.Name = room.Name;
+            }
+
+            if (room.FacilityId != 0 && room.FacilityId != existing.FacilityId)
+            {
+                var facilityExists = await _context.Facilities.AnyAsync(f => f.Id == room.FacilityId);
+                if (!facilityExists)
+                    return BadRequest($"Facility with Id {room.FacilityId} does not exist.");
+
+                existing.FacilityId = room.FacilityId;
+            }
+
+            existing.Facility = null;
 
             await _context.SaveChangesAsync();
-            return Ok(existingRoom);
+            return Ok(existing);
         }
 
-        [HttpDelete("{name}")]
-        public async Task<ActionResult> Delete(string name)
+        [HttpDelete("{id:int}")]
+        public async Task<ActionResult> Delete(int id)
         {
-            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Name == name);
+            Room? room = await _context.Rooms.FirstOrDefaultAsync(r => r.Id == id);
             if (room == null)
                 return NotFound();
 

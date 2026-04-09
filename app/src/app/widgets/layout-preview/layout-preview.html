@@ -8,6 +8,7 @@
     @for (preview of layoutPreviews; track preview.id) {
     <div
       class="preview-card"
+      [class.selected]="isSelected(preview)"
       (click)="selectLayout(preview.id)"
     >
       <div class="preview-header">
