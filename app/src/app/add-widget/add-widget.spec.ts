@@ -1,8 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
 import { AddWidgetComponent } from './add-widget';
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
-import { DataViewModule } from 'primeng/dataview';
 
 describe('AddWidgetComponent', () => {
   let component: AddWidgetComponent;
@@ -10,12 +9,10 @@ describe('AddWidgetComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [AddWidgetComponent],
-      imports: [DialogModule, ButtonModule, DataViewModule]
+      imports: [AddWidgetComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
-  });
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(AddWidgetComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -25,31 +22,51 @@ describe('AddWidgetComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should open dialog when showDialog() is called', () => {
-    component.showDialog();
-    fixture.detectChanges();
-    expect(component.visible).toBeTrue();
+  it('should initialize showcase widgets, tags, and grouped categories on init', () => {
+    expect(component.showcaseWidgets.length).toBe(component.widgets.length);
+    expect(component.allTags).toContain('production');
+    expect(component.allTags).toContain('people');
+    expect(component.categoriesArray).toContain('Live Production Data');
+    expect(component.categoriesArray).toContain('SQCDP');
+    expect(component.categoriesArray).toContain('Other');
+    expect(component.groupedWidgets.get('SQCDP')?.length).toBeGreaterThan(0);
   });
 
-  it('should set awaitingPlacement when selecting a widget', () => {
-    const widget = component.widgets[0];
-    component.selectWidget(widget);
-    expect(component.awaitingPlacement).toEqual(widget);
-    expect(component.visible).toBeFalse();
+  it('should group widgets by category', () => {
+    component.showcaseWidgets = component.widgets.filter(widget => widget.category === 'Other');
+    component.groupWidgetsByCategory();
+
+    expect(component.categoriesArray).toEqual(['Other']);
+    expect(component.groupedWidgets.get('Other')?.every(widget => widget.category === 'Other')).toBeTrue();
   });
 
-  it('should place widget on screen click', () => {
-    const widget = component.widgets[1];
-    component.selectWidget(widget);
+  it('should filter widgets by selected tags and regroup them', () => {
+    component.selectedTags = ['production'];
 
-    // Simulate click at x=100, y=200
-    const event = {clientX: 100, clientY: 200} as MouseEvent;
-    component.onScreenClick(event);
+    component.applyFilters();
 
-    expect(component.awaitingPlacement).toBeNull();
-    expect(component.placedWidgets.length).toBe(1);
-    expect(component.placedWidgets[0].id).toBe(widget.id);
-    expect(component.placedWidgets[0].x).toBe(100);
-    expect(component.placedWidgets[0].y).toBe(200);
+    expect(component.showcaseWidgets.length).toBeGreaterThan(0);
+    expect(component.showcaseWidgets.every(widget => widget.tags?.includes('production'))).toBeTrue();
+    expect(component.categoriesArray).toEqual(['Live Production Data']);
+  });
+
+  it('should return matching tag suggestions', () => {
+    component.filterTags({
+      originalEvent: new Event('input'),
+      query: 'pe',
+    });
+
+    expect(component.filteredTags).toContain('people');
+    expect(component.filteredTags).not.toContain('production');
+  });
+
+  it('should reapply filters when tags change', () => {
+    component.selectedTags = ['SQCDP'];
+    spyOn(component, 'applyFilters').and.callThrough();
+
+    component.onTagsChange();
+
+    expect(component.applyFilters).toHaveBeenCalledTimes(1);
+    expect(component.showcaseWidgets.every(widget => widget.tags?.includes('SQCDP'))).toBeTrue();
   });
 });

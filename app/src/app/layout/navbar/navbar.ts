@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayoutRegistryService } from '../../services/layout-registry.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
+import { LayoutSelectionService } from '../../services/layout-selection.service';
 import { PermissionService } from '../../services/permission.service';
 import { APP_PERMISSIONS } from '../../services/permissions';
 import { FormsModule } from '@angular/forms';
@@ -27,6 +28,7 @@ export class Navbar implements OnInit, OnDestroy {
   private boardHandler = inject(BoardRemoteHandlerService);
   private sessionService = inject(RemoteSessionService);
   private openLayoutsService = inject(OpenLayoutsService);
+  private layoutSelectionService = inject(LayoutSelectionService);
   openLayouts: { id: string; name: string }[] = [];
   permissions = inject(PermissionService);
   protected readonly appPermissions = APP_PERMISSIONS;
@@ -36,6 +38,7 @@ export class Navbar implements OnInit, OnDestroy {
   cursorX = signal(0.5);
   cursorY = signal(0.5);
   showClickRipple = signal(false);
+  currentBoardName = signal<string>('');
 
   private subs: Subscription[] = [];
 
@@ -79,6 +82,10 @@ export class Navbar implements OnInit, OnDestroy {
       this.openLayoutsService.openLayouts$.subscribe(layouts => {
         this.openLayouts = layouts;
         console.log('Open layouts updated', layouts);
+      }),
+      this.layoutSelectionService.selection$.subscribe(() => {
+        const board = this.layoutSelectionService.getSelectedBoard();
+        this.currentBoardName.set(board?.boardName || '');
       })
     );
 

@@ -20,9 +20,14 @@
         <button type="button" class="layout-add" aria-label="New layout"
                 (click)="actions.triggerNewLayout(); router.navigate(['/dashboard']);">+
         </button>
-
       </li>
     </ul>
+
+    @if (currentBoardName()) {
+      <li class="rc-trigger-btn current-board-chip">
+        <span class="current-board">BOARD: {{ currentBoardName() }}</span>
+      </li>
+    }
 
     <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
 

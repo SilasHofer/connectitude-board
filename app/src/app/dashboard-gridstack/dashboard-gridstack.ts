@@ -24,6 +24,7 @@ import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 
+
 interface WidgetConfig {
   id: string;
   x: number;

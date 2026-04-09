@@ -236,8 +236,7 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
       defaultH: meta?.defaultH,
     });
 
-    this.popupPosition = {x: event.clientX, y: event.clientY};
-    this.popupVisible = true;
+    this.router.navigate(['/dashboard']);
   }
 
   private computePreview() {
@@ -252,15 +251,5 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
     const scaleX = this.MAX_PREVIEW_W / this.previewWidth;
     const scaleY = this.MAX_PREVIEW_H / this.previewHeight;
     this.previewScale = Math.min(1, scaleX, scaleY);
-  }
-
-  addAnotherWidget() {
-    this.popupVisible = false;
-    this.router.navigate(['/add-widget']);
-  }
-
-  goToDashboard() {
-    this.popupVisible = false;
-    this.router.navigate(['/dashboard']);
   }
 }
