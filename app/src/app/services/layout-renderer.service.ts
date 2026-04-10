@@ -1,7 +1,15 @@
-import { Injectable, ComponentRef, Type, createComponent, ApplicationRef, Injector, EnvironmentInjector } from '@angular/core';
+import {
+  ApplicationRef,
+  ComponentRef,
+  createComponent,
+  EnvironmentInjector,
+  Injectable,
+  Injector,
+  Type
+} from '@angular/core';
 import { GridStack, GridStackOptions } from 'gridstack';
 
-import { ThreeWeekAttendanceComponent} from '../widgets/three-week-attendance/three-week-attendance';
+import { ThreeWeekAttendanceComponent } from '../widgets/three-week-attendance/three-week-attendance';
 import { Todo } from '../widgets/todo/todo';
 import { FiveS } from '../widgets/five-s/five-s';
 import { CalendarComponent } from '../widgets/calendar/calendar';
@@ -56,7 +64,8 @@ export class LayoutRendererService {
     private injector: Injector,
     private appRef: ApplicationRef,
     private environmentInjector: EnvironmentInjector
-  ) {}
+  ) {
+  }
 
   renderLayout(
     container: HTMLElement,
@@ -131,7 +140,7 @@ export class LayoutRendererService {
           contentEl.innerHTML = '<div style="padding: 8px;">Error loading widget</div>';
         }
       } else {
-        contentEl.innerHTML = `<div style="padding: 8px;">${widget.componentType || 'Unknown Widget'}</div>`;
+        contentEl.innerHTML = `<div style="padding: 8px;">${ widget.componentType || 'Unknown Widget' }</div>`;
       }
 
       // Create wrapper element for GridStack
@@ -154,7 +163,7 @@ export class LayoutRendererService {
       grid.makeWidget(el as HTMLElement);
     });
 
-    return { grid, componentRefs };
+    return {grid, componentRefs};
   }
 
   cleanupComponents(componentRefs: ComponentRef<any>[]): void {

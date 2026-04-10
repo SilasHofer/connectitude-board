@@ -10,7 +10,7 @@ describe('Todo', () => {
     await TestBed.configureTestingModule({
       imports: [Todo]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(Todo);
     component = fixture.componentInstance;

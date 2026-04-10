@@ -19,7 +19,7 @@ describe('WidgetDetails', () => {
         },
       ],
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(WidgetDetails);
     component = fixture.componentInstance;

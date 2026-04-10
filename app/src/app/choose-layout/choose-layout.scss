@@ -39,9 +39,10 @@
 
 :host ::ng-deep .edit-nav-point {
   width: 100%;
- button {
-  width: 100%;
- }
+
+  button {
+    width: 100%;
+  }
 }
 
 .back-action {
@@ -51,8 +52,7 @@
 }
 
 ::ng-deep .choose-layout-wrapper .p-stepper {
-  // width: 100%;
-  width: 50vw; // Force width to not change when content changes (going between steps)
+  width: 50vw;
 }
 
 ::ng-deep .choose-layout-wrapper .p-step-panel-content {

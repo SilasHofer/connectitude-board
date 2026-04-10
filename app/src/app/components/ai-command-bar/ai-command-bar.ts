@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ApiService, AiCommandResponse } from '../../services/api.service';
+import { AiCommandResponse, ApiService } from '../../services/api.service';
 
 interface PresetCommand {
   label: string;
@@ -40,47 +40,48 @@ export class AiCommandBarComponent {
   private processorNode: ScriptProcessorNode | null = null;
   private audioChunks: Float32Array[] = [];
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService) {
+  }
 
   categories: PresetCategory[] = [
     {
       name: 'Add Widgets',
       presets: [
-        { label: 'Green Cross', command: 'Add a green cross widget', ready: true },
-        { label: 'Produced Units', command: 'Add a produced units widget', ready: true },
-        { label: 'Calendar Quality', command: 'Add a calendar quality widget', ready: true },
-        { label: 'Calendar Cost', command: 'Add a calendar cost widget', ready: true },
-        { label: 'Calendar Delivery', command: 'Add a calendar delivery widget', ready: true },
-        { label: 'Calendar People', command: 'Add a calendar people widget', ready: true },
-        { label: 'SQCDP Overview', command: 'Add a SQCDP widget', ready: true },
-        { label: 'Todo List', command: 'Add a todo widget', ready: true },
-        { label: '5S Audit', command: 'Add a 5S audit widget', ready: true },
-        { label: 'Attendance', command: 'Add an attendance widget', ready: true },
+        {label: 'Green Cross', command: 'Add a green cross widget', ready: true},
+        {label: 'Produced Units', command: 'Add a produced units widget', ready: true},
+        {label: 'Calendar Quality', command: 'Add a calendar quality widget', ready: true},
+        {label: 'Calendar Cost', command: 'Add a calendar cost widget', ready: true},
+        {label: 'Calendar Delivery', command: 'Add a calendar delivery widget', ready: true},
+        {label: 'Calendar People', command: 'Add a calendar people widget', ready: true},
+        {label: 'SQCDP Overview', command: 'Add a SQCDP widget', ready: true},
+        {label: 'Todo List', command: 'Add a todo widget', ready: true},
+        {label: '5S Audit', command: 'Add a 5S audit widget', ready: true},
+        {label: 'Attendance', command: 'Add an attendance widget', ready: true},
       ],
     },
     {
       name: 'Move & Arrange',
       presets: [
-        { label: 'Move to top right', command: 'Move the last widget to the top right', ready: true },
-        { label: 'Move to top left', command: 'Move the last widget to the top left', ready: true },
-        { label: 'Move to center', command: 'Move the last widget to the center', ready: true },
-        { label: 'Move to bottom', command: 'Move the last widget to the bottom left', ready: true },
+        {label: 'Move to top right', command: 'Move the last widget to the top right', ready: true},
+        {label: 'Move to top left', command: 'Move the last widget to the top left', ready: true},
+        {label: 'Move to center', command: 'Move the last widget to the center', ready: true},
+        {label: 'Move to bottom', command: 'Move the last widget to the bottom left', ready: true},
       ],
     },
     {
       name: 'Resize',
       presets: [
-        { label: 'Make wider', command: 'Make the last widget wider', ready: true },
-        { label: 'Make taller', command: 'Make the last widget taller', ready: true },
-        { label: 'Make larger', command: 'Make the last widget larger', ready: true },
-        { label: 'Make smaller', command: 'Make the last widget smaller', ready: true },
+        {label: 'Make wider', command: 'Make the last widget wider', ready: true},
+        {label: 'Make taller', command: 'Make the last widget taller', ready: true},
+        {label: 'Make larger', command: 'Make the last widget larger', ready: true},
+        {label: 'Make smaller', command: 'Make the last widget smaller', ready: true},
       ],
     },
     {
       name: 'Remove',
       presets: [
-        { label: 'Delete last widget', command: 'Delete the last widget', ready: true },
-        { label: 'Delete by type...', command: 'Delete the green cross widget', ready: true },
+        {label: 'Delete last widget', command: 'Delete the last widget', ready: true},
+        {label: 'Delete by type...', command: 'Delete the green cross widget', ready: true},
       ],
     },
     {
@@ -133,7 +134,7 @@ export class AiCommandBarComponent {
   private async startRecording() {
     try {
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, sampleRate: 16000 }
+        audio: {channelCount: 1, sampleRate: 16000}
       });
 
       this.audioContext = new AudioContext();
@@ -261,7 +262,7 @@ export class AiCommandBarComponent {
       pos += 2;
     }
 
-    return new Blob([buffer], { type: 'audio/wav' });
+    return new Blob([buffer], {type: 'audio/wav'});
   }
 
   private writeString(view: DataView, offset: number, str: string) {

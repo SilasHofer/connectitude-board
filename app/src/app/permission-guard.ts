@@ -33,7 +33,7 @@ function hasRoutePermission(data: Data | undefined, redirectTo: string) {
       missingPermissions: missingPermissions.join(','),
     },
   });
-};
+}
 
 export const permissionGuard: CanActivateFn = (route, state) => {
   return hasRoutePermission(route.data, state.url);

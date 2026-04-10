@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
@@ -35,10 +35,10 @@ export class NavigationComponent implements OnInit, OnDestroy {
   };
 
   events: EventItem[] = [
-    { status: 'Chose Facility', icon: '/icons/building.png',  step: 'facility' },
-    { status: 'Chose Room',     icon: '/icons/room.png',      step: 'room'     },
-    { status: 'Chose Board',    icon: '/icons/board.png',     step: 'board'    },
-    { status: 'Chose Layout',   icon: '/icons/layoutnav.png', step: 'layout'   },
+    {status: 'Chose Facility', icon: '/icons/building.png', step: 'facility'},
+    {status: 'Chose Room', icon: '/icons/room.png', step: 'room'},
+    {status: 'Chose Board', icon: '/icons/board.png', step: 'board'},
+    {status: 'Chose Layout', icon: '/icons/layoutnav.png', step: 'layout'},
   ];
 
   private readonly stepOrder: LayoutStep[] = ['facility', 'room', 'board', 'layout'];
@@ -47,7 +47,8 @@ export class NavigationComponent implements OnInit, OnDestroy {
     private actions: LayoutActionsService,
     private layoutSelection: LayoutSelectionService,
     private router: Router
-  ) {}
+  ) {
+  }
 
   ngOnInit() {
     this.sub = this.actions.isCollapsed$.subscribe(
@@ -100,10 +101,14 @@ export class NavigationComponent implements OnInit, OnDestroy {
     const step = this.events[index].step;
 
     switch (step) {
-      case 'facility': return !!this.layoutSelection.getSelectedFacility();
-      case 'room':     return !!this.layoutSelection.getSelectedRoom();
-      case 'board':    return !!this.layoutSelection.getSelectedBoard();
-      case 'layout':   return !!this.layoutSelection.getSelectedLayout();
+      case 'facility':
+        return !!this.layoutSelection.getSelectedFacility();
+      case 'room':
+        return !!this.layoutSelection.getSelectedRoom();
+      case 'board':
+        return !!this.layoutSelection.getSelectedBoard();
+      case 'layout':
+        return !!this.layoutSelection.getSelectedLayout();
     }
   }
 

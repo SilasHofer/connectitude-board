@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, HostListener, Input, Output, ViewChild } from '@angular/core';
-import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
+import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { WidgetFieldsComponent } from '../widget-fields/widget-fields';
 import { WIDGET_DATA } from '../../widgets/widget-data';
@@ -57,7 +57,7 @@ export class SettingsModalComponent {
     }
 
     if (Object.keys(changed).length > 0) {
-      this.settingsChanged.emit({ ...this.currentInputs, ...changed });
+      this.settingsChanged.emit({...this.currentInputs, ...changed});
     }
 
     this.closed.emit();

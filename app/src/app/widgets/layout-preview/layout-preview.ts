@@ -1,5 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  SimpleChanges
+} from '@angular/core';
 import { Router } from '@angular/router';
 import domtoimage from 'dom-to-image-more';
 import { ApiService, LayoutDto } from '../../services/api.service';
@@ -29,7 +39,11 @@ interface LayoutPreview {
   imports: [CommonModule],
   templateUrl: './layout-preview.html',
   styleUrl: './layout-preview.scss',
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  styles: [`:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }`]
 })
 export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   private readonly STORAGE_KEY = 'dashboard-layouts';
@@ -65,7 +79,8 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     private cdr: ChangeDetectorRef,
     private layoutRenderer: LayoutRendererService,
     private api: ApiService
-  ) {}
+  ) {
+  }
 
   ngOnInit(): void {
     this.syncSelectionSets();
@@ -185,7 +200,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       try {
         await this.generatePreviewForLayout(preview);
       } catch (error) {
-        console.error(`Failed to generate preview for layout ${preview.id}:`, error);
+        console.error(`Failed to generate preview for layout ${ preview.id }:`, error);
         preview.error = true;
         preview.loading = false;
       }
@@ -208,7 +223,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         if (apiLayout) {
           layout = {
             widgets: apiLayout.widgets.map((w, idx) => ({
-              id: `widget-${idx + 1}`,
+              id: `widget-${ idx + 1 }`,
               x: w.posX,
               y: w.posY,
               w: w.width,
@@ -254,7 +269,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         container.appendChild(gridContainer);
         document.body.appendChild(container);
 
-        const { grid, componentRefs } = this.layoutRenderer.renderLayout(
+        const {grid, componentRefs} = this.layoutRenderer.renderLayout(
           gridContainer,
           layout.widgets,
           {
@@ -311,7 +326,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         document.body.removeChild(container);
 
       } catch (error) {
-        console.error(`[Layout ${preview.id}] Error generating preview:`, error);
+        console.error(`[Layout ${ preview.id }] Error generating preview:`, error);
         preview.error = true;
         preview.loading = false;
       }
@@ -337,7 +352,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         try {
           await this.generatePreviewForLayout(preview);
         } catch (error) {
-          console.error(`Failed to generate preview for layout ${id}:`, error);
+          console.error(`Failed to generate preview for layout ${ id }:`, error);
           preview.error = true;
           preview.loading = false;
         }
@@ -363,7 +378,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     // Also support direct navigation (if used standalone)
     // Parent can prevent default by handling the event
     setTimeout(() => {
-      this.router.navigate([`/dashboard/${id}`]);
+      this.router.navigate([`/dashboard/${ id }`]);
     }, 100);
   }
 
@@ -388,13 +403,13 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
     switch (componentType) {
       case 'calendar-quality':
-        return { type: 'Quality' };
+        return {type: 'Quality'};
       case 'calendar-cost':
-        return { type: 'Cost' };
+        return {type: 'Cost'};
       case 'calendar-delivery':
-        return { type: 'Delivery' };
+        return {type: 'Delivery'};
       case 'calendar-people':
-        return { type: 'People' };
+        return {type: 'People'};
       default:
         return undefined;
     }
@@ -409,7 +424,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       type: w.componentType
     }));
 
-    return `${preview.id}-${JSON.stringify(structure)}`;
+    return `${ preview.id }-${ JSON.stringify(structure) }`;
   }
 
   private saveCache(): void {
@@ -483,7 +498,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       .map((preview) => preview.id);
 
     if (idsToGenerate.length > 0) {
-      
+
       this.generatePreviewsForIds(idsToGenerate);
       return;
     }

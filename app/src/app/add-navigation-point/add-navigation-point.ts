@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { Component, OnInit, inject, Input, OnChanges, Output, EventEmitter } from '@angular/core';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, EventEmitter, inject, Input, OnChanges, OnInit, Output } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ButtonGroupModule } from 'primeng/buttongroup';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { ApiService, type HierarchyNodeResponse } from '../services/api.service';
+import { ApiService } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
 
 export type LayoutStep = 'facility' | 'room' | 'board' | 'layout';
@@ -25,14 +25,17 @@ interface ChildOption {
 })
 export class AddNavigationPoint implements OnInit, OnChanges {
   @Input() type: LayoutStep | '' = '';
-    constructor(
+
+  constructor(
     private layoutSelection: LayoutSelectionService,
-  ) {}
+  ) {
+  }
+
   @Input() editMode = false;
   @Input() existingItem: { id: number; name: string } | null = null;
 
   @Output() formClosed = new EventEmitter<void>();
-  @Output() itemAdded = new EventEmitter<{type: LayoutStep, name: string}>();
+  @Output() itemAdded = new EventEmitter<{ type: LayoutStep, name: string }>();
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
 
@@ -63,53 +66,53 @@ export class AddNavigationPoint implements OnInit, OnChanges {
 
 
   loadChildren() {
-  if (!this.type) return;
+    if (!this.type) return;
 
-  this.api.getNavigationTree().subscribe(tree => {
-    switch (this.type) {
+    this.api.getNavigationTree().subscribe(tree => {
+      switch (this.type) {
 
-      case 'facility':
-        // show ALL rooms from ALL facilities
-        this.childOptions = tree.facilities.flatMap(f =>
-          f.rooms.map(r => ({
-            id: Number(r.id),
-            name: r.name
-          }))
-        );
-        break;
-
-      case 'room':
-        // show ALL boards
-        this.childOptions = tree.facilities.flatMap(f =>
-          f.rooms.flatMap(r =>
-            r.boards.map(b => ({
-              id: Number(b.id),
-              name: b.name
+        case 'facility':
+          // show ALL rooms from ALL facilities
+          this.childOptions = tree.facilities.flatMap(f =>
+            f.rooms.map(r => ({
+              id: Number(r.id),
+              name: r.name
             }))
-          )
-        );
-        break;
+          );
+          break;
 
-      case 'board':
-        // show ALL layouts
-        this.childOptions = tree.facilities.flatMap(f =>
-          f.rooms.flatMap(r =>
-            r.boards.flatMap(b =>
-              b.layouts.map(l => ({
-                id: Number(l.id),
-                name: l.name
+        case 'room':
+          // show ALL boards
+          this.childOptions = tree.facilities.flatMap(f =>
+            f.rooms.flatMap(r =>
+              r.boards.map(b => ({
+                id: Number(b.id),
+                name: b.name
               }))
             )
-          )
-        );
-        break;
+          );
+          break;
 
-      case 'layout':
-        this.childOptions = [];
-        break;
-    }
-  });
-}
+        case 'board':
+          // show ALL layouts
+          this.childOptions = tree.facilities.flatMap(f =>
+            f.rooms.flatMap(r =>
+              r.boards.flatMap(b =>
+                b.layouts.map(l => ({
+                  id: Number(l.id),
+                  name: l.name
+                }))
+              )
+            )
+          );
+          break;
+
+        case 'layout':
+          this.childOptions = [];
+          break;
+      }
+    });
+  }
 
   get selectedChildren(): ChildOption[] {
     return this.childOptions.filter(opt =>
@@ -149,10 +152,10 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     this.nameError = false;
 
     if (this.editMode && this.existingItem) {
-      this.api.updateNavigationPoint(this.type, this.existingItem.id, { name })
+      this.api.updateNavigationPoint(this.type, this.existingItem.id, {name})
         .subscribe({
           next: res => {
-            this.itemAdded.emit({ type: this.type as LayoutStep, name: name! });
+            this.itemAdded.emit({type: this.type as LayoutStep, name: name!});
             this.formClosed.emit();
           },
           error: err => {
@@ -170,16 +173,16 @@ export class AddNavigationPoint implements OnInit, OnChanges {
 
     switch (this.type) {
       case 'facility':
-        body = { name, companyId: null };
+        body = {name, companyId: null};
         break;
       case 'room':
-        body = { name, facilityId: this.layoutSelection.getSelectedFacility()?.facilityId };
+        body = {name, facilityId: this.layoutSelection.getSelectedFacility()?.facilityId};
         break;
       case 'board':
-        body = { name, roomId: this.layoutSelection.getSelectedRoom()?.roomId };
+        body = {name, roomId: this.layoutSelection.getSelectedRoom()?.roomId};
         break;
       case 'layout':
-        body = { name, boardId: this.layoutSelection.getSelectedBoard()?.boardId };
+        body = {name, boardId: this.layoutSelection.getSelectedBoard()?.boardId};
         break;
     }
 
@@ -187,7 +190,7 @@ export class AddNavigationPoint implements OnInit, OnChanges {
       next: res => {
         this.nameControl.reset();
         this.selectedChildIds = [];
-        this.itemAdded.emit({ type: this.type as LayoutStep, name: name! });
+        this.itemAdded.emit({type: this.type as LayoutStep, name: name!});
         this.formClosed.emit();
       },
       error: err => {
@@ -199,4 +202,4 @@ export class AddNavigationPoint implements OnInit, OnChanges {
       }
     });
   }
-} 
+}

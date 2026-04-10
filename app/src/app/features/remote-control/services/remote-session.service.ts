@@ -35,7 +35,8 @@ export class RemoteSessionService {
     return this._sessionId;
   }
 
-  constructor(private config: RemoteControlConfigService) {}
+  constructor(private config: RemoteControlConfigService) {
+  }
 
   /** Connect as the board display. */
   async connectAsBoard(sessionId: string): Promise<void> {
@@ -62,12 +63,19 @@ export class RemoteSessionService {
     await this.connection!.invoke('JoinAsBoard', sessionId);
 
     // Persist so the board can rejoin after a page refresh
-    try { sessionStorage.setItem(SESSION_STORAGE_KEY, sessionId); } catch {}
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+    } catch {
+    }
   }
 
   /** Return saved session ID (if any) so callers can auto-restore after refresh. */
   getSavedSessionId(): string | null {
-    try { return sessionStorage.getItem(SESSION_STORAGE_KEY); } catch { return null; }
+    try {
+      return sessionStorage.getItem(SESSION_STORAGE_KEY);
+    } catch {
+      return null;
+    }
   }
 
   /** Connect as the mobile controller. */
@@ -127,7 +135,10 @@ export class RemoteSessionService {
     this.boardConnected.set(false);
     this._sessionId = '';
     this._role = null;
-    try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch {}
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+    }
   }
 
   private async buildConnection(): Promise<void> {
@@ -158,7 +169,8 @@ export class RemoteSessionService {
       // Re-join after reconnect with the correct role
       if (this._sessionId && this._role) {
         const method = this._role === 'board' ? 'JoinAsBoard' : 'JoinAsController';
-        this.connection!.invoke(method, this._sessionId).catch(() => {});
+        this.connection!.invoke(method, this._sessionId).catch(() => {
+        });
       }
     });
 

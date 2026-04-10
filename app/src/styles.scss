@@ -63,6 +63,7 @@
       flex-direction: column;
       margin-bottom: 1rem;
       align-items: center;
+
       label {
         font-weight: 500;
         color: $black;
@@ -138,14 +139,15 @@
     }
   }
 
-.dropdown-indication{
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-.dropdown {
-  padding-left: 5px
-}
+  .dropdown-indication {
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .dropdown {
+    padding-left: 5px
+  }
 }
 
 .cdk-overlay-backdrop.config-backdrop {

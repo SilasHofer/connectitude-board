@@ -21,7 +21,7 @@ describe('AddNavigationPoint', () => {
         },
       ],
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(AddNavigationPoint);
     component = fixture.componentInstance;

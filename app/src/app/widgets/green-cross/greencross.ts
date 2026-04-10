@@ -1,33 +1,37 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CommentBoardComponent, CommentBoard } from '../../components/comment-board/comment-board';
+import { CommentBoard, CommentBoardComponent } from '../../components/comment-board/comment-board';
+
 @Component({
   selector: 'app-greenCross',
   standalone: true,
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  styles: [`:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }`]
 })
 
-export class GreenCross implements OnInit{
-  // Dont know how the type will look yet so I just put the variable here :)
-  @Input()type: string = "Safety"
-  @Input()commentToggle: boolean = true
-  @Input()aiComment: string = ''
-  @Input()productionData: Record<string, number> = {};
+export class GreenCross implements OnInit {
+  @Input() type: string = "Safety"
+  @Input() commentToggle: boolean = true
+  @Input() aiComment: string = ''
+  @Input() productionData: Record<string, number> = {};
 
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
   selected: Set<string> = new Set();
   popupVisible = false;
-  popupPosition = { x: 0, y: 0 };
+  popupPosition = {x: 0, y: 0};
 
   private STORAGE_KEY = 'greenCrossProductionData';
   private COMMENT_STORAGE_KEY = 'greenCrossCommentBoard';
 
-    commentBoard: CommentBoard = {
+  commentBoard: CommentBoard = {
     id: 'calendar-comments-board',
     name: 'Comments',
     columns: [
@@ -43,7 +47,7 @@ export class GreenCross implements OnInit{
   ngOnInit(): void {
     const savedData = localStorage.getItem(this.STORAGE_KEY);
 
-    if (savedData){
+    if (savedData) {
       try {
         this.productionData = JSON.parse(savedData)
       } catch (e) {
@@ -57,28 +61,20 @@ export class GreenCross implements OnInit{
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
 
   // This will get all the day numbers :)
   get daysInMonth(): number[] {
     const date = new Date(this.currentYear, this.currentMonth, 1);
     const days: number[] = []
     while (date.getMonth() === this.currentMonth) {
-        days.push(date.getDate())
-        date.setDate(date.getDate() + 1)
+      days.push(date.getDate())
+      date.setDate(date.getDate() + 1)
     }
     return days
   }
 
-  // Here we have the first day of the month
-  get firstDayOfWeek(): number {
-    const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
-    return jsDay === 0 ? 6 : jsDay - 1;
-  }
-
   isToday(day: number): boolean {
-    return(
+    return (
       day == this.today.getDate() &&
       this.currentMonth === this.today.getMonth() &&
       this.currentYear === this.today.getFullYear()
@@ -88,7 +84,7 @@ export class GreenCross implements OnInit{
   // This is where we can change the months
 
   nextMonth() {
-    if (this.currentMonth === 11){
+    if (this.currentMonth === 11) {
       this.currentMonth = 0;
       this.currentYear++
     } else {
@@ -109,7 +105,7 @@ export class GreenCross implements OnInit{
 
   // get the current month
   get displayedDate(): string {
-      return `${this.months[this.currentMonth]} ${this.currentYear}`;
+    return `${ this.months[this.currentMonth] } ${ this.currentYear }`;
   }
 
   // Format date as YYYY-MM-DD to match keys in productionData
@@ -117,7 +113,7 @@ export class GreenCross implements OnInit{
     const y = this.currentYear;
     const m = (this.currentMonth + 1).toString().padStart(2, '0');
     const d = day.toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return `${ y }-${ m }-${ d }`;
   }
 
   // Do calculations for if the day is OK GOOD or BAD
@@ -145,7 +141,7 @@ export class GreenCross implements OnInit{
     }
 
     if (this.selected.size > 0) {
-      this.popupPosition = { x: event.clientX, y: event.clientY };
+      this.popupPosition = {x: event.clientX, y: event.clientY};
       this.popupVisible = true;
     } else {
       this.popupVisible = false;
@@ -206,7 +202,7 @@ export class GreenCross implements OnInit{
     if (exists) return;
 
     column.tasks.push({
-      id: `ai-comment-${Date.now()}`,
+      id: `ai-comment-${ Date.now() }`,
       title: text,
       description: '',
       dayKey,
