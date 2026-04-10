@@ -84,9 +84,17 @@ $red: #EF5350;
   font-family: $font;
   font-weight: 600;
 
-  &.good { color: $green; }
-  &.ok   { color: $yellow; }
-  &.bad  { color: $red; }
+  &.good {
+    color: $green;
+  }
+
+  &.ok {
+    color: $yellow;
+  }
+
+  &.bad {
+    color: $red;
+  }
 }
 
 .threshold-value {

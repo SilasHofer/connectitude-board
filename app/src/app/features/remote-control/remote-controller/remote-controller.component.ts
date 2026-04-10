@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@an
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { RemoteSessionService, ConnectionStatus } from '../services/remote-session.service';
+import { ConnectionStatus, RemoteSessionService } from '../services/remote-session.service';
 import { BoardStateUpdate, LayoutSummary, RemoteCommand, WidgetSummary } from '../models/remote-control.models';
 
 @Component({
@@ -65,7 +65,8 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private session: RemoteSessionService
-  ) {}
+  ) {
+  }
 
   ngOnInit(): void {
     const paramSessionId = this.route.snapshot.paramMap.get('sessionId') ?? '';
@@ -138,22 +139,22 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   // ── Navigation & actions ────────────────────────────────────
 
   navigateTo(layout: LayoutSummary): void {
-    this.sendCommand({ type: 'navigate', payload: { layoutId: layout.id } });
+    this.sendCommand({type: 'navigate', payload: {layoutId: layout.id}});
   }
 
   triggerAction(action: string): void {
-    this.sendCommand({ type: 'layout-action', payload: { action } });
+    this.sendCommand({type: 'layout-action', payload: {action}});
   }
 
   triggerWidgetAction(widget: WidgetSummary, action: string): void {
     this.sendCommand({
       type: 'widget-action',
-      payload: { widgetId: widget.id, widgetType: widget.type, action },
+      payload: {widgetId: widget.id, widgetType: widget.type, action},
     });
   }
 
   scrollBoard(direction: 'up' | 'down', amount = 250): void {
-    this.sendCommand({ type: 'scroll', payload: { direction, amount } });
+    this.sendCommand({type: 'scroll', payload: {direction, amount}});
   }
 
   // ── Keyboard ───────────────────────────────────────────────
@@ -165,7 +166,10 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
       this.keyboardText = '';
       setTimeout(() => {
         const el = this.keyboardInputRef?.nativeElement;
-        if (el) { el.value = ''; el.focus(); }
+        if (el) {
+          el.value = '';
+          el.focus();
+        }
       }, 50);
     } else {
       this.keyboardInputRef?.nativeElement?.blur();
@@ -179,10 +183,10 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
     if (newText.length > prev.length) {
       const added = newText.slice(prev.length);
-      this.sendCommand({ type: 'keyboard-input', payload: { text: added } });
+      this.sendCommand({type: 'keyboard-input', payload: {text: added}});
     } else if (newText.length < prev.length) {
       const deleted = prev.length - newText.length;
-      this.sendCommand({ type: 'keyboard-input', payload: { action: 'backspace', count: deleted } });
+      this.sendCommand({type: 'keyboard-input', payload: {action: 'backspace', count: deleted}});
     }
     this.keyboardText = newText;
   }
@@ -200,7 +204,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     // Dismiss the soft keyboard if it's open — touching the trackpad
     // should never (re-)open it.
     if (document.activeElement instanceof HTMLInputElement ||
-        document.activeElement instanceof HTMLTextAreaElement) {
+      document.activeElement instanceof HTMLTextAreaElement) {
       (document.activeElement as HTMLElement).blur();
     }
     if (this.keyboardVisible()) {
@@ -210,7 +214,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     const touch = event.touches[0];
     if (!touch) return;
 
-    this.lastTouchPx = { x: touch.clientX, y: touch.clientY };
+    this.lastTouchPx = {x: touch.clientX, y: touch.clientY};
     this.totalTouchMovePx = 0;
     this.touchStartTime = Date.now();
 
@@ -219,7 +223,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
       this.longPressTimer = null;
       if (this.totalTouchMovePx < this.LONG_PRESS_MAX_MOVE_PX) {
         this.isDragging.set(true);
-        this.sendCommand({ type: 'cursor-drag-start', payload: {} });
+        this.sendCommand({type: 'cursor-drag-start', payload: {}});
       }
     }, this.LONG_PRESS_MS);
   }
@@ -242,7 +246,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     const dx = (dxPx / rect.width) * this.sensitivity();
     const dy = (dyPx / rect.height) * this.sensitivity();
 
-    this.lastTouchPx = { x: touch.clientX, y: touch.clientY };
+    this.lastTouchPx = {x: touch.clientX, y: touch.clientY};
     this.sendDeltaThrottled(dx, dy);
   }
 
@@ -254,7 +258,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     if (this.isDragging()) {
       this.isDragging.set(false);
       this.flushPendingDelta();
-      this.sendCommand({ type: 'cursor-drag-end', payload: {} });
+      this.sendCommand({type: 'cursor-drag-end', payload: {}});
       return;
     }
 
@@ -265,10 +269,10 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
       const now = Date.now();
       if (now - this.lastTapTime < this.DOUBLE_TAP_MAX_MS) {
         this.lastTapTime = 0;
-        this.sendCommand({ type: 'cursor-double-click', payload: {} });
+        this.sendCommand({type: 'cursor-double-click', payload: {}});
       } else {
         this.lastTapTime = now;
-        this.sendCommand({ type: 'cursor-click', payload: {} });
+        this.sendCommand({type: 'cursor-click', payload: {}});
       }
     }
   }
@@ -276,7 +280,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   // ── Mouse events (desktop testing) ─────────────────────────
 
   onTrackpadMouseDown(event: MouseEvent): void {
-    this.lastMousePx = { x: event.clientX, y: event.clientY };
+    this.lastMousePx = {x: event.clientX, y: event.clientY};
   }
 
   onTrackpadMouseMove(event: MouseEvent): void {
@@ -289,7 +293,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     const dx = (dxPx / rect.width) * this.sensitivity();
     const dy = (dyPx / rect.height) * this.sensitivity();
 
-    this.lastMousePx = { x: event.clientX, y: event.clientY };
+    this.lastMousePx = {x: event.clientX, y: event.clientY};
     this.sendDeltaThrottled(dx, dy);
   }
 
@@ -299,7 +303,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   }
 
   onTrackpadClick(_event: MouseEvent): void {
-    this.sendCommand({ type: 'cursor-click', payload: {} });
+    this.sendCommand({type: 'cursor-click', payload: {}});
   }
 
   // ── Throttled delta sending ─────────────────────────────────
@@ -327,7 +331,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
       this.lastSendTime = Date.now();
       this.sendCommand({
         type: 'cursor-move',
-        payload: { dx: this.pendingDx, dy: this.pendingDy },
+        payload: {dx: this.pendingDx, dy: this.pendingDy},
       });
       this.pendingDx = 0;
       this.pendingDy = 0;

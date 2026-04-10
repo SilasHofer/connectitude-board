@@ -1,5 +1,4 @@
-
-@if(isVisible) {
+@if (isVisible) {
   <div class="dev-role-switcher">
     <label for="dev-role-select">Role</label>
     <p-autocomplete
@@ -12,5 +11,5 @@
       (completeMethod)="searchRoles($event)"
       (onSelect)="onRoleChange($event.value)"
     />
-</div>
+  </div>
 }

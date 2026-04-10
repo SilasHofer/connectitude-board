@@ -1,6 +1,6 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject } from "rxjs";
-import { Column, TodoBoard, Task, User } from "./todo";
+import { Column, Task, TodoBoard, User } from "./todo";
 
 @Injectable({ providedIn: 'root' })
 export class TodoService {
@@ -10,16 +10,16 @@ export class TodoService {
   board$ = this.boardSubject.asObservable();
 
   private availableUsers: User[] = [
-    { id: '1', name: 'Felix Cenusa' },
-    { id: '2', name: 'Daniel Mohagheghifard' },
-    { id: '3', name: 'Elias Bakhshi' },
-    { id: '4', name: 'Adam Larsson' },
-    { id: '5', name: 'Alexander Sundvisson' },
-    { id: '6', name: 'Silas Hofer' },
-    { id: '7', name: 'Marcus Ahlin' },
-    { id: '8', name: 'William Stenqvist' },
-    { id: '9', name: 'Nasrollah Moahammadi' },
-    { id: '10', name: 'Daniel Svensson' },
+    {id: '1', name: 'Felix Cenusa'},
+    {id: '2', name: 'Daniel Mohagheghifard'},
+    {id: '3', name: 'Elias Bakhshi'},
+    {id: '4', name: 'Adam Larsson'},
+    {id: '5', name: 'Alexander Sundvisson'},
+    {id: '6', name: 'Silas Hofer'},
+    {id: '7', name: 'Marcus Ahlin'},
+    {id: '8', name: 'William Stenqvist'},
+    {id: '9', name: 'Nasrollah Moahammadi'},
+    {id: '10', name: 'Daniel Svensson'},
   ];
 
   async getAvailableUsers(): Promise<User[]> {
@@ -40,36 +40,33 @@ export class TodoService {
         return board;
       }
 
-    // Default board
-    const defaultBoard = {
-      id: '1',
-      name: 'My Todo Board',
-      columns: [
-        {
-          id: 'col-1',
-          name: 'To Do',
-          order: 0,
-          tasks: [
-          ]
-        },
-        {
-          id: 'col-2',
-          name: 'Doing',
-          order: 1,
-          tasks: [
-          ]
-        },
-        {
-          id: 'col-3',
-          name: 'Done',
-          order: 2,
-          tasks: [
-          ]
-        },
-      ]
-    };
+      // Default board
+      const defaultBoard = {
+        id: '1',
+        name: 'My Todo Board',
+        columns: [
+          {
+            id: 'col-1',
+            name: 'To Do',
+            order: 0,
+            tasks: []
+          },
+          {
+            id: 'col-2',
+            name: 'Doing',
+            order: 1,
+            tasks: []
+          },
+          {
+            id: 'col-3',
+            name: 'Done',
+            order: 2,
+            tasks: []
+          },
+        ]
+      };
 
-    this.boardSubject.next(defaultBoard);
+      this.boardSubject.next(defaultBoard);
       return defaultBoard;
     } catch (error) {
       console.error('Failed to load board:', error);
@@ -82,23 +79,23 @@ export class TodoService {
       const board = this.boardSubject.value;
       if (!board) return;
 
-    // Update the data structure
-    const fromColumn = board.columns.find(c => c.id === fromColumnId);
-    const toColumn = board.columns.find(c => c.id === toColumnId);
+      // Update the data structure
+      const fromColumn = board.columns.find(c => c.id === fromColumnId);
+      const toColumn = board.columns.find(c => c.id === toColumnId);
 
-    if (fromColumn && toColumn) {
-      const taskIndex = fromColumn.tasks.findIndex(t => t.id === taskId);
-      if (taskIndex >= 0) {
-        const [task] = fromColumn.tasks.splice(taskIndex, 1);
-        toColumn.tasks.splice(newIndex, 0, task);
+      if (fromColumn && toColumn) {
+        const taskIndex = fromColumn.tasks.findIndex(t => t.id === taskId);
+        if (taskIndex >= 0) {
+          const [task] = fromColumn.tasks.splice(taskIndex, 1);
+          toColumn.tasks.splice(newIndex, 0, task);
 
-        // Update order values
-        this.updateTaskOrders(fromColumn);
-        if (fromColumn !== toColumn) {
-          this.updateTaskOrders(toColumn);
+          // Update order values
+          this.updateTaskOrders(fromColumn);
+          if (fromColumn !== toColumn) {
+            this.updateTaskOrders(toColumn);
+          }
         }
       }
-    }
 
       // Persist changes
       await this.saveBoard(board);
@@ -112,7 +109,7 @@ export class TodoService {
     // Simulate API call
     await this.delay(500);
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(board));
-    this.boardSubject.next({ ...board });
+    this.boardSubject.next({...board});
   }
 
   private updateTaskOrders(column: Column): void {
@@ -129,7 +126,7 @@ export class TodoService {
       const firstColumn = board.columns[0];
       if (firstColumn) {
         const newTask: Task = {
-          id: `task-${Date.now()}`,
+          id: `task-${ Date.now() }`,
           title,
           description,
           order: firstColumn.tasks.length,

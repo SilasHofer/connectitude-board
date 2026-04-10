@@ -13,9 +13,9 @@ describe('SidebarComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Sidebar],          
-      providers: [provideRouter([])], 
-      schemas: [NO_ERRORS_SCHEMA], 
+      imports: [Sidebar],
+      providers: [provideRouter([])],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Sidebar);

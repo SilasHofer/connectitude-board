@@ -21,7 +21,7 @@ export class LayoutRegistryService {
     try {
       const store = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '{}');
       return this.sortEntries(
-        Object.keys(store).map(id => ({ id, name: store[id]?.name }))
+        Object.keys(store).map(id => ({id, name: store[id]?.name}))
       );
     } catch {
       return [];
@@ -50,7 +50,7 @@ export class LayoutRegistryService {
       next: layouts => {
         const apiEntries: LayoutEntry[] = layouts.map(l => ({
           id: l.name,
-          name: l.displayName || `Layout ${l.name}`
+          name: l.displayName || `Layout ${ l.name }`
         }));
 
         // Keep local display names if present, otherwise use API's.

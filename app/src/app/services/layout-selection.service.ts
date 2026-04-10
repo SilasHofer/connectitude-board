@@ -11,7 +11,7 @@ export interface LayoutSelection {
 export type LayoutStep = 'facility' | 'room' | 'board' | 'layout';
 
 interface StoredSelection {
-  facility: { facilityId: string ,facilityName: string };
+  facility: { facilityId: string, facilityName: string };
   room: { roomId: string, roomName: string };
   board: { boardId: string, boardName: string };
   layout: { layoutId: string, layoutName: string };
@@ -56,7 +56,7 @@ export class LayoutSelectionService {
   setSelectedFacility(facility: any): void {
     console.log('setSelectedFacility called with:', facility);
     console.log('facility?.id:', facility?.id);
-    this.setSelection('facility', facility?.id ? { facilityId: facility.id, facilityName: facility.name } : null);
+    this.setSelection('facility', facility?.id ? {facilityId: facility.id, facilityName: facility.name} : null);
     this.notify();
   }
 
@@ -65,7 +65,7 @@ export class LayoutSelectionService {
   }
 
   setSelectedRoom(room: any): void {
-    this.setSelection('room', room?.id ? { roomId: room.id, roomName: room.name } : null);
+    this.setSelection('room', room?.id ? {roomId: room.id, roomName: room.name} : null);
     this.notify();
   }
 
@@ -74,7 +74,7 @@ export class LayoutSelectionService {
   }
 
   setSelectedBoard(board: any): void {
-    this.setSelection('board', board?.id ? { boardId: board.id, boardName: board.name } : null);
+    this.setSelection('board', board?.id ? {boardId: board.id, boardName: board.name} : null);
     this.notify();
   }
 
@@ -83,7 +83,7 @@ export class LayoutSelectionService {
   }
 
   setSelectedLayout(layout: any): void {
-    this.setSelection('layout', layout?.id ? { layoutId: layout.id, layoutName: layout.name } : null);
+    this.setSelection('layout', layout?.id ? {layoutId: layout.id, layoutName: layout.name} : null);
     this.notify();
   }
 
@@ -102,12 +102,12 @@ export class LayoutSelectionService {
   }
 
   resetAfterStep(step: LayoutStep): void {
-  const order: LayoutStep[] = ['facility', 'room', 'board', 'layout'];
-  const stepIndex = order.indexOf(step);
-  // Start at i+1 — keep the clicked step, clear everything after
-  for (let i = stepIndex + 1; i < order.length; i++) {
-    localStorage.removeItem(this.storageMap[order[i]]);
+    const order: LayoutStep[] = ['facility', 'room', 'board', 'layout'];
+    const stepIndex = order.indexOf(step);
+    // Start at i+1 — keep the clicked step, clear everything after
+    for (let i = stepIndex + 1; i < order.length; i++) {
+      localStorage.removeItem(this.storageMap[order[i]]);
+    }
+    this.notify();
   }
-  this.notify();
-}
 }

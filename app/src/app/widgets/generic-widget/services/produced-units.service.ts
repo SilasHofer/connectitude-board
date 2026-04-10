@@ -1,11 +1,12 @@
-import { computed, Injectable } from '@angular/core';
+import { computed, Injectable, Signal } from '@angular/core';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
-import { Signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
 export class ProducedUnitsService {
   private readonly baseUrl = '/api';
-  constructor(private http: HttpClient) {}
+
+  constructor(private http: HttpClient) {
+  }
 
   producedUnitsData(nodeId: Signal<number | undefined>) {
     const current = this.producedUnits(nodeId, 1);
@@ -30,16 +31,18 @@ export class ProducedUnitsService {
       return 'neutral';
     });
 
-    return { current, previous, trend };
+    return {current, previous, trend};
   }
 
-  producedUnits(nodeId: Signal<number | undefined>, daysAgo: number): HttpResourceRef<{ producedUnits: number; } | undefined> {
+  producedUnits(nodeId: Signal<number | undefined>, daysAgo: number): HttpResourceRef<{
+    producedUnits: number;
+  } | undefined> {
     return httpResource<{ producedUnits: number; }>(() => {
       const currentNodeId = nodeId();
       if (currentNodeId === undefined) {
         return undefined;
       }
-      return `${this.baseUrl}/producedunits?nodeid=${currentNodeId}&daysago=${daysAgo}`;
+      return `${ this.baseUrl }/producedunits?nodeid=${ currentNodeId }&daysago=${ daysAgo }`;
     });
   }
 }

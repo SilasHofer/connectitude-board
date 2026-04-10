@@ -29,21 +29,7 @@ export class FiveSService {
       const defaultBoard: FiveSBoard = {
         id: '1',
         name: '5S',
-        auditItems: [
-          // {
-          //   id: 'item-1',
-          //   area: 'Production Line 1',
-          //   scores: {
-          //     sort: 4,
-          //     setInOrder: 3,
-          //     shine: 5,
-          //     standardize: 4,
-          //     sustain: 3
-          //   },
-          //   notes: 'Good overall, needs work on sustain',
-          //   date: new Date()
-          // }
-        ]
+        auditItems: []
       };
 
       this.boardSubject.next(defaultBoard);
@@ -58,7 +44,7 @@ export class FiveSService {
     // Simulate API call
     await this.delay(500);
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(board));
-    this.boardSubject.next({ ...board });
+    this.boardSubject.next({...board});
   }
 
   async addAuditItem(area: string, scores: AuditItem['scores'], notes?: string): Promise<void> {
@@ -67,7 +53,7 @@ export class FiveSService {
       if (!board) return;
 
       const newItem: AuditItem = {
-        id: `item-${Date.now()}`,
+        id: `item-${ Date.now() }`,
         area,
         scores,
         notes,

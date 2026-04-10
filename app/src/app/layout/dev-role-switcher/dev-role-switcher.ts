@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { PermissionService } from '../../services/permission.service';
@@ -26,10 +26,10 @@ export class DevRoleSwitcherComponent {
 
     this.filteredRoleOptions = query
       ? this.roleOptions.filter(
-          (role) =>
-            role.label.toLowerCase().includes(query) ||
-            role.value.toLowerCase().includes(query),
-        )
+        (role) =>
+          role.label.toLowerCase().includes(query) ||
+          role.value.toLowerCase().includes(query),
+      )
       : [...this.roleOptions];
   }
 
