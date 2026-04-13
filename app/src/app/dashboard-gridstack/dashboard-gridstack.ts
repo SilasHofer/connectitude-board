@@ -208,9 +208,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
         if (paramId) {
+          this.pendingWidgetService.saveLastLayoutId(paramId);
           this.api.getLayout(paramId).subscribe({
             next: layout => {
-              this.applyRemoteLayout(layout);
+              this.applyRemoteLayout(layout, paramId);
               this.consumePendingWidgets();
             },
             error: () => {
@@ -557,7 +558,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     });
 
     this.api.getLayout(id).subscribe({
-      next: layout => this.applyRemoteLayout(layout),
+      next: layout => this.applyRemoteLayout(layout, id),
       error: () => {
         const store = this.readStore();
         const localLayout = store[id];
@@ -640,7 +641,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-  private applyRemoteLayout(layout: LayoutDto): void {
+  private applyRemoteLayout(layout: LayoutDto, layoutIdOverride?: string): void {
+    const effectiveLayoutId = layoutIdOverride
+      ?? layout.id?.toString()
+      ?? this.currentLayoutId
+      ?? layout.name;
+
     const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
       id: `widget-${ index + 1 }`,
       x: widget.posX,
@@ -661,13 +667,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       })(),
     }));
 
-    this.applyLocalLayout(layout.name, widgets);
+    this.applyLocalLayout(effectiveLayoutId, widgets);
 
     const store = this.readStore();
-    const existingName = store[layout.name]?.name;
+    const existingName = store[effectiveLayoutId]?.name;
     const nameFromApi = layout.displayName ?? layout.name;
 
-    store[layout.name] = {
+    store[effectiveLayoutId] = {
       widgets,
       name: existingName ?? nameFromApi,
     };
@@ -1039,7 +1045,7 @@ ATTENDANCE_CONTEXT:
 
       this.api.getLayout(lastLayoutId).subscribe({
         next: layout => {
-          this.applyRemoteLayout(layout);
+          this.applyRemoteLayout(layout, lastLayoutId);
           setTimeout(doAdd, 100);
         },
         error: () => {
