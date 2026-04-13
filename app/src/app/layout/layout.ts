@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Navbar } from './navbar/navbar';
 import { Sidebar } from './sidebar/sidebar';
@@ -13,9 +13,14 @@ import { LayoutActionsService } from '../services/layout-actions.service';
   styleUrl: './layout.scss',
 })
 export class LayoutComponent {
+  constructor(
+    public actions: LayoutActionsService,
+    private readonly router: Router,
+  ) {}
 
-
-  constructor(public actions: LayoutActionsService) {}
+  isDashboardRoute(): boolean {
+    return this.router.url.startsWith('/dashboard');
+  }
 
   handleSaveLayout() {
     this.actions.triggerSave();
