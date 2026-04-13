@@ -59,8 +59,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   selected: Set<string> = new Set();
   popupVisible = false;
   popupPosition = { x: 0, y: 0 };
-  private STORAGE_KEY = 'calenderData';
-
   typeFirstLetter = this.type[0]
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -89,7 +87,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
-    this.loadFromLocalStorage();
     this.syncCommentBoardFromProductionData();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
     this.loadFromApi();
@@ -98,7 +95,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['widgetId']) {
-      this.loadFromLocalStorage();
       this.syncCommentBoardFromProductionData();
     }
   }
@@ -127,13 +123,10 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     this.widgetState.get<Record<string, { value: number | ''; comments: CommentTask[] }>>('calendar', this.boardId, this.widgetId).subscribe({
       next: (saved) => {
         if (!saved) return;
-        // Merge DB data on top — DB manual overrides take precedence
-        const dbData = saved;
-        this.productionData = { ...this.productionData, ...dbData };
+        this.productionData = { ...this.productionData, ...saved };
         this.syncCommentBoardFromProductionData();
-        this.saveToLocalStorage();
       },
-      error: () => {} // silently fall back to localStorage
+      error: () => {}
     });
   }
 
@@ -142,85 +135,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     this.widgetState.save('calendar', this.boardId, this.widgetId, this.productionData).subscribe({
       error: (err) => console.error('[Calendar] Failed to save state', err)
     });
-  }
-
-  private get widgetStorageId(): string {
-    return String(this.widgetId ?? '').trim();
-  }
-
-  private loadFromLocalStorage(): void {
-    const widgetStorageId = this.widgetStorageId;
-    if (!widgetStorageId) {
-      return;
-    }
-
-    const raw = localStorage.getItem(this.STORAGE_KEY);
-    if (!raw) {
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(raw);
-      const widgetData = parsed?.[widgetStorageId] ?? {};
-      this.productionData = {
-        ...this.productionData,
-        ...this.normalizeProductionData(widgetData)
-      };
-    } catch (e) {
-      console.error('Failed to parse calendar local storage data', e);
-    }
-  }
-
-  private normalizeProductionData(rawData: Record<string, any>): Record<string, { value: number | ''; comments: CommentTask[] }> {
-    const normalized: Record<string, { value: number | ''; comments: CommentTask[] }> = {};
-
-    for (const [dayKey, entry] of Object.entries(rawData || {})) {
-      if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
-        const rawValue = (entry as any).value;
-        const value = this.normalizeValue(rawValue);
-        normalized[dayKey] = {
-          value,
-          comments: Array.isArray((entry as any).comments) ? (entry as any).comments : [],
-        };
-      } else {
-        const value = this.normalizeValue(entry);
-        normalized[dayKey] = {
-          value,
-          comments: [],
-        };
-      }
-    }
-
-    return normalized;
-  }
-
-  private saveToLocalStorage(): void {
-    const widgetStorageId = this.widgetStorageId;
-    if (!widgetStorageId) {
-      return;
-    }
-
-    let allData: Record<string, any> = {};
-    const raw = localStorage.getItem(this.STORAGE_KEY);
-    if (raw) {
-      try {
-        allData = JSON.parse(raw);
-      } catch {
-        allData = {};
-      }
-    }
-
-    const nextWidgetData: Record<string, { value: number | ''; comments: CommentTask[] }> = {};
-
-    for (const [dateKey, entry] of Object.entries(this.productionData)) {
-      nextWidgetData[dateKey] = {
-        value: entry.value,
-        comments: entry.comments,
-      };
-    }
-
-    allData[widgetStorageId] = nextWidgetData;
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(allData));
   }
 
   private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
@@ -265,7 +179,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
         }
 
         this.productionData = nextProductionData;
-        this.saveToLocalStorage();
         this.loadedMonths.add(monthKey);
         this.isLoading = false;
         this.syncCommentBoardFromProductionData();
@@ -341,7 +254,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     const tasks = event.columns[0]?.tasks ?? [];
     this.commentBoard.columns[0].tasks = tasks;
     this.syncProductionDataComments(tasks);
-    this.saveToLocalStorage();
     this.saveToApi();
   }
 
@@ -391,7 +303,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
       };
     });
 
-    this.saveToLocalStorage();
     this.saveToApi();
     this.cancelSelection();
   }

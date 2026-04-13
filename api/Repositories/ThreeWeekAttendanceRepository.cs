@@ -26,7 +26,7 @@ public class ThreeWeekAttendanceRepository : IWidgetStateRepository
 
         var result = new
         {
-            startMonday = config.StartMonday,
+            startMonday = DateTime.SpecifyKind(config.StartMonday, DateTimeKind.Utc),
             daysPerWeek = config.DaysPerWeek,
             people = people.Select(p => new
             {

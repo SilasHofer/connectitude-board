@@ -43,16 +43,12 @@ export class GreenCross implements OnInit, OnDestroy {
   popupVisible = false;
   popupPosition = { x: 0, y: 0 };
 
-  // All Green Cross widgets share the same storage key
-  private static STORAGE_KEY = 'calenderData';
-
   constructor(
     private widgetState: WidgetStateService,
     private liveUpdates: WidgetLiveUpdatesService
   ) {}
 
   ngOnInit(): void {
-    this.loadFromLocalStorage();
     this.syncCommentBoardFromProductionData();
     this.appendAiCommentIfNeeded();
     this.loadFromApi();
@@ -61,26 +57,6 @@ export class GreenCross implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.liveUpdates.disconnect().catch(() => {});
-  }
-
-  private loadFromLocalStorage(): void {
-    if (!this.widgetId) {
-      return;
-    }
-
-    const savedData = localStorage.getItem(GreenCross.STORAGE_KEY);
-    if (!savedData) {
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(savedData);
-      const widgetData = parsed[this.widgetId] || {};
-      this.productionData = this.normalizeProductionData(widgetData);
-    } catch (error) {
-      console.error('Failed to parse localstorage data', error);
-      this.productionData = {};
-    }
   }
 
   private normalizeProductionData(rawData: Record<string, any>): Record<string, { value: number | '', comments: CommentTask[] }> {
@@ -104,20 +80,6 @@ export class GreenCross implements OnInit, OnDestroy {
     }
 
     return normalized;
-  }
-
-  private saveToLocalStorage() {
-    let allData: Record<string, any> = {};
-    const raw = localStorage.getItem(GreenCross.STORAGE_KEY);
-    if (raw) {
-      try {
-        allData = JSON.parse(raw);
-      } catch {
-        allData = {};
-      }
-    }
-    allData[this.widgetId] = this.productionData;
-    localStorage.setItem(GreenCross.STORAGE_KEY, JSON.stringify(allData));
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

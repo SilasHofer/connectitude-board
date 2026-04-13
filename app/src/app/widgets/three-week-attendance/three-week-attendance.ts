@@ -73,8 +73,8 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
       );
 
       if (saved?.people) {
-        const savedDate = new Date(saved.startMonday).toDateString();
-        const currentDate = new Date(currentMonday).toDateString();
+        const savedDate = new Date(saved.startMonday).toISOString().slice(0, 10);
+        const currentDate = new Date(currentMonday).toISOString().slice(0, 10);
         if (savedDate !== currentDate) {
           await this.resetData(currentMonday);
           return;
