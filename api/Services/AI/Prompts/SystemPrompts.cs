@@ -68,6 +68,10 @@ namespace Api.Services.AI.Prompts
                 foreach (var w in context.ExistingWidgets)
                 {
                     sb.AppendLine($"  - ID {w.Id}: type=\"{w.Type}\" ({w.Label}), position=({w.PosX},{w.PosY}), size={w.Width}x{w.Height}");
+                    if (!string.IsNullOrWhiteSpace(w.ContentSummary))
+                    {
+                        sb.AppendLine($"    content: {w.ContentSummary}");
+                    }
                 }
 
                 // Explicitly label the last widget so the LLM doesn't have to guess
@@ -113,6 +117,11 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("11. If there exists the SQCDP wdiegt, do not add the individual ones as well.");
             sb.AppendLine("12. If the user asks to add or change comments on a widget, put the text in the top-level 'comment' field on create/update actions.");
             sb.AppendLine("13. For three-week attendance person/date updates, use an update action with inputs.attendanceUpdates as an array of objects like: {\"person\":\"A. Larsson\",\"day\":4,\"status\":\"holiday\"}.");
+            sb.AppendLine("14. For TODO task management inside an existing TODO widget, use an update action with inputs.todoAction.");
+            sb.AppendLine("15. inputs.todoAction must use this shape: {\"operation\":\"create|update|delete\",\"taskId\":\"optional exact id\",\"matchText\":\"optional text to find an existing task\",\"title\":\"task title or new title\",\"description\":\"task description or new description\",\"status\":\"todo|doing|done\",\"assignees\":[\"person 1\",\"person 2\"]}.");
+            sb.AppendLine("16. For TODO create, prefer operation=create with title, optional description, optional assignees, and optional status.");
+            sb.AppendLine("17. For TODO text/status/assignee changes, use operation=update and include only the fields being changed, plus matchText or taskId to identify the task.");
+            sb.AppendLine("18. For TODO deletion, use operation=delete with matchText or taskId. Do NOT delete the widget unless the user explicitly asks to delete the widget.");
             
             sb.AppendLine("=== RULES - DEFAULT SETTINGS");
             sb.AppendLine("If user asks for widgets related to a standup, include the following widgets: SQCDP as the main performance overview, Three Week Attendance (with Roles & Tasks) to show staffing and responsibilities, Produced Units to track output vs target, and TODO to track ongoing and carryover actions. Keep the layout simple and optimized for a 10–15 minute review.");
@@ -181,10 +190,22 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine();
             sb.AppendLine("=== OPERATION EXAMPLES (CRUD) ===");
             sb.AppendLine("Create example — \"Add a todo widget in the top right\":");
-            sb.AppendLine("  {\"type\":\"create\",\"widgetType\":\"todo\",\"semanticPosition\":\"top_right\",\"inputs\":{\"items\":[\"Check line 3\",\"Escalate blocker\"]},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine("  {\"type\":\"create\",\"widgetType\":\"todo\",\"semanticPosition\":\"top_right\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
             sb.AppendLine();
-            sb.AppendLine("Update content example — \"Update the todo widget text to include safety checks\":");
-            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"items\":[\"Check PPE compliance\",\"Verify emergency stop test\"]},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine("TODO create task example — \"Add a TODO to inspect the press and assign Felix\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"todoAction\":{\"operation\":\"create\",\"title\":\"Inspect the press\",\"assignees\":[\"Felix Cenusa\"],\"status\":\"todo\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("TODO update text example — \"Rename inspect the press to inspect press 2\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"todoAction\":{\"operation\":\"update\",\"matchText\":\"Inspect the press\",\"title\":\"Inspect press 2\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("TODO update status example — \"Mark inspect press 2 as done\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"todoAction\":{\"operation\":\"update\",\"matchText\":\"Inspect press 2\",\"status\":\"done\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("TODO update assignee example — \"Assign inspect press 2 to Daniel Svensson\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"todoAction\":{\"operation\":\"update\",\"matchText\":\"Inspect press 2\",\"assignees\":[\"Daniel Svensson\"]}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("TODO delete task example — \"Delete inspect press 2\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"todoAction\":{\"operation\":\"delete\",\"matchText\":\"Inspect press 2\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
             sb.AppendLine();
             sb.AppendLine("Move example — \"Move the todo widget below quality\":");
             sb.AppendLine("  {\"type\":\"move\",\"widgetType\":\"todo\",\"semanticPosition\":\"below_quality\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");

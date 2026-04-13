@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, OnDestroy, OnInit } from '@angular/core';
+import { Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { ButtonModule } from 'primeng/button';
 import {
@@ -18,6 +18,7 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MultiSelectModule } from 'primeng/multiselect';
+import { Task, TodoBoard, User } from './todo.models';
 
 enum DialogMode {
   None = 'none',
@@ -29,35 +30,6 @@ enum LoadingState {
   Idle = 'idle',
   Loading = 'loading',
   Error = 'error'
-}
-
-export interface TodoBoard {
-  id: string;
-  name: string;
-  columns: Column[];
-}
-
-export interface Column {
-  id: string;
-  name: string;
-  order: number;
-  tasks: Task[];
-}
-
-export interface Task {
-  id: string;
-  title: string;
-  description: string;
-  order: number;
-  createdAt?: Date;
-  updatedAt?: Date;
-  assignees?: User[];
-}
-
-export interface User {
-  id: string;
-  name: string;
-  avatarUrl?: string;
 }
 
 @Component({
@@ -72,6 +44,10 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('TODO');
+  readonly boardData = input<TodoBoard | null>(null);
+  readonly availableUsersInput = input<User[] | null>(null);
+  readonly layoutId = input<string | null>(null);
+  readonly widgetInstanceId = input<string | null>(null);
 
   board: TodoBoard | null = null;
   loadingState = LoadingState.Loading;
@@ -84,6 +60,23 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   selectedAssignees: User[] = [];
 
   availableUsers: User[] = [];
+
+  constructor() {
+    super();
+
+    effect(() => {
+      const boardData = this.boardData();
+      const users = this.availableUsersInput();
+      const layoutId = this.layoutId();
+      const widgetInstanceId = this.widgetInstanceId();
+
+      this.todoService.setPersistenceContext(layoutId, widgetInstanceId, users);
+      void this.todoService.loadBoard(boardData);
+      void this.todoService.getAvailableUsers(users).then(resolvedUsers => {
+        this.availableUsers = resolvedUsers;
+      });
+    });
+  }
 
   get loading(): boolean {
     return this.loadingState === LoadingState.Loading;
@@ -107,8 +100,6 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
 
 
   async ngOnInit() {
-    this.availableUsers = await this.todoService.getAvailableUsers();
-
     this.todoService.board$
       .pipe(takeUntil(this.destroy$))
       .subscribe(board => {
@@ -116,7 +107,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
         this.loadingState = LoadingState.Idle;
       });
 
-    this.loadData();
+    await this.loadData();
   }
 
   ngOnDestroy() {
@@ -127,7 +118,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   async loadData() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.todoService.loadBoard();
+      await this.todoService.loadBoard(this.boardData());
     } catch (error) {
       console.error('Failed to load todo board:', error);
       this.loadingState = LoadingState.Error;
@@ -139,10 +130,8 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
     if (!taskId) return;
 
     if (event.previousContainer === event.container) {
-      // Same column - reorder
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
     } else {
-      // Different column - transfer
       transferArrayItem(
         event.previousContainer.data,
         event.container.data,
