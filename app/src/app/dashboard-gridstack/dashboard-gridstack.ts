@@ -68,7 +68,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private readonly STORAGE_KEY = 'dashboard-layouts';
   private readonly requiredEditPermission = APP_PERMISSIONS.layoutEdit;
   private isRebuilding = false;
-  private suppressNextSave = false;
   private suppressNextLayoutUpdate = false;
   editMode = true;
   //NEWER MERGE THIS AS TRUE IN DEV
@@ -434,7 +433,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     const savingEmpty = this.widgets.length === 0;
     const exists = !!store[this.currentLayoutId];
 
-    if (savingEmpty && exists) return;
+    if (savingEmpty && !exists) return;
 
     this.syncWidgetsFromGrid();
 
@@ -479,7 +478,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.closeWarningPopup();
 
     if (action === 'delete' && this.selectedWidgetId) {
-      this.suppressNextSave = true;
       this.removeWidget(this.selectedWidgetId);
       return;
     }
@@ -586,7 +584,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     error: (error) => {
       if (error?.status === 404) {
         // Create new layout if not found
-        this.api.createLayout(payload).subscribe({
+        this.api.createLayout(payload, broadcast).subscribe({
           next: (updatedLayout: any) => {
             const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
             const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
@@ -1158,12 +1156,7 @@ ATTENDANCE_CONTEXT:
     this.widgets = this.widgets.filter(w => w.id !== id);
     this.selectedWidgetId = null;
 
-    if (this.suppressNextSave) {
-      this.suppressNextSave = false;
-      return;
-    }
-
-    this.saveLayout();
+    this.saveLayout(undefined, true);
   }
 
   private isPointerOverTrash(event: Event): boolean {
@@ -1228,7 +1221,7 @@ ATTENDANCE_CONTEXT:
         this.cdr.detectChanges();
         setTimeout(() => {
           this.grid?.makeWidget(`#${newWidget.id}`);
-          this.saveLayout(); // Only updates local storage/UI, not backend
+          this.saveLayout(undefined, true);
         }, 100);
       };
 

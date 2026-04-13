@@ -358,8 +358,8 @@ export class ApiService {
     return this.http.get<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
   }
 
-  createLayout(layout: LayoutDto): Observable<LayoutDto> {
-    return this.http.post<LayoutDto>(`${this.baseUrl}/layout`, layout);
+  createLayout(layout: LayoutDto, broadcast = false): Observable<LayoutDto> {
+    return this.http.post<LayoutDto>(`${this.baseUrl}/layout?broadcast=${broadcast}`, layout);
   }
 
   updateLayout(name: string, layout: LayoutDto, broadcast = false): Observable<LayoutDto> {
