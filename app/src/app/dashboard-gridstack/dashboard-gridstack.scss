@@ -2,8 +2,20 @@
 @import 'gridstack/dist/gridstack.min.css';
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: auto;
   padding: 16px;
+}
+
+:host > * {
+  flex-shrink: 0;
 }
 
 .dashboard-controls {
