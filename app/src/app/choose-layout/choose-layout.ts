@@ -72,7 +72,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   showNewForm(type: LayoutStep): void {
     if (type === 'layout') {
-      this.router.navigate([`/dashboard`]);
+      this.router.navigate(['/dashboard'], {
+        queryParams: { openSaveModal: 'true', returnTo: 'select' }
+      });
     } else {
       this.activeNewType = type;
       this.editingItem = null;

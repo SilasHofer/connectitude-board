@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { forkJoin, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+import { Router } from '@angular/router';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
@@ -66,6 +67,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   constructor(
     private cdr: ChangeDetectorRef,
+    private router: Router,
     private widgetDeleteService: WidgetDeleteService,
     private actions: LayoutActionsService,
     private route: ActivatedRoute,
@@ -227,6 +229,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       });
     }, 10);
 
+    if (this.route.snapshot.queryParamMap.get('openSaveModal') === 'true') {
+      setTimeout(() => this.openSaveDialog(), 0);
+    }
+
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
       if (this.selectedWidgetId) {
         this.openWarningPopup('delete');
@@ -239,6 +245,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
+    });
+    this.actions.newLayout$.subscribe(() => {
+      if (!this.canEditLayouts()) {
+        return;
+      }
+
+      this.newLayout();
+      this.openSaveDialog();
     });
     this.actions.lock$.subscribe(() => {
       if (!this.canEditLayouts()) {
@@ -381,6 +395,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   cancelSaveDialog() {
     this.saveDialogVisible = false;
     this.saveLayoutName = '';
+
+    if (this.route.snapshot.queryParamMap.get('returnTo') === 'select') {
+      this.router.navigate(['/select']);
+    }
   }
 
   confirmSaveDialog() {
@@ -435,7 +453,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.writeStore(store);
     this.registry.refresh();
-    this.saveLayoutToApi(this.currentLayoutId);
+    const res = this.saveLayoutToApi(this.currentLayoutId);
+    console.log(res, this.currentLayoutId);
   }
 
   clearLayout() {
@@ -578,6 +597,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
                     id: backendLayoutId,
                     name: layoutName
                   });
+
+                  this.router.navigate(['/dashboard', backendLayoutId]);
                 },
                 error: err => console.error('Failed to update board layout', err)
               });
