@@ -322,8 +322,8 @@ export class ApiService {
     return this.http.put<LayoutDto>(`${ this.baseUrl }/layout/${ encodeURIComponent(name) }`, layout);
   }
 
-  deleteLayout(name: string): Observable<void> {
-    return this.http.delete<void>(`${ this.baseUrl }/layout/${ encodeURIComponent(name) }`);
+  deleteLayout(id: number): Observable<void> {
+    return this.http.delete<void>(`${ this.baseUrl }/layout/${ id }`);
   }
 
   // For add-navigation-point,
@@ -339,6 +339,10 @@ export class ApiService {
     body: { name?: string; roomId?: number | null; layoutId?: string | number | null }
   ): Observable<BoardNode> {
     return this.http.put<BoardNode>(`${ this.baseUrl }/board/${ encodeURIComponent(String(id)) }`, body);
+  }
+
+  deleteBoard(name: string): Observable<void> {
+    return this.http.delete<void>(`${ this.baseUrl }/board/${ encodeURIComponent(name) }`);
   }
 
   updateNavigationPoint<K extends HierarchyNodeType>(

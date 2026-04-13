@@ -327,4 +327,12 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.pendingSelection = event;
     this.fetchNavigationTree();
   }
+
+  onItemDeleted(event: { type: LayoutStep, name: string }): void {
+    if (event.type === 'layout') {
+      this.layoutSelectionService.setSelectedLayout(null);
+      this.selectedLayout = null;
+    }
+    this.fetchNavigationTree();
+  }
 }
