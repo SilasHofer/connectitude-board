@@ -10,7 +10,7 @@ describe('Calendar', () => {
     await TestBed.configureTestingModule({
       imports: [Calendar]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(Calendar);
     component = fixture.componentInstance;

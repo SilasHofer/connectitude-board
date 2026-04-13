@@ -9,7 +9,11 @@ import { GreenCross } from '../green-cross/greencross';
   imports: [CommonModule, CalendarComponent, GreenCross],
   templateUrl: './sqcdp-overview.html',
   styleUrl: './sqcdp-overview.scss',
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  styles: [`:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }`]
 })
 export class SqcdpOverviewComponent {
   @Input() widgetId: string = 'sqcdp';

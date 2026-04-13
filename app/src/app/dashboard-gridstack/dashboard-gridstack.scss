@@ -2,8 +2,20 @@
 @import 'gridstack/dist/gridstack.min.css';
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: auto;
   padding: 16px;
+}
+
+:host > * {
+  flex-shrink: 0;
 }
 
 .dashboard-controls {
@@ -166,7 +178,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   position: relative;
   z-index: 1;
 
@@ -219,12 +231,12 @@
   justify-content: center;
 
   transition: all 0.25s ease;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 
   &:hover {
     background: $white;
     transform: translateY(-3px);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
     border-color: $blue;
   }
 

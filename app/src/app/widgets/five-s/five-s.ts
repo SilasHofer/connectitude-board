@@ -140,10 +140,10 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
   calculateTotal(item: AuditItem): number {
     return item.scores.sort +
-          item.scores.setInOrder +
-          item.scores.shine +
-          item.scores.standardize +
-          item.scores.sustain;
+      item.scores.setInOrder +
+      item.scores.shine +
+      item.scores.standardize +
+      item.scores.sustain;
   }
 
   getScoreColor(score: number): string {
@@ -177,7 +177,7 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     this.selectedItemToEdit = item;
     this.newArea = item.area;
     this.newNotes = item.notes || '';
-    this.newScores = { ...item.scores };
+    this.newScores = {...item.scores};
     this.dialogMode = DialogMode.Edit;
   }
 

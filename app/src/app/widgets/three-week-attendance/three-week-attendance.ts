@@ -154,7 +154,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
     }
 
     if (this.selected.size > 0) {
-      this.popupPosition = {x: event.clientX, y: event.clientY };
+      this.popupPosition = {x: event.clientX, y: event.clientY};
       this.popupVisible = true;
     } else {
       this.popupVisible = false;
@@ -189,7 +189,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
 
   private getMonday(date: Date): Date {
     const d = new Date(date);
-    d.setHours(0,0,0,0);
+    d.setHours(0, 0, 0, 0);
     const day = d.getDay();
     const diff = (day + 6) % 7;
     d.setDate(d.getDate() - diff);
@@ -197,18 +197,17 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   }
 
   getDayLabel(date: Date): string {
-    return date.toLocaleDateString('en-GB', { weekday: 'short' });
+    return date.toLocaleDateString('en-GB', {weekday: 'short'});
   }
 
   getDateLabel(date: Date): string {
     return date.getDate().toString();
   }
 
-  get weekSize() { return this.daysPerWeek; }
-
   get headerDays(): AttendanceCell[] {
     return this.people[0] ? this.getVisibleDays(this.people[0]) : [];
   }
+
   isWeekDivider(index: number): boolean {
     return index === this.daysPerWeek || index === this.daysPerWeek * 2;
   }
@@ -220,7 +219,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   }
 
   getDayDominantStatus(dayIndex: number): AttendanceStatus {
-    const priority: Record<string, number> = { holiday: 4, absent: 3, late: 2, present: 1 };
+    const priority: Record<string, number> = {holiday: 4, absent: 3, late: 2, present: 1};
     const counts: Partial<Record<AttendanceStatus, number>> = {};
     for (const person of this.people) {
       const day = this.getVisibleDays(person)[dayIndex];
@@ -314,7 +313,12 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
     }
   }
 
-  private parseAttendanceUpdates(raw: unknown): Array<{ person: string; day?: number | string; date?: string; status: string }> {
+  private parseAttendanceUpdates(raw: unknown): Array<{
+    person: string;
+    day?: number | string;
+    date?: string;
+    status: string
+  }> {
     if (!raw) return [];
 
     if (Array.isArray(raw)) {

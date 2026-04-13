@@ -9,7 +9,7 @@ describe('ProducedUnits', () => {
     await TestBed.configureTestingModule({
       imports: [ProducedUnits]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(ProducedUnits);
     component = fixture.componentInstance;
@@ -20,7 +20,7 @@ describe('ProducedUnits', () => {
     expect(component).toBeTruthy();
   });
 
-  it ('should take producedUnits (signal) as input and display it', () => {
+  it('should take producedUnits (signal) as input and display it', () => {
     // Arrange
     fixture.componentRef.setInput('producedUnits', 283);
 
@@ -32,7 +32,7 @@ describe('ProducedUnits', () => {
     expect(compiled.querySelector('.produced-units-number')?.textContent).toContain('283');
   });
 
-  it ('should handle invalid producedUnits as input gracefully', () => {
+  it('should handle invalid producedUnits as input gracefully', () => {
     // Arrange
     fixture.componentRef.setInput('producedUnits', 'hi' as any); // invalid input, should be number or '-'
 
@@ -44,7 +44,7 @@ describe('ProducedUnits', () => {
     expect(compiled.querySelector('.produced-units-number')?.textContent).toContain('hi');
   });
 
-  it ('should take day as input and display it formatted', () => {
+  it('should take day as input and display it formatted', () => {
     // Arrange
     fixture.componentRef.setInput('day', 'yesterday');
 

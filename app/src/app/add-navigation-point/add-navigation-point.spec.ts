@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
 
 import { AddNavigationPoint } from './add-navigation-point';
 
@@ -8,9 +10,18 @@ describe('AddNavigationPoint', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AddNavigationPoint]
+      imports: [AddNavigationPoint],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { paramMap: convertToParamMap({ type: 'layout' }) },
+            paramMap: of(convertToParamMap({ type: 'layout' })),
+          },
+        },
+      ],
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(AddNavigationPoint);
     component = fixture.componentInstance;

@@ -1,14 +1,14 @@
 import {
+  AfterViewInit,
+  ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   OnDestroy,
   OnInit,
   Output,
   signal,
-  ElementRef,
   ViewChild,
-  AfterViewInit,
-  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as QRCode from 'qrcode';
@@ -40,7 +40,8 @@ export class QrOverlayComponent implements OnInit, AfterViewInit, OnDestroy {
     private configService: RemoteControlConfigService,
     private sessionService: RemoteSessionService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+  }
 
   ngOnInit(): void {
     this.subs.push(
@@ -127,7 +128,7 @@ export class QrOverlayComponent implements OnInit, AfterViewInit, OnDestroy {
       await QRCode.toCanvas(this.qrCanvas.nativeElement, url, {
         width: 150,
         margin: 1,
-        color: { dark: '#000000', light: '#ffffff' },
+        color: {dark: '#000000', light: '#ffffff'},
       });
     } catch (err) {
       console.error('QR code generation failed', err);

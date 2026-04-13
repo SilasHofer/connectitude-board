@@ -47,7 +47,7 @@ export class FiveSService {
     if (!board) return;
 
     const newItem: AuditItem = {
-      id: `item-${Date.now()}`,
+      id: `item-${ Date.now() }`,
       area,
       scores,
       notes,

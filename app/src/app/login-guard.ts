@@ -11,6 +11,6 @@ export const loginGuard: CanActivateFn = (_route, state) => {
   }
 
   return router.createUrlTree(['/login'], {
-    queryParams: { redirectTo: state.url },
+    queryParams: {redirectTo: state.url},
   });
 };

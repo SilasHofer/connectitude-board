@@ -1,148 +1,272 @@
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Component, OnInit, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MultiSelectModule } from 'primeng/multiselect';
-import { type LayoutStep} from '../services/layout-selection.service';
-import { ApiService, type HierarchyNodeResponse } from '../services/api.service';
-
-const layoutStep = ['facility', 'room', 'board', 'layout'] as const satisfies LayoutStep[];
-
-interface ChildOption {
-  id: number;
-  name: string;
-}
-
-const mockChildOptionsByType: Record<LayoutStep, ChildOption[]> = {
-  facility: [
-    { id: 1001, name: 'Mock Room A' },
-    { id: 1002, name: 'Mock Room B' },
-    { id: 1003, name: 'Mock Room C' },
-  ],
-  room: [
-    { id: 2001, name: 'Mock Board A' },
-    { id: 2002, name: 'Mock Board B' },
-    { id: 2003, name: 'Mock Board C' },
-  ],
-  board: [
-    { id: 3001, name: 'Mock Layout A' },
-    { id: 3002, name: 'Mock Layout B' },
-    { id: 3003, name: 'Mock Layout C' },
-  ],
-  layout: [],
-};
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { MessageModule } from 'primeng/message';
+import { forkJoin, from } from 'rxjs';
+import { concatMap, toArray } from 'rxjs/operators';
+import { LayoutPreviewComponent } from '../widgets/layout-preview/layout-preview';
+import { ApiService, type BoardNode, type LayoutDto } from '../services/api.service';
+import { LayoutSelectionService } from '../services/layout-selection.service';
 
 @Component({
   selector: 'app-board-settings',
-  imports: [CommonModule, FormsModule, MultiSelectModule],
+  standalone: true,
+  imports: [CommonModule, ButtonModule, DialogModule, MessageModule, LayoutPreviewComponent],
   templateUrl: './board-settings.html',
   styleUrl: './board-settings.scss',
 })
 export class BoardSettings implements OnInit {
-  private route = inject(ActivatedRoute);
-  private api = inject(ApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
+  private readonly layoutSelection = inject(LayoutSelectionService);
 
-  type: LayoutStep | '' = '';
-  id: undefined | number = undefined;
+  board: BoardNode | null = null;
+  availableLayouts: LayoutDto[] = [];
 
-  node: HierarchyNodeResponse | null = null;
-  childOptions: ChildOption[] = [];
-  selectedChildIds: number[] = [];
   isLoading = false;
   loadError = false;
+  isSaving = false;
+  dialogVisible = false;
+  saveError = '';
+  saveSuccess = '';
 
-  get selectedChildren(): ChildOption[] {
-    if (this.selectedChildIds.length < 1) {
-      return [];
-    }
-
-    const selected = new Set(this.selectedChildIds);
-    return this.childOptions.filter((option) => selected.has(option.id));
-  }
-
-  get childNodeLabel(): string {
-    if (this.type === 'facility') {
-      return 'rooms';
-    }
-    if (this.type === 'room') {
-      return 'boards';
-    }
-    if (this.type === 'board') {
-      return 'layouts';
-    }
-    return 'children';
-  }
-
-  constructor(private router: Router) {}
+  selectedLayoutIds: number[] = [];
 
   ngOnInit(): void {
-    const routeType = (this.route.snapshot.paramMap.get('type') ?? '').toLowerCase();
-    const routeId = this.route.snapshot.paramMap.get('id');
-    const parsedId = routeId ? Number(routeId) : NaN;
+    this.route.paramMap.subscribe((params) => {
+      const routeType = (params.get('type') ?? 'board').toLowerCase();
+      const routeId = Number(params.get('id') ?? this.layoutSelection.getSelectedBoard()?.boardId);
 
-    if (!this.isValidParams(routeType, parsedId)) {
-      this.router.navigate(['/select']);
+      if (routeType !== 'board' || !Number.isInteger(routeId) || routeId <= 0) {
+        this.redirectToSelectedBoard();
+        return;
+      }
+
+      this.fetchBoardSettings(routeId);
+    });
+  }
+
+  get currentLayoutIds(): number[] {
+    return this.board?.layouts.map((layout) => layout.id) ?? [];
+  }
+
+  get currentLayouts(): { id: number; name: string; displayName: string }[] {
+    const layouts: { id: number; name: string; displayName: string }[] = [];
+
+    for (const layout of this.availableLayouts) {
+      if (layout.id && this.currentLayoutIds.includes(layout.id)) {
+        layouts.push({
+          id: layout.id,
+          name: layout.name,
+          displayName: layout.displayName?.trim() || layout.name,
+        });
+      }
+    }
+
+    for (const layout of this.board?.layouts ?? []) {
+      if (!layouts.find((item) => item.id === layout.id)) {
+        layouts.push({
+          id: layout.id,
+          name: layout.name,
+          displayName: layout.name,
+        });
+      }
+    }
+
+    return layouts;
+  }
+
+  get modalLayouts(): LayoutDto[] {
+    const layoutsById = new Map<number, LayoutDto>();
+
+    for (const layout of this.availableLayouts) {
+      if (Number.isInteger(layout.id)) {
+        layoutsById.set(layout.id!, layout);
+      }
+    }
+
+    for (const layout of this.board?.layouts ?? []) {
+      if (!layoutsById.has(layout.id)) {
+        layoutsById.set(layout.id, {
+          id: layout.id,
+          name: layout.name,
+          displayName: layout.name,
+          widgets: [],
+        });
+      }
+    }
+
+    return [...layoutsById.values()].sort((a, b) =>
+      (a.displayName?.trim() || a.name).localeCompare(b.displayName?.trim() || b.name)
+    );
+  }
+
+  get selectedPreviewCount(): number {
+    return this.selectedLayoutIds.length;
+  }
+
+  get saveDisabled(): boolean {
+    if (this.isSaving) {
+      return true;
+    }
+
+    if (this.currentLayoutIds.length !== this.selectedLayoutIds.length) {
+      return false;
+    }
+
+    for (const id of this.currentLayoutIds) {
+      if (!this.selectedLayoutIds.includes(id)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  openLayoutDialog(): void {
+    this.selectedLayoutIds = [...this.currentLayoutIds];
+    this.saveError = '';
+    this.saveSuccess = '';
+    this.dialogVisible = true;
+  }
+
+  closeLayoutDialog(): void {
+    this.dialogVisible = false;
+    this.selectedLayoutIds = [];
+  }
+
+  retryLoad(): void {
+    if (this.board?.id) {
+      this.fetchBoardSettings(this.board.id);
       return;
     }
 
-    this.type = routeType;
-    this.id = parsedId;
-    this.fetchNodeData(routeType, parsedId);
+    this.redirectToSelectedBoard();
   }
 
-  private isValidParams(type: string, id: number): type is LayoutStep {
-    if (!type || type.length < 1 || isNaN(id)) {
-      return false;
-    }
-
-    if (!(layoutStep as readonly string[]).includes(type)) {
-      return false;
-    }
-
-    return Number.isInteger(id) && id > 0;
+  onSelectedLayoutIdsChange(ids: number[]): void {
+    this.selectedLayoutIds = ids;
   }
 
-  private fetchNodeData(type: LayoutStep, id: number): void {
+  confirmSaveLayouts(): void {
+    if (!this.board || this.saveDisabled) {
+      return;
+    }
+
+    this.isSaving = true;
+    this.saveError = '';
+    this.saveSuccess = '';
+
+    const selectedIds = new Set(this.selectedLayoutIds);
+    const changedLayouts = this.modalLayouts.filter((layout) => {
+      const boardIds = new Set(layout.boardIds ?? []);
+      const hadBoard = boardIds.has(this.board!.id);
+      const shouldHaveBoard = layout.id !== undefined && selectedIds.has(layout.id);
+      return hadBoard !== shouldHaveBoard;
+    });
+
+    from(changedLayouts)
+      .pipe(
+        concatMap((layout) =>
+          this.api.updateLayout(layout.name, {
+            id: layout.id,
+            name: layout.name,
+            displayName: layout.displayName,
+            boardIds: this.getUpdatedBoardIds(layout, selectedIds),
+            widgets: layout.widgets,
+          })
+        ),
+        toArray()
+      )
+      .subscribe({
+        next: () => {
+          const boardId = this.board!.id;
+
+          this.isSaving = false;
+          this.dialogVisible = false;
+          this.saveSuccess = 'Board layouts updated.';
+          this.fetchBoardSettings(boardId, true);
+        },
+        error: (error: unknown) => {
+          this.isSaving = false;
+          this.saveError = this.getSaveErrorMessage(error);
+        },
+      });
+  }
+
+  private fetchBoardSettings(boardId: number, preserveMessage = false): void {
     this.isLoading = true;
     this.loadError = false;
-    this.node = null;
-    this.childOptions = [];
-    this.selectedChildIds = [];
+    this.board = null;
+    this.availableLayouts = [];
+    this.selectedLayoutIds = [];
 
-    this.api.getNodeByTypeAndId(type, id).subscribe({
-      next: (node) => {
-        this.node = node;
-        const fetchedChildren = this.extractChildOptions(type, node);
-        this.childOptions = fetchedChildren.length > 0 ? fetchedChildren : this.getMockChildOptions(type, id);
+    if (!preserveMessage) {
+      this.saveError = '';
+      this.saveSuccess = '';
+    }
+
+    forkJoin({
+      board: this.api.getNodeByTypeAndId<BoardNode>('board', boardId),
+      layouts: this.api.getLayouts(),
+    }).subscribe({
+      next: ({board, layouts}) => {
+        this.board = board;
+        this.availableLayouts = layouts;
+        this.layoutSelection.setSelectedBoard({id: String(board.id), name: board.name});
         this.isLoading = false;
       },
       error: () => {
         this.isLoading = false;
         this.loadError = true;
-      }
+      },
     });
   }
 
-  private extractChildOptions(type: LayoutStep, node: HierarchyNodeResponse): ChildOption[] {
-    if (type === 'facility' && 'rooms' in node) {
-      return node.rooms.map((room) => ({ id: room.id, name: room.name }));
+  private redirectToSelectedBoard(): void {
+    const selectedBoard = this.layoutSelection.getSelectedBoard();
+    if (selectedBoard?.boardId) {
+      this.router.navigate(['/board-settings', 'board', selectedBoard.boardId]);
+      return;
     }
 
-    if (type === 'room' && 'boards' in node) {
-      return node.boards.map((board) => ({ id: board.id, name: board.name }));
-    }
-
-    if (type === 'board' && 'layouts' in node) {
-      return node.layouts.map((layout) => ({ id: layout.id, name: layout.name }));
-    }
-
-    return [];
+    this.router.navigate(['/select']);
   }
 
-  private getMockChildOptions(type: LayoutStep, id: number): ChildOption[] {
-    return mockChildOptionsByType[type].map((option) => ({
-      id: option.id + id,
-      name: option.name,
-    }));
+  private getSaveErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const backendMessage =
+        typeof error.error === 'string'
+          ? error.error
+          : typeof error.error?.message === 'string'
+            ? error.error.message
+            : '';
+
+      if (backendMessage) {
+        return backendMessage;
+      }
+
+      if (error.status > 0) {
+        return `Could not save layouts to this board. (${ error.status })`;
+      }
+    }
+
+    return 'Could not save layouts to this board.';
+  }
+
+  private getUpdatedBoardIds(layout: LayoutDto, selectedIds: Set<number>): number[] {
+    const currentBoardIds = new Set(layout.boardIds ?? []);
+
+    if (layout.id !== undefined && selectedIds.has(layout.id)) {
+      currentBoardIds.add(this.board!.id);
+    } else {
+      currentBoardIds.delete(this.board!.id);
+    }
+
+    return [...currentBoardIds];
   }
 }

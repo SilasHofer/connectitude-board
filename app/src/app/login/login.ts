@@ -26,7 +26,7 @@ export class FakeLoginComponent {
 
   protected get permissionErrorText(): string {
     const missingLabel = this.missingPermissions.length > 1 ? 'permissions' : 'permission';
-    return `Your current role does not have permission to perform this action. Missing ${missingLabel}: ${this.missingPermissions.join(', ')}`;
+    return `Your current role does not have permission to perform this action. Missing ${ missingLabel }: ${ this.missingPermissions.join(', ') }`;
   }
 
   enterBoard() {

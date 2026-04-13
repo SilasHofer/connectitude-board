@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, shareReplay, map, catchError } from 'rxjs';
+import { catchError, map, Observable, of, shareReplay } from 'rxjs';
 import { RemoteControlConfig, SessionCreatedResponse } from '../models/remote-control.models';
 
 /**
@@ -12,13 +12,14 @@ export class RemoteControlConfigService {
   private readonly baseUrl = '/api/remote-control';
   private config$?: Observable<RemoteControlConfig>;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+  }
 
   /** Fetches (and caches) the remote-control config from the backend. */
   getConfig(): Observable<RemoteControlConfig> {
     if (!this.config$) {
       this.config$ = this.http
-        .get<RemoteControlConfig>(`${this.baseUrl}/config`)
+        .get<RemoteControlConfig>(`${ this.baseUrl }/config`)
         .pipe(shareReplay(1));
     }
     return this.config$;
@@ -26,7 +27,7 @@ export class RemoteControlConfigService {
 
   /** Creates a new remote-control session. */
   createSession(): Observable<SessionCreatedResponse> {
-    return this.http.post<SessionCreatedResponse>(`${this.baseUrl}/sessions`, {});
+    return this.http.post<SessionCreatedResponse>(`${ this.baseUrl }/sessions`, {});
   }
 
   /** Returns the full controller URL for QR code generation. */
@@ -34,7 +35,7 @@ export class RemoteControlConfigService {
     return this.getConfig().pipe(
       map(config => {
         const base = config.publicUrl || window.location.origin;
-        return `${base.replace(/\/$/, '')}/remote/${sessionId}`;
+        return `${ base.replace(/\/$/, '') }/remote/${ sessionId }`;
       })
     );
   }

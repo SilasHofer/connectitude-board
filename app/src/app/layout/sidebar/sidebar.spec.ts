@@ -2,21 +2,25 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
+import { LayoutActionsService } from '../../services/layout-actions.service';
+import { WidgetDeleteService } from '../../services/widget-delete.service';
 import { Sidebar } from './sidebar';
 
 describe('SidebarComponent', () => {
   let component: Sidebar;
   let fixture: ComponentFixture<Sidebar>;
+  let actions: LayoutActionsService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Sidebar],          
-      providers: [provideRouter([])], 
-      schemas: [NO_ERRORS_SCHEMA], 
+      imports: [Sidebar],
+      providers: [provideRouter([])],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Sidebar);
     component = fixture.componentInstance;
+    actions = TestBed.inject(LayoutActionsService);
     fixture.detectChanges(); 
   });
 
@@ -24,21 +28,12 @@ describe('SidebarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should initialize menu items on ngOnInit and render anchor links', () => {
+  it('should initialize the add widget menu item', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
-    expect(component.items.length).toBe(3);
-    expect(component.items[0].label).toBe('Edit');
-    expect(component.items[1].label).toBe('Layout');
-    expect(component.items[2].label).toBe('Grid');
-
-    const anchors = compiled.querySelectorAll('a.menu-item');
-
-    expect(anchors.length).toBe(4);
-
-    anchors.forEach(anchor => {
-      expect(anchor instanceof HTMLAnchorElement).toBeTrue();
-    });
+    expect(component.items.length).toBe(1);
+    expect(component.items[0].label).toBe('Add Widget');
+    expect(compiled.querySelectorAll('a.menu-item').length).toBeGreaterThan(0);
   });
 
 
@@ -46,12 +41,12 @@ describe('SidebarComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const button = compiled.querySelector('.toggle-btn') as HTMLButtonElement;
 
-    expect(component.isCollapsed).toBeFalse();
+    expect(component.isCollapsed).toBeTrue();
 
     button.click();
     fixture.detectChanges();
 
-    expect(component.isCollapsed).toBeTrue();
+    expect(component.isCollapsed).toBeFalse();
   });
 
   it('should apply collapsed class to sidebar when collapsed', () => {
@@ -69,12 +64,65 @@ describe('SidebarComponent', () => {
 
     component.isCollapsed = false;
     fixture.detectChanges();
-    let icon = compiled.querySelector('.toggle-icon') as HTMLImageElement;
+    let icon = compiled.querySelector('.toggle-btn img') as HTMLImageElement;
     expect(icon.src).toContain('/icons/CLoseingarrows.png');
 
     component.isCollapsed = true;
     fixture.detectChanges();
-    icon = compiled.querySelector('.toggle-icon') as HTMLImageElement;
+    icon = compiled.querySelector('.toggle-btn img') as HTMLImageElement;
     expect(icon.src).toContain('/icons/Openarrows.png');
+  });
+
+  it('should request widget delete when delete menu item is clicked', () => {
+    const widgetDeleteService = TestBed.inject(WidgetDeleteService);
+    spyOn(widgetDeleteService, 'requestDelete');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const deleteItem = compiled.querySelector('#widget-trash') as HTMLElement;
+    expect(deleteItem).toBeTruthy();
+
+    deleteItem.click();
+    fixture.detectChanges();
+
+    expect(widgetDeleteService.requestDelete).toHaveBeenCalled();
+  });
+
+  it('should emit loadLayout when Load is clicked', () => {
+    spyOn(component.loadLayout, 'emit');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const loadItem = Array.from(compiled.querySelectorAll('a.menu-item')).find(item =>
+      item.textContent?.includes('Load')
+    ) as HTMLElement | undefined;
+
+    expect(loadItem).toBeTruthy();
+
+    loadItem!.click();
+    fixture.detectChanges();
+
+    expect(component.loadLayout.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('should emit saveLayout when Save is clicked', () => {
+    spyOn(component.saveLayout, 'emit');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const saveItem = Array.from(compiled.querySelectorAll('a.menu-item')).find(item =>
+      item.textContent?.includes('Save')
+    ) as HTMLElement | undefined;
+
+    expect(saveItem).toBeTruthy();
+    saveItem!.click();
+    fixture.detectChanges();
+
+    expect(component.saveLayout.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('should update collapsed state in the layout actions service when toggled', () => {
+    spyOn(actions, 'setCollapsed');
+
+    component.toggleSidebar();
+
+    expect(actions.setCollapsed).toHaveBeenCalledWith(false);
   });
 });

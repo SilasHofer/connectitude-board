@@ -8,7 +8,7 @@ describe('Navbar', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Navbar, RouterTestingModule] 
+      imports: [Navbar, RouterTestingModule]
     }).compileComponents();
 
     fixture = TestBed.createComponent(Navbar);
@@ -32,20 +32,17 @@ describe('Navbar', () => {
     expect(title?.textContent).toContain('Connectitude Boards');
   });
 
-  it('should render home and dashboard links', () => {
-
+  it('should render the dashboard link', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = compiled.querySelectorAll('a');
 
-    expect(links.length).toBe(2);
-    expect(links[0].textContent).toContain('Home');
-
-    expect(links[1].textContent).toContain('Dashboard');
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/dashboard');
   });
 
-  it('should render two anchor elements', () => {
+  it('should render one anchor element', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = compiled.querySelectorAll('a');
-    expect(links.length).toBe(2);
+    expect(links.length).toBe(1);
   });
 });

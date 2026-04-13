@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { RouterLink } from '@angular/router';
-import { WIDGET_DATA, Widget } from '../widgets/widget-data';
+import { Widget, WIDGET_DATA } from '../widgets/widget-data';
 
 interface AutoCompleteCompleteEvent {
   originalEvent: Event;
@@ -25,8 +25,8 @@ export class AddWidgetComponent implements OnInit {
 
   widgets: DisplayWidget[] = WIDGET_DATA.map(w => ({
     ...w,
-    img: `/widgets/${w.img}`,
-    route: `/widget/${w.slug}`
+    img: `/widgets/${ w.img }`,
+    route: `/widget/${ w.slug }`
   }));
 
   // ===== FILTERED DISPLAY DATA =====

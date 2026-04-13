@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { forkJoin, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+import { Router } from '@angular/router';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
@@ -24,6 +25,7 @@ import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
+
 
 interface WidgetConfig {
   id: string;
@@ -74,8 +76,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
+
   constructor(
     private cdr: ChangeDetectorRef,
+    private router: Router,
     private widgetDeleteService: WidgetDeleteService,
     private actions: LayoutActionsService,
     private route: ActivatedRoute,
@@ -109,25 +113,25 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'Quality',
       defaultW: 4,
       defaultH: 9,
-      defaultInputs: { type: 'Quality', commentToggle: true }
+      defaultInputs: {type: 'Quality', commentToggle: true}
     },
     'calendar-cost': {
       label: 'Cost',
       defaultW: 4,
       defaultH: 9,
-      defaultInputs: { type: 'Cost', commentToggle: true }
+      defaultInputs: {type: 'Cost', commentToggle: true}
     },
     'calendar-delivery': {
       label: 'Delivery',
       defaultW: 4,
       defaultH: 9,
-      defaultInputs: { type: 'Delivery', commentToggle: true }
+      defaultInputs: {type: 'Delivery', commentToggle: true}
     },
     'calendar-people': {
       label: 'People',
       defaultW: 4,
       defaultH: 9,
-      defaultInputs: { type: 'People', commentToggle: true }
+      defaultInputs: {type: 'People', commentToggle: true}
     },
     'sqcdp': {
       label: 'SQCDP',
@@ -182,7 +186,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'Label + Text Input',
       defaultW: 6,
       defaultH: 2.5,
-      defaultInputs: { label: 'Label', value: '' },
+      defaultInputs: {label: 'Label', value: ''},
     },
   };
 
@@ -222,9 +226,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
         if (paramId) {
+          this.pendingWidgetService.saveLastLayoutId(paramId);
           this.api.getLayout(paramId).subscribe({
             next: layout => {
-              this.applyRemoteLayout(layout);
+              this.applyRemoteLayout(layout, paramId);
               this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
               this.consumePendingWidgets();
             },
@@ -247,6 +252,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       });
     }, 10);
 
+    if (this.route.snapshot.queryParamMap.get('openSaveModal') === 'true') {
+      setTimeout(() => this.openSaveDialog(), 0);
+    }
+
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
       if (this.selectedWidgetId) {
         this.openWarningPopup('delete');
@@ -260,7 +269,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.actions.load$.subscribe(() => {
       this.openLoadDialog();
     });
-     this.actions.lock$.subscribe(() => {
+    this.actions.newLayout$.subscribe(() => {
+      if (!this.canEditLayouts()) {
+        return;
+      }
+
+      this.newLayout();
+      this.openSaveDialog();
+    });
+    this.actions.lock$.subscribe(() => {
       if (!this.canEditLayouts()) {
         this.applyPermissionMode();
         this.cdr.detectChanges();
@@ -402,6 +419,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   cancelSaveDialog() {
     this.saveDialogVisible = false;
     this.saveLayoutName = '';
+
+    if (this.route.snapshot.queryParamMap.get('returnTo') === 'select') {
+      this.router.navigate(['/select']);
+    }
   }
 
   confirmSaveDialog() {
@@ -410,9 +431,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.saveDialogVisible = false;
     this.saveLayoutName = '';
   }
- onFontSizeChange(widget: WidgetConfig, fontSize: number): void {
+
+  onFontSizeChange(widget: WidgetConfig, fontSize: number): void {
     if (!widget.inputs) widget.inputs = {};
-    widget.inputs = { ...widget.inputs, fontSize };
+    widget.inputs = {...widget.inputs, fontSize};
     this.cdr.detectChanges();  // 👈 add this line
   }
 
@@ -450,7 +472,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         inputs: w.inputs,
         isLocked: w.isLocked
       })),
-      ...(name ? { name } : existingName ? { name: existingName } : {})
+      ...(name ? {name} : existingName ? {name: existingName} : {})
     };
 
     this.writeStore(store);
@@ -538,12 +560,12 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       return entry.name;
     }
 
-    return `Layout ${this.currentLayoutId}`;
+    return `Layout ${ this.currentLayoutId }`;
   }
 
   selectLayout(id: string) {
-    
-    
+
+
     if (this.currentLayoutId === id) {
       this.loadDialogVisible = false;
       return;
@@ -556,7 +578,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.api.getLayout(id).subscribe({
       next: layout => {
-        this.applyRemoteLayout(layout);
+        this.applyRemoteLayout(layout, id);
         this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
       },
       error: () => {
@@ -566,57 +588,60 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
         this.applyLocalLayout(id, localLayout.widgets ?? []);
         console.log(id, "test");
-        
+
       }
     });
   }
 
-private saveLayoutToApi(layoutId: string, broadcast = false): void {
-  const payload = this.toLayoutDtoWithCalendarData(layoutId);
-  const layoutName = payload.name;
+  private saveLayoutToApi(layoutId: string, broadcast = false): void {
+    const payload = this.toLayoutDtoWithCalendarData(layoutId);
+    const layoutName = payload.name;
 
-  if (broadcast) this.suppressNextLayoutUpdate = true;
-  this.api.updateLayout(layoutName, payload, broadcast).subscribe({
-    next: () => {
-      console.log(`Layout ${layoutName} saved in database`);
-      this.suppressNextLayoutUpdate = false;
-    },
-    error: (error) => {
-      if (error?.status === 404) {
-        // Create new layout if not found
-        this.api.createLayout(payload, broadcast).subscribe({
-          next: (updatedLayout: any) => {
-            const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
-            const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
-            console.log("Backend Layout ID:", backendLayoutId);
-
-            // Save to board
-            this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
-              next: () => {
-                console.log(`Layout ${backendLayoutId} linked to board ${boardId}`);
-
-                // ✅ Add layout to localStorage via service
-                this.openLayoutsService.addLayout({
-                  id: backendLayoutId,
-                  name: layoutName
-                });
-              },
-              error: err => console.error('Failed to update board layout', err)
-            });
-          },
-          error: createError => {
-            this.suppressNextLayoutUpdate = false;
-            console.error('Failed to create layout in database', createError);
-          }
-        });
+    if (broadcast) this.suppressNextLayoutUpdate = true;
+    this.api.updateLayout(layoutName, payload, broadcast).subscribe({
+      next: () => {
+        console.log(`Layout ${ layoutName } saved in database`);
         this.suppressNextLayoutUpdate = false;
-        return;
+      },
+      error: (error) => {
+        if (error?.status === 404) {
+          // Create new layout if not found
+          this.api.createLayout(payload, broadcast).subscribe({
+            next: (updatedLayout: any) => {
+              const backendLayoutId = updatedLayout?.id?.toString() || layoutId;
+              const boardId = this.layoutSelection.getSelectedBoard()?.boardId ?? '11111';
+              console.log("Backend Layout ID:", backendLayoutId);
+
+              // Save to board
+              this.api.updateBoardLayout(backendLayoutId, boardId).subscribe({
+                next: () => {
+                  console.log(`Layout ${ backendLayoutId } linked to board ${ boardId }`);
+
+                  // ✅ Add layout to localStorage via service
+                  this.openLayoutsService.addLayout({
+                    id: backendLayoutId,
+                    name: layoutName
+                  });
+
+                  this.router.navigate(['/dashboard', backendLayoutId]);
+                },
+                error: err => console.error('Failed to update board layout', err)
+              });
+            },
+            error: createError => {
+              this.suppressNextLayoutUpdate = false;
+              console.error('Failed to create layout in database', createError);
+            }
+          });
+          this.suppressNextLayoutUpdate = false;
+          return;
+        }
+        this.suppressNextLayoutUpdate = false;
+        console.error('Failed to save layout in database', error);
       }
-      this.suppressNextLayoutUpdate = false;
-      console.error('Failed to save layout in database', error);
-    }
-  });
-}
+    });
+  }
+
   /**
    * Build the layout payload including widget calendar data for backend atomic save.
    */
@@ -684,8 +709,8 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     });
 
     return {
-      name: userName || `Layout ${layoutId}`,
-      displayName: displayName || `Layout ${layoutId}`,
+      name: userName || `Layout ${ layoutId }`,
+      displayName: displayName || `Layout ${ layoutId }`,
       widgets,
     };
   }
@@ -704,9 +729,14 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     };
   }
 
-  private applyRemoteLayout(layout: LayoutDto): void {
+  private applyRemoteLayout(layout: LayoutDto, layoutIdOverride?: string): void {
+    const effectiveLayoutId = layoutIdOverride
+      ?? layout.id?.toString()
+      ?? this.currentLayoutId
+      ?? layout.name;
+
     const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
-      id: (widget as any).id || `widget-${index + 1}`,
+      id: (widget as any).id || `widget-${ index + 1 }`,
       x: widget.posX,
       y: widget.posY,
       w: widget.width,
@@ -726,10 +756,10 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     }));
 
     const store = this.readStore();
-    const existingName = store[layout.name]?.name;
+    const existingName = store[effectiveLayoutId]?.name;
     const nameFromApi = layout.displayName ?? layout.name;
 
-    store[layout.name] = {
+    store[effectiveLayoutId] = {
       widgets,
       name: existingName ?? nameFromApi,
     };
@@ -837,7 +867,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     });
 
     // Render widgets only after calendar data has been restored so widget init can read it.
-    this.applyLocalLayout(layout.name, widgets);
+    this.applyLocalLayout(effectiveLayoutId, widgets);
   }
 
   private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
@@ -862,7 +892,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
     const metadataDefaults = this.widgetMetadata[componentType]?.defaultInputs;
     if (metadataDefaults) {
-      return { ...metadataDefaults };
+      return {...metadataDefaults};
     }
 
     return this.buildInputsFromComponentType(componentType);
@@ -927,7 +957,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
     setTimeout(() => {
       this.widgets.forEach(w => {
-        this.grid?.makeWidget(`#${w.id}`);
+        this.grid?.makeWidget(`#${ w.id }`);
         if (w.isLocked) {
 
           const el = document.getElementById(w.id);
@@ -1015,7 +1045,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
       x: 0,
       y: this.getNextYPosition(),
       w: meta?.defaultW ?? 8,
-      h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
+      h: (meta?.defaultH ?? 5) + (commentToggle ? 3 : 0),
       componentType: this.selectedWidgetType,
       inputs: { ...baseInputs, widgetId }
     };
@@ -1024,7 +1054,7 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
     if (this.grid) {
       setTimeout(() => {
-        this.grid?.makeWidget(`#${newWidget.id}`);
+        this.grid?.makeWidget(`#${ newWidget.id }`);
         this.saveLayout(undefined, true);
       }, 50);
     } else {
@@ -1104,15 +1134,15 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
       const validDates = Array.isArray(parsed?.people?.[0]?.days)
         ? parsed.people[0].days
-            .map((d: any) => {
-              const dt = new Date(d?.date);
-              if (Number.isNaN(dt.getTime())) return null;
-              return {
-                day: dt.getDate(),
-                iso: dt.toISOString().slice(0, 10),
-              };
-            })
-            .filter((x: any) => x !== null)
+          .map((d: any) => {
+            const dt = new Date(d?.date);
+            if (Number.isNaN(dt.getTime())) return null;
+            return {
+              day: dt.getDate(),
+              iso: dt.toISOString().slice(0, 10),
+            };
+          })
+          .filter((x: any) => x !== null)
         : [];
 
       if (!people.length || !validDates.length) {
@@ -1121,14 +1151,14 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
 
       const uniqueDays = Array.from(new Set(validDates.map((d: { day: number }) => d.day))) as number[];
       uniqueDays.sort((a, b) => a - b);
-      const dateHints = validDates.map((d: { iso: string; day: number }) => `${d.iso} (day ${d.day})`).join(', ');
+      const dateHints = validDates.map((d: { iso: string; day: number }) => `${ d.iso } (day ${ d.day })`).join(', ');
 
-      return `${command}
+      return `${ command }
 
 ATTENDANCE_CONTEXT:
-- Valid worker names: ${people.join(', ')}
-- Valid day numbers in current 3-week window: ${uniqueDays.join(', ')}
-- Valid dates in current 3-week window: ${dateHints}
+- Valid worker names: ${ people.join(', ') }
+- Valid day numbers in current 3-week window: ${ uniqueDays.join(', ') }
+- Valid dates in current 3-week window: ${ dateHints }
 - IMPORTANT: Use ONLY these worker names and dates when updating attendance.`;
     } catch {
       return command;
@@ -1222,7 +1252,7 @@ ATTENDANCE_CONTEXT:
         this.widgets.push(newWidget);
         this.cdr.detectChanges();
         setTimeout(() => {
-          this.grid?.makeWidget(`#${newWidget.id}`);
+          this.grid?.makeWidget(`#${ newWidget.id }`);
           this.saveLayout(undefined, true);
         }, 100);
       };
@@ -1234,7 +1264,7 @@ ATTENDANCE_CONTEXT:
 
       this.api.getLayout(lastLayoutId).subscribe({
         next: layout => {
-          this.applyRemoteLayout(layout);
+          this.applyRemoteLayout(layout, lastLayoutId);
           setTimeout(doAdd, 100);
         },
         error: () => {

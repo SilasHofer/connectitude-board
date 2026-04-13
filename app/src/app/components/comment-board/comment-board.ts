@@ -80,7 +80,7 @@ export class CommentBoardComponent implements OnChanges {
 
   ngOnChanges(_changes: SimpleChanges): void {
     this.dayOptions = this.daysInMonth.map(d => ({
-      label: `${d}`,
+      label: `${ d }`,
       value: d
     }));
 
@@ -103,7 +103,7 @@ export class CommentBoardComponent implements OnChanges {
     const dayKey = this.formatDateKey(this.selectedDay);
     const comments = this.productionData[dayKey]?.comments || [];
     const newComment: CommentTask = {
-      id: `comment-${Date.now()}`,
+      id: `comment-${ Date.now() }`,
       title: this.newCommentTitle.trim(),
       description: this.newCommentDescription.trim(),
       dayKey,
@@ -129,9 +129,9 @@ export class CommentBoardComponent implements OnChanges {
   }
 
   commentsForCurrentMonth(column: CommentColumn): CommentTask[] {
-    const monthPrefix = `${this.currentYear}-${(this.currentMonth + 1)
+    const monthPrefix = `${ this.currentYear }-${ (this.currentMonth + 1)
       .toString()
-      .padStart(2, '0')}-`;
+      .padStart(2, '0') }-`;
     return column.tasks.filter((task) => task.dayKey.startsWith(monthPrefix));
   }
 
@@ -139,7 +139,7 @@ export class CommentBoardComponent implements OnChanges {
     const y = this.currentYear;
     const m = (this.currentMonth + 1).toString().padStart(2, '0');
     const d = day.toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return `${ y }-${ m }-${ d }`;
   }
 
   getStatusForDayKey(dayKey: string): string {

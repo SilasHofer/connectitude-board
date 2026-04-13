@@ -13,16 +13,16 @@ export class TodoService {
   board$ = this.boardSubject.asObservable();
 
   private availableUsers: User[] = [
-    { id: '1', name: 'Felix Cenusa' },
-    { id: '2', name: 'Daniel Mohagheghifard' },
-    { id: '3', name: 'Elias Bakhshi' },
-    { id: '4', name: 'Adam Larsson' },
-    { id: '5', name: 'Alexander Sundvisson' },
-    { id: '6', name: 'Silas Hofer' },
-    { id: '7', name: 'Marcus Ahlin' },
-    { id: '8', name: 'William Stenqvist' },
-    { id: '9', name: 'Nasrollah Moahammadi' },
-    { id: '10', name: 'Daniel Svensson' },
+    {id: '1', name: 'Felix Cenusa'},
+    {id: '2', name: 'Daniel Mohagheghifard'},
+    {id: '3', name: 'Elias Bakhshi'},
+    {id: '4', name: 'Adam Larsson'},
+    {id: '5', name: 'Alexander Sundvisson'},
+    {id: '6', name: 'Silas Hofer'},
+    {id: '7', name: 'Marcus Ahlin'},
+    {id: '8', name: 'William Stenqvist'},
+    {id: '9', name: 'Nasrollah Moahammadi'},
+    {id: '10', name: 'Daniel Svensson'},
   ];
 
   constructor(private widgetStateService: WidgetStateService) {}
@@ -99,7 +99,7 @@ export class TodoService {
     const firstColumn = board.columns[0];
     if (firstColumn) {
       const newTask: Task = {
-        id: `task-${Date.now()}`,
+        id: `task-${ Date.now() }`,
         title,
         description,
         order: firstColumn.tasks.length,

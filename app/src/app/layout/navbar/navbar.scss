@@ -1,5 +1,23 @@
 @use '../../../variables' as *;
 
+.current-board-chip {
+  max-width: 200px;
+}
+
+.current-board {
+  color: #004a7c;
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.1;
+  padding: 2px 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
 .container {
   z-index: 1000;
   position: fixed;
@@ -21,12 +39,30 @@
 
 .layout-list {
   display: flex;
-  gap: 20px;
+  flex: 1 1 auto;
+  gap: 8px;
   margin: 0;
   padding: 0;
   margin-left: 0.5rem;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #4baee2 transparent;
+  white-space: nowrap;
+}
+
+.layout-list::-webkit-scrollbar {
+  height: 6px;
+}
+
+.layout-list::-webkit-scrollbar-thumb {
+  background-color: #4baee2;
+  border-radius: 999px;
+}
+
+.layout-list::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 img {
@@ -46,10 +82,11 @@ img {
 .layout-chip {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
   border: 1px solid #4baee2;
   border-radius: 8px;
   background-color: #f0f8ff;
-  margin: 2px 4px;
+  margin: 2px 0;
   padding: 4px 7px;
   gap: 2px;
   min-height: 28px;
@@ -137,6 +174,10 @@ img {
   flex-shrink: 0;
 }
 
+.logo {
+  flex-shrink: 0;
+}
+
 .rc-trigger-btn {
   margin-left: auto;
   margin-right: 12px;
@@ -148,6 +189,7 @@ img {
   color: #555;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   transition: background 0.15s, border-color 0.15s;
 
   &:hover {
@@ -160,10 +202,11 @@ img {
 .mode-container {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   padding-right: 30px;
   cursor: pointer;
   user-select: none;
-  }
+}
 
 .mode-icon {
   width: 24px;
@@ -214,14 +257,27 @@ img {
 }
 
 @keyframes rc-click-ripple {
-  0%   { box-shadow: 0 0 0 0   rgba(220, 40, 40, 0.75); }
-  100% { box-shadow: 0 0 0 26px rgba(220, 40, 40, 0);   }
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 40, 40, 0.75);
+  }
+  100% {
+    box-shadow: 0 0 0 26px rgba(220, 40, 40, 0);
+  }
 }
 
 @keyframes rc-cursor-flash {
-  0%   { transform: scale(1);    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55)); }
-  40%  { transform: scale(1.25); filter: drop-shadow(0 2px 6px rgba(220,40,40,0.7)); }
-  100% { transform: scale(1);    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.55)); }
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+  }
+  40% {
+    transform: scale(1.25);
+    filter: drop-shadow(0 2px 6px rgba(220, 40, 40, 0.7));
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+  }
 }
 
 /* Visual feedback on remotely-dragged widget */
@@ -239,6 +295,7 @@ img {
   opacity: 0.85;
   z-index: 1000 !important;
 }
+
 .nav-actions {
   margin-left: auto;
   margin-right: 12px;
@@ -246,6 +303,7 @@ img {
   align-items: center;
   gap: 8px;
 }
+
 .rc-trigger-btn + .rc-trigger-btn {
   margin-left: 0;
- }
+}

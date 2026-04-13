@@ -26,7 +26,7 @@ $navbar-height: 5rem; // ~73px at default 16px root
   clip-path: inset(0 -20px 0 0);
 }
 
-.hidden{
+.hidden {
   opacity: 0;
 }
 
@@ -56,7 +56,7 @@ $navbar-height: 5rem; // ~73px at default 16px root
   z-index: 1;
 }
 
-.menu-item-expanded{
+.menu-item-expanded {
   display: flex;
   align-items: center;
   padding-left: 20px;

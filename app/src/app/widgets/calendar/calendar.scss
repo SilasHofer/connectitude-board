@@ -1,4 +1,5 @@
 @use '../../../variables' as *;
+
 $green: #82C341;
 $yellow: #FFEE00;
 $red: #EF5350;
@@ -7,10 +8,21 @@ $Cost: #0054CC;
 $Delivery: #9A1B0A;
 $People: #391675;
 
-.Quality { background-color: $Quality; }
-.Cost { background-color: $Cost; }
-.Delivery { background-color: $Delivery; }
-.People { background-color: $People; }
+.Quality {
+  background-color: $Quality;
+}
+
+.Cost {
+  background-color: $Cost;
+}
+
+.Delivery {
+  background-color: $Delivery;
+}
+
+.People {
+  background-color: $People;
+}
 
 .calendar {
   user-select: none;
@@ -128,8 +140,12 @@ $People: #391675;
   }
 
   @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
   }
 
   .day.current  { font-weight: bold; }

@@ -19,12 +19,19 @@ app-sidebar {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: calc(100vh - $navbar-height);
+  min-height: 0;
   width: 100%;
   margin-top: $navbar-height; // Account for fixed navbar
 }
 
-.production{
+.page-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.production {
   flex: 1;
   overflow-y: auto;
   padding: 1.25rem;
@@ -38,4 +45,16 @@ app-sidebar {
   overflow-y: auto;
 }
 
+.page-content.dashboard-view {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+}
 
+.page-content.dashboard-view > app-dashboard {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}

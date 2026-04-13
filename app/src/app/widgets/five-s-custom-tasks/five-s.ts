@@ -82,11 +82,11 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   showAddTaskInline: boolean = false;
 
   readonly categories: { key: FiveSCategory; label: string }[] = [
-    { key: 'sort', label: 'Sort (Seiri)' },
-    { key: 'setInOrder', label: 'Set In Order (Seiton)' },
-    { key: 'shine', label: 'Shine (Seiso)' },
-    { key: 'standardize', label: 'Standardize (Seiketsu)' },
-    { key: 'sustain', label: 'Sustain (Shitsuke)' }
+    {key: 'sort', label: 'Sort (Seiri)'},
+    {key: 'setInOrder', label: 'Set In Order (Seiton)'},
+    {key: 'shine', label: 'Shine (Seiso)'},
+    {key: 'standardize', label: 'Standardize (Seiketsu)'},
+    {key: 'sustain', label: 'Sustain (Shitsuke)'}
   ];
 
   get loading(): boolean {
@@ -153,7 +153,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
   calculateTotal(item: AuditItem): number {
     if (!item.taskDefinitions) return 0;
-    
+
     // Only sum scores for tasks that exist in this audit
     const taskIds = new Set(item.taskDefinitions.map(t => t.id));
     return Object.entries(item.scores)
@@ -223,13 +223,13 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
     this.selectedItemToEdit = item;
     this.newArea = item.area;
     this.newNotes = item.notes || '';
-    
+
     // Deep copy the item's task definitions so we can edit them independently
     this.newTaskDefinitions = JSON.parse(JSON.stringify(item.taskDefinitions));
-    
+
     // Initialize scores for all tasks from this audit item
-    this.newScores = { ...item.scores };
-    
+    this.newScores = {...item.scores};
+
     this.dialogMode = DialogMode.Edit;
   }
 
@@ -245,7 +245,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
     try {
       this.loadingState = LoadingState.Loading;
-      
+
       await this.fiveSService.editAuditItem(
         item.id,
         this.newArea,
@@ -300,17 +300,17 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
     const tasksInCategory = this.getTasksByCategory(this.selectedCategory);
     const newTask: TaskDefinition = {
-      id: `task-${Date.now()}`,
+      id: `task-${ Date.now() }`,
       name: this.newTaskName.trim(),
       category: this.selectedCategory,
       order: tasksInCategory.length
     };
 
     this.newTaskDefinitions.push(newTask);
-    
+
     // Add default score for the new task to current form
     this.newScores[newTask.id] = 3;
-    
+
     this.newTaskName = '';
   }
 
@@ -318,7 +318,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
     const taskIndex = this.newTaskDefinitions.findIndex(t => t.id === taskId);
     if (taskIndex >= 0) {
       this.newTaskDefinitions.splice(taskIndex, 1);
-      
+
       // Remove the task's score from current form
       delete this.newScores[taskId];
     }

@@ -1,8 +1,18 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, inject, OnInit, Output } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+  SimpleChanges
+} from '@angular/core';
 import { Router } from '@angular/router';
 import domtoimage from 'dom-to-image-more';
-import { ApiService } from '../../services/api.service';
+import { ApiService, LayoutDto } from '../../services/api.service';
 import { LayoutRendererService, LoadableWidget, WidgetConfig } from '../../services/layout-renderer.service';
 
 interface DashboardLayout {
@@ -14,11 +24,13 @@ type LayoutStore = Record<string, DashboardLayout>;
 
 interface LayoutPreview {
   id: string;
+  dbId: number | null;
   name?: string;
   widgetCount: number;
   imageUrl: string | null;
   loading: boolean;
   error: boolean;
+  layoutData?: LayoutDto | null;
 }
 
 @Component({
@@ -27,13 +39,32 @@ interface LayoutPreview {
   imports: [CommonModule],
   templateUrl: './layout-preview.html',
   styleUrl: './layout-preview.scss',
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  styles: [`:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }`]
 })
 export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   private readonly STORAGE_KEY = 'dashboard-layouts';
+  private readonly sortLayoutIds = (a: string, b: string) => {
+    const aNum = Number(a);
+    const bNum = Number(b);
+    if (Number.isFinite(aNum) && Number.isFinite(bNum)) {
+      return aNum - bNum;
+    }
+    if (Number.isFinite(aNum)) return -1;
+    if (Number.isFinite(bNum)) return 1;
+    return a.localeCompare(b);
+  };
   private router = inject(Router);
 
   @Output() layoutSelected = new EventEmitter<string>();
+  @Output() selectedLayoutIdsChange = new EventEmitter<number[]>();
+
+  @Input() selectionMode: 'navigate' | 'multi' = 'navigate';
+  @Input() selectedLayoutIds: number[] = [];
+  @Input() providedLayouts: LayoutDto[] | null = null;
 
   layoutPreviews: LayoutPreview[] = [];
   isGenerating = false;
@@ -42,16 +73,29 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   private hasGenerated = false;
   private previewCache = new Map<string, string>();
   private readonly PREVIEW_CACHE_KEY = 'layout-preview-cache';
+  private selectedLayoutIdSet = new Set<number>();
 
   constructor(
     private cdr: ChangeDetectorRef,
     private layoutRenderer: LayoutRendererService,
     private api: ApiService
-  ) {}
+  ) {
+  }
 
   ngOnInit(): void {
+    this.syncSelectionSets();
     this.loadCache();
     this.loadLayoutIds();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['selectedLayoutIds']) {
+      this.syncSelectionSets();
+    }
+
+    if (changes['providedLayouts'] && !changes['providedLayouts'].firstChange) {
+      this.loadLayoutIds();
+    }
   }
 
   refresh(): void {
@@ -86,54 +130,19 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
 
   private loadLayoutIds(andGenerate = false): void {
     const store = this.readStore();
-    const sortLayoutIds = (a: string, b: string) => {
-      const aNum = Number(a);
-      const bNum = Number(b);
-      if (Number.isFinite(aNum) && Number.isFinite(bNum)) {
-        return aNum - bNum;
-      }
-      if (Number.isFinite(aNum)) return -1;
-      if (Number.isFinite(bNum)) return 1;
-      return a.localeCompare(b);
-    };
+    if (this.providedLayouts?.length) {
+      this.setLayoutPreviews(this.providedLayouts, store, andGenerate);
+      return;
+    }
 
     // Try to load from database first
     this.api.getLayouts().subscribe({
       next: layouts => {
-        const layoutIds = [...new Set(layouts.map(l => l.name))].sort(sortLayoutIds);
-        const existingPreviews = new Map(this.layoutPreviews.map(p => [p.id, p]));
-        const toRegenerate: string[] = [];
-
-        this.layoutPreviews = layoutIds.map(id => {
-          const layout = layouts.find(l => l.name === id);
-          const newWidgetCount = layout?.widgets?.length || 0;
-          const existing = existingPreviews.get(id);
-
-          // Prefer display name from API, fallback to local store
-          const name = layout?.displayName || store[id]?.name;
-
-          // Keep existing preview if layout hasn't changed
-          if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
-            return existing;
-          }
-
-          // Mark for regeneration if new or changed
-          if (andGenerate) {
-            toRegenerate.push(id);
-          }
-
-          return {
-            id,
-            name,
-            widgetCount: newWidgetCount,
-            imageUrl: existing?.imageUrl || null,
-            loading: andGenerate,
-            error: false
-          };
-        });
+        this.layoutPreviews = this.buildPreviewsFromLayouts(layouts, store, andGenerate);
 
         this.cdr.detectChanges();
 
+        const toRegenerate = this.layoutPreviews.filter((preview) => preview.loading).map((preview) => preview.id);
         if (andGenerate && toRegenerate.length > 0) {
           this.generatePreviewsForIds(toRegenerate);
         } else if (andGenerate && toRegenerate.length === 0) {
@@ -144,9 +153,8 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       },
       error: () => {
         // Fallback to localStorage if API fails
-        const layoutIds = Object.keys(store).sort(sortLayoutIds);
+        const layoutIds = Object.keys(store).sort(this.sortLayoutIds);
         const existingPreviews = new Map(this.layoutPreviews.map(p => [p.id, p]));
-        const toRegenerate: string[] = [];
 
         this.layoutPreviews = layoutIds.map(id => {
           const newWidgetCount = store[id]?.widgets?.length || 0;
@@ -157,12 +165,9 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
             return existing;
           }
 
-          if (andGenerate) {
-            toRegenerate.push(id);
-          }
-
           return {
             id,
+            dbId: null,
             name,
             widgetCount: newWidgetCount,
             imageUrl: existing?.imageUrl || null,
@@ -172,13 +177,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         });
 
         this.cdr.detectChanges();
-
-        if (andGenerate && toRegenerate.length > 0) {
-          this.generatePreviewsForIds(toRegenerate);
-        } else if (andGenerate && toRegenerate.length === 0) {
-          this.layoutPreviews.forEach(p => p.loading = false);
-          this.cdr.detectChanges();
-        }
+        this.generatePendingPreviews(andGenerate);
       }
     });
   }
@@ -201,7 +200,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       try {
         await this.generatePreviewForLayout(preview);
       } catch (error) {
-        console.error(`Failed to generate preview for layout ${preview.id}:`, error);
+        console.error(`Failed to generate preview for layout ${ preview.id }:`, error);
         preview.error = true;
         preview.loading = false;
       }
@@ -220,11 +219,11 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       let layout: DashboardLayout | null = null;
 
       try {
-        const apiLayout = await this.api.getLayout(preview.id).toPromise();
+        const apiLayout = preview.layoutData ?? await this.api.getLayout(preview.id).toPromise();
         if (apiLayout) {
           layout = {
             widgets: apiLayout.widgets.map((w, idx) => ({
-              id: `widget-${idx + 1}`,
+              id: `widget-${ idx + 1 }`,
               x: w.posX,
               y: w.posY,
               w: w.width,
@@ -270,7 +269,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         container.appendChild(gridContainer);
         document.body.appendChild(container);
 
-        const { grid, componentRefs } = this.layoutRenderer.renderLayout(
+        const {grid, componentRefs} = this.layoutRenderer.renderLayout(
           gridContainer,
           layout.widgets,
           {
@@ -327,7 +326,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         document.body.removeChild(container);
 
       } catch (error) {
-        console.error(`[Layout ${preview.id}] Error generating preview:`, error);
+        console.error(`[Layout ${ preview.id }] Error generating preview:`, error);
         preview.error = true;
         preview.loading = false;
       }
@@ -353,7 +352,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         try {
           await this.generatePreviewForLayout(preview);
         } catch (error) {
-          console.error(`Failed to generate preview for layout ${id}:`, error);
+          console.error(`Failed to generate preview for layout ${ id }:`, error);
           preview.error = true;
           preview.loading = false;
         }
@@ -363,26 +362,54 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   }
 
   selectLayout(id: string): void {
+    const preview = this.layoutPreviews.find((item) => item.id === id);
+    if (!preview) {
+      return;
+    }
+
+    if (this.selectionMode === 'multi') {
+      this.toggleSelectedLayout(preview);
+      return;
+    }
+
     // Emit event to parent component (if used in a dialog)
     this.layoutSelected.emit(id);
 
     // Also support direct navigation (if used standalone)
     // Parent can prevent default by handling the event
     setTimeout(() => {
-      this.router.navigate([`/dashboard/${id}`]);
+      this.router.navigate([`/dashboard/${ id }`]);
     }, 100);
+  }
+
+  isSelected(preview: LayoutPreview): boolean {
+    return preview.dbId !== null && this.selectedLayoutIdSet.has(preview.dbId);
+  }
+
+  private toggleSelectedLayout(preview: LayoutPreview): void {
+    if (preview.dbId === null) {
+      return;
+    }
+
+    if (this.selectedLayoutIdSet.has(preview.dbId)) {
+      this.selectedLayoutIdSet.delete(preview.dbId);
+    } else {
+      this.selectedLayoutIdSet.add(preview.dbId);
+    }
+
+    this.selectedLayoutIdsChange.emit([...this.selectedLayoutIdSet]);
   }
 
   private buildInputsFromComponentType(componentType: string | null): Record<string, any> | undefined {
     switch (componentType) {
       case 'calendar-quality':
-        return { type: 'Quality' };
+        return {type: 'Quality'};
       case 'calendar-cost':
-        return { type: 'Cost' };
+        return {type: 'Cost'};
       case 'calendar-delivery':
-        return { type: 'Delivery' };
+        return {type: 'Delivery'};
       case 'calendar-people':
-        return { type: 'People' };
+        return {type: 'People'};
       default:
         return undefined;
     }
@@ -397,7 +424,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
       type: w.componentType
     }));
 
-    return `${preview.id}-${JSON.stringify(structure)}`;
+    return `${ preview.id }-${ JSON.stringify(structure) }`;
   }
 
   private saveCache(): void {
@@ -415,5 +442,71 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     } catch {
       this.previewCache = new Map();
     }
+  }
+
+  private syncSelectionSets(): void {
+    this.selectedLayoutIdSet = new Set(this.selectedLayoutIds);
+  }
+
+  private buildPreviewsFromLayouts(layouts: LayoutDto[], store: LayoutStore, andGenerate: boolean): LayoutPreview[] {
+    const layoutIds = [...new Set(layouts.map((layout) => layout.name))].sort(this.sortLayoutIds);
+    const existingPreviews = new Map(this.layoutPreviews.map((preview) => [preview.id, preview]));
+
+    return layoutIds.map((id) => {
+      const layout = layouts.find((item) => item.name === id);
+      const newWidgetCount = layout?.widgets?.length || 0;
+      const existing = existingPreviews.get(id);
+      const name = layout?.displayName || store[id]?.name;
+
+      if (existing && existing.widgetCount === newWidgetCount && existing.imageUrl) {
+        return {
+          ...existing,
+          dbId: layout?.id ?? existing.dbId,
+          name,
+          layoutData: layout ?? existing.layoutData ?? null,
+        };
+      }
+
+      return {
+        id,
+        dbId: layout?.id ?? null,
+        name,
+        widgetCount: newWidgetCount,
+        imageUrl: existing?.imageUrl || null,
+        loading: andGenerate,
+        error: false,
+        layoutData: layout ?? null,
+      };
+    });
+  }
+
+  private setLayoutPreviews(layouts: LayoutDto[], store: LayoutStore, andGenerate: boolean): void {
+    this.layoutPreviews = this.buildPreviewsFromLayouts(layouts, store, andGenerate);
+    this.cdr.detectChanges();
+
+    this.generatePendingPreviews(andGenerate);
+  }
+
+  private generatePendingPreviews(andGenerate: boolean): void {
+    if (!andGenerate) {
+      return;
+    }
+
+    const idsToGenerate = this.layoutPreviews
+      .filter((preview) => preview.loading)
+
+      .map((preview) => preview.id);
+
+    if (idsToGenerate.length > 0) {
+
+      this.generatePreviewsForIds(idsToGenerate);
+      return;
+    }
+
+    this.layoutPreviews.forEach((preview) => {
+      preview.loading = false;
+    });
+
+    this.cdr.detectChanges();
   }
 }

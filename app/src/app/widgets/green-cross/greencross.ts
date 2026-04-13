@@ -11,7 +11,11 @@ import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.ser
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
-  styles: [`:host { display: block; width: 100%; height: 100%; }`]
+  styles: [`:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }`]
 })
 
 export class GreenCross implements OnInit, OnDestroy {
@@ -19,7 +23,7 @@ export class GreenCross implements OnInit, OnDestroy {
   // Widget type and data
   @Input() type: string = "Safety";
   @Input() commentToggle: boolean = true;
-  @Input()aiComment: string = ''
+  @Input() aiComment: string = ''
   @Input() productionData: Record<string, { value: number | '', comments: CommentTask[] }> = {};
   @Input() widgetId!: string;
   @Input() boardId!: string;
@@ -41,7 +45,7 @@ export class GreenCross implements OnInit, OnDestroy {
   currentYear: number = this.today.getFullYear();
   selected: Set<string> = new Set();
   popupVisible = false;
-  popupPosition = { x: 0, y: 0 };
+  popupPosition = {x: 0, y: 0};
 
   constructor(
     private widgetState: WidgetStateService,
@@ -83,28 +87,20 @@ export class GreenCross implements OnInit, OnDestroy {
   }
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
 
   // This will get all the day numbers :)
   get daysInMonth(): number[] {
     const date = new Date(this.currentYear, this.currentMonth, 1);
     const days: number[] = []
     while (date.getMonth() === this.currentMonth) {
-        days.push(date.getDate())
-        date.setDate(date.getDate() + 1)
+      days.push(date.getDate())
+      date.setDate(date.getDate() + 1)
     }
     return days
   }
 
-  // Here we have the first day of the month
-  get firstDayOfWeek(): number {
-    const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
-    return jsDay === 0 ? 6 : jsDay - 1;
-  }
-
   isToday(day: number): boolean {
-    return(
+    return (
       day == this.today.getDate() &&
       this.currentMonth === this.today.getMonth() &&
       this.currentYear === this.today.getFullYear()
@@ -114,7 +110,7 @@ export class GreenCross implements OnInit, OnDestroy {
   // This is where we can change the months
 
   nextMonth() {
-    if (this.currentMonth === 11){
+    if (this.currentMonth === 11) {
       this.currentMonth = 0;
       this.currentYear++
     } else {
@@ -135,7 +131,7 @@ export class GreenCross implements OnInit, OnDestroy {
 
   // get the current month
   get displayedDate(): string {
-      return `${this.months[this.currentMonth]} ${this.currentYear}`;
+    return `${ this.months[this.currentMonth] } ${ this.currentYear }`;
   }
 
   // Format date as YYYY-MM-DD to match keys in productionData
@@ -143,7 +139,7 @@ export class GreenCross implements OnInit, OnDestroy {
     const y = this.currentYear;
     const m = (this.currentMonth + 1).toString().padStart(2, '0');
     const d = day.toString().padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    return `${ y }-${ m }-${ d }`;
   }
 
   // Do calculations for if the day is OK GOOD or BAD
@@ -171,7 +167,7 @@ export class GreenCross implements OnInit, OnDestroy {
     }
 
     if (this.selected.size > 0) {
-      this.popupPosition = { x: event.clientX, y: event.clientY };
+      this.popupPosition = {x: event.clientX, y: event.clientY};
       this.popupVisible = true;
     } else {
       this.popupVisible = false;
@@ -283,7 +279,7 @@ export class GreenCross implements OnInit, OnDestroy {
     if (exists) return;
 
     column.tasks.push({
-      id: `ai-comment-${Date.now()}`,
+      id: `ai-comment-${ Date.now() }`,
       title: text,
       description: '',
       dayKey,
