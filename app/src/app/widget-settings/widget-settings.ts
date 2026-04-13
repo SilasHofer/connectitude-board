@@ -88,15 +88,11 @@ export const WIDGET_METADATA: Record<string, {
       nodeId: 18555,
       thresholdBad: 80,
       thresholdGood: 100,
+      colorOverrideEnabled: { value: false, editable: false },
       colorGood: '#82C341',
       colorOk: '#FFEE00',
       colorBad: '#EF5350',
-
-      safetyCommentToggle: true,
-      qualityCommentToggle: true,
-      costCommentToggle: true,
-      deliveryCommentToggle: true,
-      peopleCommentToggle: true,
+      commentToggle: true
     }
   },
   'three-week-attendance': {inputs: {showTasks: true, showRoles: true}, defaultW: 16, defaultH: 7},
