@@ -1,31 +1,36 @@
 <div class="sqcdp-overview">
   <div class="sqcdp-section">
     <div class="sqcdp-section-body">
-      <app-greenCross [type]="'Safety'" [commentToggle]="true"></app-greenCross>
+      <app-greenCross [type]="'Safety'" [commentToggle]="true"
+        [boardId]="boardId" [widgetId]="widgetId + '-safety'"></app-greenCross>
     </div>
   </div>
 
   <div class="sqcdp-section">
     <div class="sqcdp-section-body">
-      <app-calendar [type]="'Quality'" [commentToggle]="true"></app-calendar>
+      <app-calendar [type]="'Quality'" [commentToggle]="true"
+        [boardId]="boardId" [widgetId]="widgetId + '-quality'"></app-calendar>
     </div>
   </div>
 
   <div class="sqcdp-section">
     <div class="sqcdp-section-body">
-      <app-calendar [type]="'Cost'" [commentToggle]="true"></app-calendar>
+      <app-calendar [type]="'Cost'" [commentToggle]="true"
+        [boardId]="boardId" [widgetId]="widgetId + '-cost'"></app-calendar>
     </div>
   </div>
 
   <div class="sqcdp-section">
     <div class="sqcdp-section-body">
-      <app-calendar [type]="'Delivery'" [commentToggle]="true"></app-calendar>
+      <app-calendar [type]="'Delivery'" [commentToggle]="true"
+        [boardId]="boardId" [widgetId]="widgetId + '-delivery'"></app-calendar>
     </div>
   </div>
 
   <div class="sqcdp-section">
     <div class="sqcdp-section-body">
-      <app-calendar [type]="'People'" [commentToggle]="true"></app-calendar>
+      <app-calendar [type]="'People'" [commentToggle]="true"
+        [boardId]="boardId" [widgetId]="widgetId + '-people'"></app-calendar>
     </div>
   </div>
 </div>

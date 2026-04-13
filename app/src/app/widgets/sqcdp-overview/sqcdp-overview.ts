@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CalendarComponent } from '../calendar/calendar';
 import { GreenCross } from '../green-cross/greencross';
@@ -12,5 +12,6 @@ import { GreenCross } from '../green-cross/greencross';
   styles: [`:host { display: block; width: 100%; height: 100%; }`]
 })
 export class SqcdpOverviewComponent {
-  // This widget composes existing SQCDP widgets (safety + calendars)
+  @Input() widgetId: string = 'sqcdp';
+  @Input() boardId: string = 'default';
 }
