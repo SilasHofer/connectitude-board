@@ -154,7 +154,33 @@ namespace Api.Services.AI.Implementations
                 DefaultWidth: 10,
                 DefaultHeight: 4,
                 RequiredInputs: new(),
-                OptionalInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("boardData", "object", "Structured TODO board data with columns and tasks.", new Dictionary<string, object?>
+                    {
+                        ["id"] = "1",
+                        ["name"] = "My Todo Board",
+                        ["columns"] = new List<object>
+                        {
+                            new Dictionary<string, object?> { ["id"] = "col-1", ["name"] = "To Do", ["order"] = 0, ["tasks"] = new List<object>() },
+                            new Dictionary<string, object?> { ["id"] = "col-2", ["name"] = "Doing", ["order"] = 1, ["tasks"] = new List<object>() },
+                            new Dictionary<string, object?> { ["id"] = "col-3", ["name"] = "Done", ["order"] = 2, ["tasks"] = new List<object>() },
+                        }
+                    }),
+                    new("availableUsersInput", "array", "Assignable users shown in the TODO widget.", new List<object>
+                    {
+                        new Dictionary<string, object?> { ["id"] = "1", ["name"] = "Felix Cenusa" },
+                        new Dictionary<string, object?> { ["id"] = "2", ["name"] = "Daniel Mohagheghifard" },
+                        new Dictionary<string, object?> { ["id"] = "3", ["name"] = "Elias Bakhshi" },
+                        new Dictionary<string, object?> { ["id"] = "4", ["name"] = "Adam Larsson" },
+                        new Dictionary<string, object?> { ["id"] = "5", ["name"] = "Alexander Sundvisson" },
+                        new Dictionary<string, object?> { ["id"] = "6", ["name"] = "Silas Hofer" },
+                        new Dictionary<string, object?> { ["id"] = "7", ["name"] = "Marcus Ahlin" },
+                        new Dictionary<string, object?> { ["id"] = "8", ["name"] = "William Stenqvist" },
+                        new Dictionary<string, object?> { ["id"] = "9", ["name"] = "Nasrollah Moahammadi" },
+                        new Dictionary<string, object?> { ["id"] = "10", ["name"] = "Daniel Svensson" },
+                    }),
+                },
                 Description: "Task management widget for action items and follow-ups.",
                 Aliases: new() { "todo", "to-do", "tasks", "task list", "action items" }
             ),
