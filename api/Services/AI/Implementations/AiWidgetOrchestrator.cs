@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Api.Data;
 using Api.Models;
 using Api.Services.AI.Abstractions;
@@ -27,6 +29,11 @@ namespace Api.Services.AI.Implementations
     /// </summary>
     public class AiWidgetOrchestrator : IAiWidgetOrchestrator
     {
+        private static readonly JsonSerializerOptions TodoJsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
         private readonly CBoardsContext _context;
         private readonly IAiKernelFactory _kernelFactory;
         private readonly IWidgetCatalog _catalog;
@@ -68,18 +75,22 @@ namespace Api.Services.AI.Implementations
                 if (layout == null)
                     return Error($"Layout '{request.LayoutName}' not found.");
 
-                // 3. Build AI context
-                var aiContext = BuildContext(layout, request.Command);
-
-                // 4. Invoke Semantic Kernel
-                var rawResponse = await InvokeKernelAsync(aiContext, ct);
-                if (rawResponse == null)
-                    return Error("AI model returned an empty response. Please try rephrasing your command.");
-
-                // 5. Parse model response into AiModelResponse wrapper
-                var modelResponse = ParseModelResponse(rawResponse);
+                var modelResponse = TryBuildDeterministicTodoResponse(layout, request.Command);
                 if (modelResponse == null)
-                    return Error("Could not parse AI response. The model may have returned invalid JSON. Please try again.");
+                {
+                    // 3. Build AI context
+                    var aiContext = await BuildContextAsync(layout, request.Command, ct);
+
+                    // 4. Invoke Semantic Kernel
+                    var rawResponse = await InvokeKernelAsync(aiContext, ct);
+                    if (rawResponse == null)
+                        return Error("AI model returned an empty response. Please try rephrasing your command.");
+
+                    // 5. Parse model response into AiModelResponse wrapper
+                    modelResponse = ParseModelResponse(rawResponse);
+                    if (modelResponse == null)
+                        return Error("Could not parse AI response. The model may have returned invalid JSON. Please try again.");
+                }
 
                 // 6. If LLM requested clarification, return it directly
                 if (modelResponse.RequiresClarification)
@@ -158,8 +169,13 @@ namespace Api.Services.AI.Implementations
 
         // ─── Context Building ─────────────────────────────────────────
 
-        private AiContext BuildContext(Layout layout, string command)
+        private async Task<AiContext> BuildContextAsync(Layout layout, string command, CancellationToken ct)
         {
+            var inputLookup = await WidgetPersistenceHelpers.BuildInputLookupAsync(
+                _context,
+                (layout.Widgets ?? new List<Widget>()).Select(widget => widget.Id),
+                ct);
+
             var existingWidgets = (layout.Widgets ?? new List<Widget>())
                 .OrderBy(w => w.Id)
                 .Select(w =>
@@ -172,7 +188,8 @@ namespace Api.Services.AI.Implementations
                         PosX: w.PosX,
                         PosY: w.PosY,
                         Width: w.Width,
-                        Height: w.Height);
+                        Height: w.Height,
+                        ContentSummary: BuildContentSummary(w, inputLookup));
                 })
                 .ToList();
 
@@ -453,15 +470,25 @@ namespace Api.Services.AI.Implementations
                 ? existing
                 : new Dictionary<string, object?>();
 
-            // Remove old input rows — they'll be replaced with the merged set
-            await WidgetPersistenceHelpers.RemoveWidgetInputsAsync(_context, widget.Id, ct);
-
             // Start from current values, then overlay AI-provided values on top
             var mergedInputs = new Dictionary<string, object?>(currentInputs);
+            if (string.Equals(widget.Type, "todo", StringComparison.OrdinalIgnoreCase)
+                && TryParseTodoAction(action.Inputs, out var todoAction))
+            {
+                var todoResult = ApplyTodoAction(mergedInputs, todoAction!);
+                if (!todoResult.Success)
+                    return new ActionResult(false, todoResult.Message);
+            }
+
             if (action.Inputs != null)
             {
                 foreach (var (key, value) in action.Inputs)
+                {
+                    if (string.Equals(key, "todoAction", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
                     mergedInputs[key] = value;
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(action.Comment))
@@ -477,6 +504,9 @@ namespace Api.Services.AI.Implementations
                         mergedInputs[req.Key] = req.DefaultValue;
                 }
             }
+
+            // Remove old input rows — they'll be replaced with the merged set
+            await WidgetPersistenceHelpers.RemoveWidgetInputsAsync(_context, widget.Id, ct);
 
             // Save merged inputs (widget already persisted — invariant satisfied)
             if (mergedInputs.Count > 0)
@@ -638,6 +668,557 @@ namespace Api.Services.AI.Implementations
                 _context, layout.Widgets.Select(w => w.Id), ct);
 
             return WidgetPersistenceHelpers.ToLayoutDto(layout, inputLookup);
+        }
+
+        private static string? BuildContentSummary(
+            Widget widget,
+            Dictionary<int, Dictionary<string, object?>> inputLookup)
+        {
+            if (!string.Equals(widget.Type, "todo", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            if (!inputLookup.TryGetValue(widget.Id, out var inputs)
+                || !inputs.TryGetValue("boardData", out var boardRaw))
+            {
+                return "No tasks yet.";
+            }
+
+            var board = DeserializeTodoBoard(boardRaw);
+            var tasks = board.Columns
+                .SelectMany(column => column.Tasks.Select(task => $"{column.Name}: {task.Title}"))
+                .Take(6)
+                .ToList();
+
+            return tasks.Count == 0 ? "No tasks yet." : string.Join("; ", tasks);
+        }
+
+        private static bool TryParseTodoAction(
+            Dictionary<string, object>? inputs,
+            out TodoActionPayload? todoAction)
+        {
+            todoAction = null;
+            if (inputs == null
+                || !inputs.TryGetValue("todoAction", out var rawAction)
+                || rawAction == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                todoAction = JsonSerializer.Deserialize<TodoActionPayload>(
+                    JsonSerializer.Serialize(rawAction),
+                    TodoJsonOptions);
+                return todoAction != null && !string.IsNullOrWhiteSpace(todoAction.Operation);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static AiModelResponse? TryBuildDeterministicTodoResponse(Layout layout, string command)
+        {
+            var todoWidgets = (layout.Widgets ?? new List<Widget>())
+                .Where(widget => string.Equals(widget.Type, "todo", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(widget => widget.Id)
+                .ToList();
+
+            if (todoWidgets.Count != 1)
+                return null;
+
+            var parsed = ParseTodoCommand(command);
+            if (parsed == null)
+                return null;
+
+            return new AiModelResponse(
+                RequiresClarification: false,
+                ClarificationQuestion: null,
+                Actions: new List<AiParsedAction>
+                {
+                    new(
+                        Type: "update",
+                        WidgetType: "todo",
+                        WidgetId: todoWidgets[0].Id,
+                        WidgetName: null,
+                        Comment: null,
+                        Inputs: new Dictionary<string, object>
+                        {
+                            ["todoAction"] = new Dictionary<string, object?>
+                            {
+                                ["operation"] = parsed.Operation,
+                                ["taskId"] = parsed.TaskId,
+                                ["matchText"] = parsed.MatchText,
+                                ["title"] = parsed.Title,
+                                ["description"] = parsed.Description,
+                                ["status"] = parsed.Status,
+                                ["assignees"] = parsed.Assignees ?? new List<string>()
+                            }
+                        },
+                        SemanticPosition: null,
+                        Position: null)
+                });
+        }
+
+        private static TodoActionPayload? ParseTodoCommand(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command))
+                return null;
+
+            var normalized = command.Trim();
+            var lower = normalized.ToLowerInvariant();
+
+            if ((lower.Contains("add") || lower.Contains("create"))
+                && lower.Contains("task"))
+            {
+                var title = ExtractQuotedOrNamedValue(normalized);
+                if (string.IsNullOrWhiteSpace(title))
+                    return null;
+
+                return new TodoActionPayload
+                {
+                    Operation = "create",
+                    Title = title,
+                    Status = ExtractStatus(lower) ?? "todo",
+                    Assignees = ExtractAssignees(normalized)
+                };
+            }
+
+            if ((lower.Contains("delete") || lower.Contains("remove"))
+                && !lower.Contains("widget"))
+            {
+                var matchText = ExtractQuotedOrNamedValue(normalized);
+                if (string.IsNullOrWhiteSpace(matchText))
+                    return null;
+
+                return new TodoActionPayload
+                {
+                    Operation = "delete",
+                    MatchText = matchText
+                };
+            }
+
+            if (lower.Contains("mark ") || lower.Contains("move ") || lower.Contains("set status"))
+            {
+                var matchText = ExtractQuotedOrNamedValue(normalized);
+                var status = ExtractStatus(lower);
+                if (string.IsNullOrWhiteSpace(matchText) || string.IsNullOrWhiteSpace(status))
+                    return null;
+
+                return new TodoActionPayload
+                {
+                    Operation = "update",
+                    MatchText = matchText,
+                    Status = status
+                };
+            }
+
+            if (lower.Contains("assign "))
+            {
+                var matchText = ExtractQuotedOrNamedValue(normalized);
+                var assignees = ExtractAssignees(normalized);
+                if (string.IsNullOrWhiteSpace(matchText) || assignees.Count == 0)
+                    return null;
+
+                return new TodoActionPayload
+                {
+                    Operation = "update",
+                    MatchText = matchText,
+                    Assignees = assignees
+                };
+            }
+
+            if (lower.Contains("rename ") || lower.Contains("change "))
+            {
+                var quotedValues = Regex.Matches(normalized, "\"([^\"]+)\"|'([^']+)'")
+                    .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value)
+                    .Where(value => !string.IsNullOrWhiteSpace(value))
+                    .ToList();
+
+                if (quotedValues.Count >= 2)
+                {
+                    return new TodoActionPayload
+                    {
+                        Operation = "update",
+                        MatchText = quotedValues[0],
+                        Title = quotedValues[1]
+                    };
+                }
+            }
+
+            return null;
+        }
+
+        private static string? ExtractQuotedOrNamedValue(string command)
+        {
+            var quoted = Regex.Match(command, "\"([^\"]+)\"|'([^']+)'");
+            if (quoted.Success)
+                return quoted.Groups[1].Success ? quoted.Groups[1].Value : quoted.Groups[2].Value;
+
+            var named = Regex.Match(command, @"(?:called|named|title[d]?|task)\s+([A-Za-z0-9 _-]+)", RegexOptions.IgnoreCase);
+            if (named.Success)
+                return named.Groups[1].Value.Trim().TrimEnd('.', ',');
+
+            return null;
+        }
+
+        private static string? ExtractStatus(string lowerCommand)
+        {
+            if (lowerCommand.Contains("doing") || lowerCommand.Contains("in progress"))
+                return "doing";
+            if (lowerCommand.Contains("done") || lowerCommand.Contains("complete"))
+                return "done";
+            if (lowerCommand.Contains("todo") || lowerCommand.Contains("to do"))
+                return "todo";
+
+            return null;
+        }
+
+        private static List<string> ExtractAssignees(string command)
+        {
+            var assignMatch = Regex.Match(command, @"assign(?:ed)?(?:\s+\w+)*\s+to\s+(.+)$", RegexOptions.IgnoreCase);
+            if (!assignMatch.Success)
+            {
+                assignMatch = Regex.Match(command, @"(?:owner|assignee)\s+(?:should\s+be|is)\s+(.+)$", RegexOptions.IgnoreCase);
+            }
+            if (!assignMatch.Success)
+                return new List<string>();
+
+            return assignMatch.Groups[1].Value
+                .Split(new[] { ",", " and " }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => value.Trim().Trim('"', '\'', '.', ','))
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .ToList();
+        }
+
+        private static TodoMutationResult ApplyTodoAction(
+            Dictionary<string, object?> mergedInputs,
+            TodoActionPayload todoAction)
+        {
+            var board = DeserializeTodoBoard(
+                mergedInputs.TryGetValue("boardData", out var boardRaw) ? boardRaw : null);
+
+            EnsureTodoColumns(board);
+
+            var normalizedOperation = NormalizeKey(todoAction.Operation);
+            return normalizedOperation switch
+            {
+                "create" => CreateTodoTask(board, mergedInputs, todoAction),
+                "update" or "updatetext" or "updatestatus" or "updateassignee" or "updateassignees" => UpdateTodoTask(board, mergedInputs, todoAction),
+                "delete" => DeleteTodoTask(board, mergedInputs, todoAction),
+                _ => new TodoMutationResult(false, $"Unsupported todo operation '{todoAction.Operation}'.")
+            };
+        }
+
+        private static TodoMutationResult CreateTodoTask(
+            TodoBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            TodoActionPayload todoAction)
+        {
+            if (string.IsNullOrWhiteSpace(todoAction.Title))
+                return new TodoMutationResult(false, "TODO creation requires a title.");
+
+            var duplicate = board.Columns
+                .SelectMany(column => column.Tasks)
+                .FirstOrDefault(task =>
+                    string.Equals(NormalizeKey(task.Title), NormalizeKey(todoAction.Title), StringComparison.Ordinal));
+
+            if (duplicate != null)
+                return new TodoMutationResult(true, $"TODO '{duplicate.Title}' already exists.");
+
+            var targetColumn = GetColumnForStatus(board, todoAction.Status);
+            var users = MergeTodoUsers(ExtractTodoUsers(mergedInputs), todoAction.Assignees);
+            var assignees = BuildTodoUsers(users, todoAction.Assignees);
+            var timestamp = DateTime.UtcNow.ToString("O");
+
+            targetColumn.Tasks.Add(new TodoTaskState
+            {
+                Id = $"task-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Title = todoAction.Title!,
+                Description = todoAction.Description ?? string.Empty,
+                Order = targetColumn.Tasks.Count,
+                CreatedAt = timestamp,
+                UpdatedAt = timestamp,
+                Assignees = assignees,
+            });
+
+            UpdateTodoColumnOrders(board);
+            mergedInputs["boardData"] = board;
+            mergedInputs["availableUsersInput"] = users;
+
+            return new TodoMutationResult(true, $"Created TODO '{todoAction.Title}'.");
+        }
+
+        private static TodoMutationResult UpdateTodoTask(
+            TodoBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            TodoActionPayload todoAction)
+        {
+            var located = FindTodoTask(board, todoAction);
+            if (located == null)
+                return new TodoMutationResult(false, "Could not find the TODO task to update.");
+
+            var (sourceColumn, task) = located.Value;
+            var users = MergeTodoUsers(ExtractTodoUsers(mergedInputs), todoAction.Assignees, task.Assignees);
+
+            if (!string.IsNullOrWhiteSpace(todoAction.Title))
+                task.Title = todoAction.Title!;
+
+            if (todoAction.Description != null)
+                task.Description = todoAction.Description;
+
+            if (todoAction.Assignees != null)
+                task.Assignees = BuildTodoUsers(users, todoAction.Assignees);
+
+            if (!string.IsNullOrWhiteSpace(todoAction.Status))
+            {
+                var targetColumn = GetColumnForStatus(board, todoAction.Status);
+                if (!ReferenceEquals(sourceColumn, targetColumn))
+                {
+                    sourceColumn.Tasks.Remove(task);
+                    targetColumn.Tasks.Add(task);
+                }
+            }
+
+            task.UpdatedAt = DateTime.UtcNow.ToString("O");
+            UpdateTodoColumnOrders(board);
+            mergedInputs["boardData"] = board;
+            mergedInputs["availableUsersInput"] = users;
+
+            return new TodoMutationResult(true, $"Updated TODO '{task.Title}'.");
+        }
+
+        private static TodoMutationResult DeleteTodoTask(
+            TodoBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            TodoActionPayload todoAction)
+        {
+            var located = FindTodoTask(board, todoAction);
+            if (located == null)
+                return new TodoMutationResult(false, "Could not find the TODO task to delete.");
+
+            var (column, task) = located.Value;
+            column.Tasks.Remove(task);
+            UpdateTodoColumnOrders(board);
+            mergedInputs["boardData"] = board;
+
+            return new TodoMutationResult(true, $"Deleted TODO '{task.Title}'.");
+        }
+
+        private static (TodoColumnState Column, TodoTaskState Task)? FindTodoTask(
+            TodoBoardState board,
+            TodoActionPayload todoAction)
+        {
+            foreach (var column in board.Columns)
+            {
+                var task = column.Tasks.FirstOrDefault(entry =>
+                    (!string.IsNullOrWhiteSpace(todoAction.TaskId) && entry.Id == todoAction.TaskId)
+                    || (!string.IsNullOrWhiteSpace(todoAction.MatchText)
+                        && NormalizeKey(entry.Title).Contains(NormalizeKey(todoAction.MatchText), StringComparison.Ordinal))
+                    || (!string.IsNullOrWhiteSpace(todoAction.Title)
+                        && NormalizeKey(entry.Title).Contains(NormalizeKey(todoAction.Title), StringComparison.Ordinal)));
+
+                if (task != null)
+                    return (column, task);
+            }
+
+            return null;
+        }
+
+        private static TodoBoardState DeserializeTodoBoard(object? rawBoard)
+        {
+            if (rawBoard == null)
+                return CreateDefaultTodoBoard();
+
+            try
+            {
+                var board = JsonSerializer.Deserialize<TodoBoardState>(
+                    JsonSerializer.Serialize(rawBoard),
+                    TodoJsonOptions);
+                return board ?? CreateDefaultTodoBoard();
+            }
+            catch
+            {
+                return CreateDefaultTodoBoard();
+            }
+        }
+
+        private static TodoBoardState CreateDefaultTodoBoard() =>
+            new()
+            {
+                Id = "1",
+                Name = "My Todo Board",
+                Columns = new List<TodoColumnState>
+                {
+                    new() { Id = "col-1", Name = "To Do", Order = 0, Tasks = new List<TodoTaskState>() },
+                    new() { Id = "col-2", Name = "Doing", Order = 1, Tasks = new List<TodoTaskState>() },
+                    new() { Id = "col-3", Name = "Done", Order = 2, Tasks = new List<TodoTaskState>() },
+                }
+            };
+
+        private static void EnsureTodoColumns(TodoBoardState board)
+        {
+            board.Columns ??= new List<TodoColumnState>();
+            if (board.Columns.Count > 0)
+                return;
+
+            board.Columns.AddRange(CreateDefaultTodoBoard().Columns);
+        }
+
+        private static TodoColumnState GetColumnForStatus(TodoBoardState board, string? status)
+        {
+            var normalized = NormalizeKey(status);
+            return normalized switch
+            {
+                "doing" or "inprogress" => board.Columns.First(column => column.Id == "col-2"),
+                "done" or "completed" => board.Columns.First(column => column.Id == "col-3"),
+                _ => board.Columns.First(column => column.Id == "col-1"),
+            };
+        }
+
+        private static void UpdateTodoColumnOrders(TodoBoardState board)
+        {
+            foreach (var column in board.Columns.OrderBy(column => column.Order))
+            {
+                for (var index = 0; index < column.Tasks.Count; index++)
+                {
+                    column.Tasks[index].Order = index;
+                }
+            }
+        }
+
+        private static List<TodoUserState> ExtractTodoUsers(Dictionary<string, object?> inputs)
+        {
+            if (!inputs.TryGetValue("availableUsersInput", out var rawUsers) || rawUsers == null)
+                return new List<TodoUserState>();
+
+            try
+            {
+                return JsonSerializer.Deserialize<List<TodoUserState>>(
+                    JsonSerializer.Serialize(rawUsers),
+                    TodoJsonOptions) ?? new List<TodoUserState>();
+            }
+            catch
+            {
+                return new List<TodoUserState>();
+            }
+        }
+
+        private static List<TodoUserState> MergeTodoUsers(
+            IEnumerable<TodoUserState>? existingUsers,
+            IEnumerable<string>? requestedNames,
+            IEnumerable<TodoUserState>? existingAssignees = null)
+        {
+            var users = new Dictionary<string, TodoUserState>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var user in existingUsers ?? Enumerable.Empty<TodoUserState>())
+                users[user.Name] = user;
+
+            foreach (var user in existingAssignees ?? Enumerable.Empty<TodoUserState>())
+                users[user.Name] = user;
+
+            foreach (var name in requestedNames ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                if (!users.ContainsKey(name.Trim()))
+                {
+                    users[name.Trim()] = new TodoUserState
+                    {
+                        Id = NormalizeKey(name),
+                        Name = name.Trim()
+                    };
+                }
+            }
+
+            return users.Values.OrderBy(user => user.Name).ToList();
+        }
+
+        private static List<TodoUserState>? BuildTodoUsers(
+            IEnumerable<TodoUserState> availableUsers,
+            IEnumerable<string>? requestedNames)
+        {
+            if (requestedNames == null)
+                return null;
+
+            var requested = requestedNames
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            return availableUsers
+                .Where(user => requested.Contains(user.Name))
+                .Select(user => new TodoUserState { Id = user.Id, Name = user.Name })
+                .ToList();
+        }
+
+        private static string NormalizeKey(string? value) =>
+            new((value ?? string.Empty)
+                .Trim()
+                .ToLowerInvariant()
+                .Where(char.IsLetterOrDigit)
+                .ToArray());
+
+        private sealed record TodoMutationResult(bool Success, string Message);
+
+        private sealed class TodoActionPayload
+        {
+            public string? Operation { get; set; }
+            public string? TaskId { get; set; }
+            public string? MatchText { get; set; }
+            public string? Title { get; set; }
+            public string? Description { get; set; }
+            public string? Status { get; set; }
+            public List<string>? Assignees { get; set; }
+        }
+
+        private sealed class TodoBoardState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = "1";
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = "My Todo Board";
+            [JsonPropertyName("columns")]
+            public List<TodoColumnState> Columns { get; set; } = new();
+        }
+
+        private sealed class TodoColumnState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = string.Empty;
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = string.Empty;
+            [JsonPropertyName("order")]
+            public int Order { get; set; }
+            [JsonPropertyName("tasks")]
+            public List<TodoTaskState> Tasks { get; set; } = new();
+        }
+
+        private sealed class TodoTaskState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = string.Empty;
+            [JsonPropertyName("title")]
+            public string Title { get; set; } = string.Empty;
+            [JsonPropertyName("description")]
+            public string Description { get; set; } = string.Empty;
+            [JsonPropertyName("order")]
+            public int Order { get; set; }
+            [JsonPropertyName("createdAt")]
+            public string? CreatedAt { get; set; }
+            [JsonPropertyName("updatedAt")]
+            public string? UpdatedAt { get; set; }
+            [JsonPropertyName("assignees")]
+            public List<TodoUserState>? Assignees { get; set; }
+        }
+
+        private sealed class TodoUserState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = string.Empty;
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = string.Empty;
         }
 
         private static AiCommandResponse Error(string message) =>

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Todo } from './todo';
+import { ApiService } from '../../services/api.service';
 
 describe('Todo', () => {
   let component: Todo;
@@ -8,7 +9,10 @@ describe('Todo', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Todo]
+      imports: [Todo],
+      providers: [
+        { provide: ApiService, useValue: { updateLayout: () => ({ subscribe() {} }), createLayout: () => ({ subscribe() {} }) } }
+      ]
     })
     .compileComponents();
 

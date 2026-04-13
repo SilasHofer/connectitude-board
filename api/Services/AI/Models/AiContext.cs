@@ -45,6 +45,7 @@ namespace Api.Services.AI.Models
         float PosX,
         float PosY,
         float Width,
-        float Height
+        float Height,
+        string? ContentSummary
     );
 }

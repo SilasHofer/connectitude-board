@@ -23,6 +23,7 @@ import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { DEFAULT_TODO_USERS, createDefaultTodoBoard } from '../widgets/todo/todo.models';
 
 
 interface WidgetConfig {
@@ -153,6 +154,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: 'TODO',
       defaultW: 10,
       defaultH: 4,
+      defaultInputs: { boardData: createDefaultTodoBoard(), availableUsersInput: DEFAULT_TODO_USERS },
     },
 
     'five-s': {
@@ -605,7 +607,8 @@ private saveLayoutToApi(layoutId: string): void {
   }
 
   private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
-    const aiComment = widget.inputs?.['aiComment'];
+    const sanitizedInputs = this.sanitizeWidgetInputs(widget.inputs);
+    const aiComment = sanitizedInputs?.['aiComment'];
     return {
       type: widget.componentType ?? null,
       posX: widget.x,
@@ -613,7 +616,7 @@ private saveLayoutToApi(layoutId: string): void {
       width: widget.w,
       height: widget.h,
       comment: typeof aiComment === 'string' ? aiComment : null,
-      inputs: widget.inputs,
+      inputs: sanitizedInputs,
     };
   }
 
@@ -627,14 +630,14 @@ private saveLayoutToApi(layoutId: string): void {
       componentType: widget.type ?? undefined,
       inputs: (() => {
         const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
-          ? widget.inputs as Record<string, any>
+          ? this.cloneInputs(widget.inputs as Record<string, any>)
           : this.getDefaultInputsForType(widget.type) ?? {};
 
         if (widget.comment && !fromApi['aiComment']) {
           fromApi['aiComment'] = widget.comment;
         }
 
-        return fromApi;
+        return this.augmentWidgetInputs(fromApi, layout.name, `widget-${index + 1}`);
       })(),
     }));
 
@@ -675,7 +678,7 @@ private saveLayoutToApi(layoutId: string): void {
 
     const metadataDefaults = this.widgetMetadata[componentType]?.defaultInputs;
     if (metadataDefaults) {
-      return { ...metadataDefaults };
+      return this.cloneInputs(metadataDefaults);
     }
 
     return this.buildInputsFromComponentType(componentType);
@@ -712,6 +715,33 @@ private saveLayoutToApi(layoutId: string): void {
 
   private writeStore(store: LayoutStore) {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(store));
+  }
+
+  private sanitizeWidgetInputs(inputs?: Record<string, any>): Record<string, any> | undefined {
+    if (!inputs) {
+      return undefined;
+    }
+
+    return Object.entries(inputs).reduce<Record<string, any>>((acc, [key, value]) => {
+      if (key === 'layoutId' || key === 'widgetInstanceId' || value === undefined) {
+        return acc;
+      }
+
+      acc[key] = value;
+      return acc;
+    }, {});
+  }
+
+  private augmentWidgetInputs(inputs: Record<string, any>, layoutId: string | null, widgetId: string): Record<string, any> {
+    return {
+      ...inputs,
+      layoutId,
+      widgetInstanceId: widgetId,
+    };
+  }
+
+  private cloneInputs<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value)) as T;
   }
 
   private getNextLayoutId(store: LayoutStore): string {
@@ -799,7 +829,11 @@ private saveLayoutToApi(layoutId: string): void {
       w: meta?.defaultW ?? 8,
       h: (meta?.defaultH ?? 5)  + (commentToggle ? 3 : 0),
       componentType: this.selectedWidgetType,
-      inputs: this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}
+      inputs: this.augmentWidgetInputs(
+        this.cloneInputs(this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}),
+        this.currentLayoutId,
+        `widget-${this.widgetCounter - 1}`,
+      )
     };
 
     this.widgets.push(newWidget);
