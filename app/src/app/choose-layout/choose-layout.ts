@@ -318,7 +318,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectLayout(layout: any) {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
-    this.router.navigate([`/dashboard/${ layout.name }`]);
+    this.router.navigate([`/dashboard/${ layout.id }`]);
   }
 
   private pendingSelection: { type: LayoutStep, name: string } | null = null;
