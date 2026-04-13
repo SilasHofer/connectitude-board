@@ -192,15 +192,13 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
 
   private async generateAllPreviews(): Promise<void> {
     if (this.isGenerating) return;
-
     this.isGenerating = true;
 
-    // Generate previews sequentially to avoid browser problems
     for (const preview of this.layoutPreviews) {
+      await new Promise(resolve => setTimeout(resolve, 0));
       try {
         await this.generatePreviewForLayout(preview);
       } catch (error) {
-        console.error(`Failed to generate preview for layout ${ preview.id }:`, error);
         preview.error = true;
         preview.loading = false;
       }
