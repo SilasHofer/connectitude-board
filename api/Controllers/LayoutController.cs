@@ -335,6 +335,7 @@ namespace api.Controllers
                     PosY = widget.PosY,
                     Width = widget.Width,
                     Height = widget.Height,
+                    Comment = widget.Comment,
                     Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
                         ? inputs
                         : new Dictionary<string, object?>(),
@@ -463,25 +464,33 @@ namespace api.Controllers
                     return rawValue;
                 }
 
-                try
-                {
-                    using var doc = JsonDocument.Parse(rawValue);
-                    return doc.RootElement.ValueKind switch
-                    {
-                        JsonValueKind.String => doc.RootElement.GetString(),
-                        JsonValueKind.Number => doc.RootElement.TryGetInt64(out var intValue)
-                            ? intValue
-                            : doc.RootElement.GetDouble(),
-                        JsonValueKind.True => true,
-                        JsonValueKind.False => false,
-                        JsonValueKind.Null => null,
-                        _ => rawValue
-                    };
-                }
-                catch
-                {
-                    return rawValue;
-                }
+            try
+            {
+                using var doc = JsonDocument.Parse(rawValue);
+                return ConvertJsonElement(doc.RootElement);
             }
+            catch
+            {
+                return rawValue;
+            }
+        }
+
+        private static object? ConvertJsonElement(JsonElement element)
+        {
+            return element.ValueKind switch
+            {
+                JsonValueKind.String => element.GetString(),
+                JsonValueKind.Number => element.TryGetInt64(out var intValue)
+                    ? intValue
+                    : element.GetDouble(),
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.Null => null,
+                JsonValueKind.Array => element.EnumerateArray().Select(ConvertJsonElement).ToList(),
+                JsonValueKind.Object => element.EnumerateObject()
+                    .ToDictionary(property => property.Name, property => ConvertJsonElement(property.Value)),
+                _ => element.GetRawText()
+            };
+        }
     }
 }
