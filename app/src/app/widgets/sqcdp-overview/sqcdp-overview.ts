@@ -18,4 +18,15 @@ import { GreenCross } from '../green-cross/greencross';
 export class SqcdpOverviewComponent {
   @Input() widgetId: string = 'sqcdp';
   @Input() boardId: string = 'default';
+
+  @Input() nodeId = 0;
+  @Input() thresholdBad = 80;
+  @Input() thresholdGood = 100;
+
+  @Input() colorOverrideEnabled = false;
+  @Input() colorGood = '#82C341';
+  @Input() colorOk = '#FFEE00';
+  @Input() colorBad = '#EF5350';
+
+  @Input() commentToggle = true;
 }

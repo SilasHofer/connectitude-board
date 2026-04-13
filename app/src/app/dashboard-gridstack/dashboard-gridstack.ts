@@ -1317,6 +1317,7 @@ ATTENDANCE_CONTEXT:
 
   onWidgetSettingsChanged(widget: any, inputs: Record<string, any>): void {
     widget.inputs = inputs;
+    this.cdr.detectChanges();
     this.saveLayout();
   }
 }
