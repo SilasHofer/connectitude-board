@@ -236,6 +236,12 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
       defaultH: meta?.defaultH,
     });
 
+    const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
+    if (lastLayoutId) {
+      this.router.navigate(['/dashboard', lastLayoutId]);
+      return;
+    }
+
     this.router.navigate(['/dashboard']);
   }
 

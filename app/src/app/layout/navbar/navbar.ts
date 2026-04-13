@@ -133,7 +133,18 @@ export class Navbar implements OnInit, OnDestroy {
     this.router.navigate(['/add-widget']);
   }
 
-  addLayout(layout: { id: string; name: string }) {
+  addLayout() {
+    if (this.router.url.startsWith('/dashboard')) {
+      this.actions.triggerNewLayout();
+      return;
+    }
+
+    this.router.navigate(['/dashboard'], {
+      queryParams: { openSaveModal: 'true', returnTo: 'select' }
+    });
+  }
+
+  registerOpenLayout(layout: { id: string; name: string }) {
     const updated = [...this.openLayouts, layout];
     this.openLayoutsService.set(updated);
   }
