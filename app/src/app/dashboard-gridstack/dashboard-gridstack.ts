@@ -1021,12 +1021,14 @@ private saveLayoutToApi(layoutId: string, broadcast = false): void {
     };
 
     this.widgets.push(newWidget);
-    this.saveLayout();
 
     if (this.grid) {
       setTimeout(() => {
         this.grid?.makeWidget(`#${newWidget.id}`);
+        this.saveLayout(undefined, true);
       }, 50);
+    } else {
+      this.saveLayout(undefined, true);
     }
 
     this.selectedWidgetType = '';
