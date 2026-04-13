@@ -16,17 +16,14 @@ import { GreenCross } from '../green-cross/greencross';
   }`]
 })
 export class SqcdpOverviewComponent {
-  @Input() safetyCommentToggle = true;
-
   @Input() nodeId = 0;
   @Input() thresholdBad = 80;
   @Input() thresholdGood = 100;
+
+  @Input() colorOverrideEnabled = false;
   @Input() colorGood = '#82C341';
   @Input() colorOk = '#FFEE00';
   @Input() colorBad = '#EF5350';
 
-  @Input() qualityCommentToggle = true;
-  @Input() costCommentToggle = true;
-  @Input() deliveryCommentToggle = true;
-  @Input() peopleCommentToggle = true;
+  @Input() commentToggle = true;
 }

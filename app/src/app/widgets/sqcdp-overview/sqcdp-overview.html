@@ -3,7 +3,7 @@
     <div class="sqcdp-section-body">
       <app-greenCross
         [type]="'Safety'"
-        [commentToggle]="safetyCommentToggle">
+        [commentToggle]="commentToggle">
       </app-greenCross>
     </div>
   </div>
@@ -12,10 +12,11 @@
     <div class="sqcdp-section-body">
       <app-calendar
         [type]="'Quality'"
-        [commentToggle]="qualityCommentToggle"
+        [commentToggle]="commentToggle"
         [nodeId]="nodeId"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
+        [colorOverrideEnabled]="colorOverrideEnabled"
         [colorGood]="colorGood"
         [colorOk]="colorOk"
         [colorBad]="colorBad">
@@ -27,9 +28,10 @@
     <div class="sqcdp-section-body">
       <app-calendar
         [type]="'Cost'"
-        [commentToggle]="costCommentToggle"
+        [commentToggle]="commentToggle"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
+        [colorOverrideEnabled]="colorOverrideEnabled"
         [colorGood]="colorGood"
         [colorOk]="colorOk"
         [colorBad]="colorBad">
@@ -41,10 +43,11 @@
     <div class="sqcdp-section-body">
       <app-calendar
         [type]="'Delivery'"
-        [commentToggle]="deliveryCommentToggle"
+        [commentToggle]="commentToggle"
         [nodeId]="nodeId"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
+        [colorOverrideEnabled]="colorOverrideEnabled"
         [colorGood]="colorGood"
         [colorOk]="colorOk"
         [colorBad]="colorBad">
@@ -56,9 +59,10 @@
     <div class="sqcdp-section-body">
       <app-calendar
         [type]="'People'"
-        [commentToggle]="peopleCommentToggle"
+        [commentToggle]="commentToggle"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
+        [colorOverrideEnabled]="colorOverrideEnabled"
         [colorGood]="colorGood"
         [colorOk]="colorOk"
         [colorBad]="colorBad">
