@@ -335,7 +335,6 @@ namespace api.Controllers
                     PosY = widget.PosY,
                     Width = widget.Width,
                     Height = widget.Height,
-                    Comment = widget.Comment,
                     Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
                         ? inputs
                         : new Dictionary<string, object?>(),

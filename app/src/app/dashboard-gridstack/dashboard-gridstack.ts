@@ -457,7 +457,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     const savingEmpty = this.widgets.length === 0;
     const exists = !!store[this.currentLayoutId];
 
-    if (savingEmpty && !exists) return;
+    if (savingEmpty && !exists && !name) return;
 
     this.syncWidgetsFromGrid();
 
@@ -754,7 +754,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           fromApi['aiComment'] = widget.comment;
         }
 
-        return this.augmentWidgetInputs(fromApi, layout.name, `widget-${index + 1}`);
+        return this.augmentWidgetInputs(fromApi, effectiveLayoutId, `widget-${index + 1}`);
       })(),
     }));
 
