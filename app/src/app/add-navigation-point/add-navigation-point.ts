@@ -8,6 +8,8 @@ import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ApiService } from '../services/api.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
+import { PermissionService } from '../services/permission.service';
+import { WarningPopup } from '../components/warning-popup/warning-popup';
 
 export type LayoutStep = 'facility' | 'room' | 'board' | 'layout';
 
@@ -19,7 +21,7 @@ interface ChildOption {
 @Component({
   selector: 'app-add-navigation-point',
   standalone: true,
-  imports: [CommonModule, FormsModule, MultiSelectModule, ReactiveFormsModule, MessageModule, ButtonModule, ButtonGroupModule],
+  imports: [CommonModule, FormsModule, MultiSelectModule, ReactiveFormsModule, MessageModule, ButtonModule, ButtonGroupModule, WarningPopup],
   templateUrl: './add-navigation-point.html',
   styleUrl: './add-navigation-point.scss',
 })
@@ -36,10 +38,13 @@ export class AddNavigationPoint implements OnInit, OnChanges {
 
   @Output() formClosed = new EventEmitter<void>();
   @Output() itemAdded = new EventEmitter<{ type: LayoutStep, name: string }>();
+  @Output() itemDeleted = new EventEmitter<{ type: LayoutStep, name: string }>();
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
+  private permissionService = inject(PermissionService);
 
   nameError = false;
+  showDeleteConfirm = false;
 
   nameControl = new FormControl('', Validators.required);
 
@@ -62,6 +67,7 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     }
 
     this.selectedChildIds = [];
+    this.showDeleteConfirm = false;
   }
 
 
@@ -130,10 +136,41 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     return this.type ? map[this.type] : 'children';
   }
 
+  get canDeleteCurrentLayout() {
+    return this.editMode && this.type === 'layout' && this.existingItem && this.permissionService.canDeleteLayouts();
+  }
+
   onCancelClick() {
     this.nameControl.reset();
     this.selectedChildIds = [];
     this.formClosed.emit();
+  }
+
+  requestDelete() {
+    this.showDeleteConfirm = true;
+  }
+
+  cancelDelete() {
+    this.showDeleteConfirm = false;
+  }
+
+  deleteNavigationPoint() {
+    if (this.type !== 'layout' || !this.existingItem) {
+      this.showDeleteConfirm = false;
+      return;
+    }
+
+    this.api.deleteLayout(this.existingItem.id).subscribe({
+      next: () => {
+        this.showDeleteConfirm = false;
+        this.itemDeleted.emit({type: this.type as LayoutStep, name: this.existingItem!.name});
+        this.formClosed.emit();
+      },
+      error: err => {
+        this.showDeleteConfirm = false;
+        console.error(err);
+      }
+    });
   }
 
   addNavigationPoint() {

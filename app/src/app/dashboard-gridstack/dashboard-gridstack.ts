@@ -511,9 +511,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
     this.api.getLayouts().subscribe({
       next: layouts => {
-        const requests = layouts.map(layout =>
-          this.api.deleteLayout(layout.name).pipe(catchError(() => of(null)))
-        );
+        const requests = layouts
+          .filter(layout => layout.id != null)
+          .map(layout =>
+            this.api.deleteLayout(layout.id!).pipe(catchError(() => of(null)))
+          );
 
         forkJoin(requests).subscribe({
           next: () => this.finishClearLayout(),

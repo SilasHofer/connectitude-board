@@ -24,12 +24,37 @@
         <div class="settings-copy">
           <span class="eyebrow">Current board</span>
           <h1>{{ currentBoard.name }}</h1>
+          <div class="board-rename-row">
+            <input
+              class="board-rename-input"
+              type="text"
+              [value]="renameInput"
+              placeholder="Enter new board name"
+              (input)="renameInput = $any($event.target).value"
+            />
+            <button
+              pButton
+              type="button"
+              label="Rename board"
+              [disabled]="!canRename"
+              (click)="renameBoard()"
+            ></button>
+          </div>
           <p>Choose layouts to include in this board. Existing layouts stay listed below.</p>
         </div>
 
-        <button class="choose-layouts-btn" type="button" (click)="openLayoutDialog()">
-          Choose layouts
-        </button>
+        <div class="settings-actions">
+          <button class="choose-layouts-btn" type="button" (click)="openLayoutDialog()">
+            Choose layouts
+          </button>
+          <button
+            class="delete-board-btn"
+            pButton
+            type="button"
+            label="Delete board"
+            (click)="openDeleteDialog()"
+          ></button>
+        </div>
       </div>
 
       <section class="current-layouts">
@@ -96,6 +121,41 @@
             label="Confirm Save"
             [disabled]="saveDisabled"
             (click)="confirmSaveLayouts()">
+          </button>
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog
+    header="Delete board"
+    [(visible)]="deleteDialogVisible"
+    [modal]="true"
+    [style]="{ width: '36vw', maxWidth: '500px' }"
+    [contentStyle]="{ padding: '1.5rem 2rem 2rem', overflow: 'auto' }"
+    styleClass="board-delete-dialog"
+    [dismissableMask]="true"
+    [closable]="true"
+    [closeOnEscape]="true"
+    (onHide)="closeDeleteDialog()">
+
+    <div class="dialog-copy">
+      <p>Deleting this board will also remove all layouts inside it.</p>
+      <p>This action cannot be undone.</p>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="dialog-footer">
+        <div class="selection-summary"></div>
+        <div class="dialog-actions">
+          <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeDeleteDialog()"></button>
+          <button
+            pButton
+            type="button"
+            label="Delete board"
+            class="p-button-danger"
+            [disabled]="isDeleting"
+            (click)="confirmDeleteBoard()">
           </button>
         </div>
       </div>
