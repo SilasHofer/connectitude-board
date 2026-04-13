@@ -10,7 +10,7 @@ describe('GreenCross', () => {
     await TestBed.configureTestingModule({
       imports: [GreenCross]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(GreenCross);
     component = fixture.componentInstance;

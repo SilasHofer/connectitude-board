@@ -68,11 +68,12 @@
           pInputText
           [(ngModel)]="newCommentTitle"
           placeholder="Some text...."
-          class="comment-input" />
+          class="comment-input"/>
       </div>
       <div class="dialog-actions">
-        <button type="button" class="secondary-btn" (click)="closeCommentDialog()"> ✕ Cancel </button>
-        <button type="button" class="add-task-btn" (click)="addComment()" [disabled]="!newCommentTitle.trim()"> + Add </button>
+        <button type="button" class="secondary-btn" (click)="closeCommentDialog()"> ✕ Cancel</button>
+        <button type="button" class="add-task-btn" (click)="addComment()" [disabled]="!newCommentTitle.trim()"> + Add
+        </button>
       </div>
     </div>
   </p-dialog>

@@ -14,7 +14,7 @@ describe('Todo', () => {
         { provide: ApiService, useValue: { updateLayout: () => ({ subscribe() {} }), createLayout: () => ({ subscribe() {} }) } }
       ]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(Todo);
     component = fixture.componentInstance;

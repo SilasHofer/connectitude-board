@@ -1,299 +1,299 @@
 <div class="choose-layout-wrapper">
 
-    @if (loadError) {
-        <div class="status-row">
-            <p-message severity="error" text="Could not load facility/room/board/layout data from the server." />
-            <p-button label="Try again" icon="pi pi-refresh" severity="danger" (onClick)="retryLoad()" />
-        </div>
-    }
+  @if (loadError) {
+    <div class="status-row">
+      <p-message severity="error" text="Could not load facility/room/board/layout data from the server."/>
+      <p-button label="Try again" icon="pi pi-refresh" severity="danger" (onClick)="retryLoad()"/>
+    </div>
+  }
 
-    <div class="stepper-shell" [class.is-disabled]="isStepperDisabled">
+  <div class="stepper-shell" [class.is-disabled]="isStepperDisabled">
     <p-stepper [value]="stepperValue">
 
-        <!-- ================= FACILITY ================= -->
-        <p-step-item [value]="1">
-            <p-step>
-                Facility
-                @if (selectedFacility){
-                    <span>({{ selectedFacility.name }})</span>
+      <!-- ================= FACILITY ================= -->
+      <p-step-item [value]="1">
+        <p-step>
+          Facility
+          @if (selectedFacility) {
+            <span>({{ selectedFacility.name }})</span>
+          }
+        </p-step>
+
+        <p-step-panel>
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="choice-grid">
+
+              @if (activeNewType === 'facility') {
+                <div class="inline-add-form">
+                  <app-add-navigation-point
+                    [type]="activeNewType"
+                    [editMode]="isEditMode"
+                    [existingItem]="editingItem"
+                    (formClosed)="hideNewForm()"
+                    (itemAdded)="onItemAdded($event)"
+                  />
+                </div>
+              } @else {
+
+                <div *ngFor="let facility of data.facilities" class="choice-item">
+                  <p-button
+                    [label]="facility.name"
+                    icon="pi pi-building"
+                    iconPos="top"
+                    class="choice-card"
+                    [disabled]="isStepperDisabled"
+                    [outlined]="selectedFacility?.id !== facility.id"
+                    (onClick)="selectFacility(facility, activateCallback)"
+                  ></p-button>
+                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
+                    <p-button
+                      label="Edit"
+                      icon="pi pi-pencil"
+                      class="edit-nav-point"
+                      variant="text"
+                      (onClick)="startEdit('facility', facility); $event.stopPropagation()"
+                    ></p-button>
+                  }
+                </div>
+                @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
+                  <div class="choice-card">
+                    <p-button
+                      label="New Facility"
+                      icon="pi pi-plus"
+                      iconPos="top"
+                      variant="text"
+                      [disabled]="isStepperDisabled"
+                      (onClick)="showNewForm('facility')"
+                    />
+                  </div>
                 }
-            </p-step>
 
-            <p-step-panel>
-                <ng-template #content let-activateCallback="activateCallback">
-                    <div class="choice-grid">
+              }
 
-                        @if (activeNewType === 'facility') {
-                            <div class="inline-add-form">
-                                <app-add-navigation-point 
-                                    [type]="activeNewType"
-                                    [editMode]="isEditMode"
-                                    [existingItem]="editingItem"
-                                    (formClosed)="hideNewForm()"
-                                    (itemAdded)="onItemAdded($event)"
-                                />
-                            </div>
-                        } @else {
+            </div>
+          </ng-template>
+        </p-step-panel>
+      </p-step-item>
 
-                            <div *ngFor="let facility of data.facilities" class="choice-item">
-                                <p-button
-                                    [label]="facility.name"
-                                    icon="pi pi-building"
-                                    iconPos="top"
-                                    class="choice-card"
-                                    [disabled]="isStepperDisabled"
-                                    [outlined]="selectedFacility?.id !== facility.id"
-                                    (onClick)="selectFacility(facility, activateCallback)"
-                                ></p-button>
-                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
-                                <p-button
-                                label="Edit"
-                                icon="pi pi-pencil"
-                                class="edit-nav-point"
-                                variant="text"
-                                (onClick)="startEdit('facility', facility); $event.stopPropagation()"
-                                ></p-button>
-                            }
-                            </div>
-                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
-                            <div class="choice-card">
-                                <p-button
-                                    label="New Facility"
-                                    icon="pi pi-plus"
-                                    iconPos="top"
-                                    variant="text"
-                                    [disabled]="isStepperDisabled"
-                                    (onClick)="showNewForm('facility')"
-                                />
-                            </div>
-                            }
+      <!-- ================= ROOM ================= -->
+      <p-step-item [value]="2">
+        <p-step>
+          Room
+          @if (selectedRoom) {
+            <span>({{ selectedRoom.name }})</span>
+          }
+        </p-step>
 
-                        }
+        <p-step-panel>
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="choice-grid">
 
-                    </div>
-                </ng-template>
-            </p-step-panel>
-        </p-step-item>
+              @if (activeNewType === 'room') {
+                <div class="inline-add-form">
+                  <app-add-navigation-point
+                    [type]="activeNewType"
+                    [editMode]="isEditMode"
+                    [existingItem]="editingItem"
+                    (formClosed)="hideNewForm()"
+                    (itemAdded)="onItemAdded($event)"
+                  />
+                </div>
+              } @else {
 
-        <!-- ================= ROOM ================= -->
-        <p-step-item [value]="2">
-            <p-step>
-                Room
-                @if (selectedRoom){
-                    <span>({{ selectedRoom.name }})</span>
+                <div *ngFor="let room of rooms" class="choice-item">
+
+                  <p-button
+                    [label]="room.name"
+                    icon="pi pi-th-large"
+                    iconPos="top"
+                    class="choice-card"
+                    [disabled]="isStepperDisabled"
+                    [outlined]="selectedRoom?.id !== room.id"
+                    (onClick)="selectRoom(room, activateCallback)"
+                  ></p-button>
+                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
+                    <p-button
+                      label="Edit"
+                      variant="text"
+                      icon="pi pi-pencil"
+                      class="edit-nav-point"
+                      (onClick)="startEdit('room', room); $event.stopPropagation()"
+                    ></p-button>
+                  }
+                </div>
+                @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
+                  <div class="choice-card">
+                    <p-button
+                      label="New Room"
+                      icon="pi pi-plus"
+                      variant="text"
+                      iconPos="top"
+                      [disabled]="isStepperDisabled"
+                      (onClick)="showNewForm('room')"
+                    />
+                  </div>
                 }
-            </p-step>
+              }
 
-            <p-step-panel>
-                <ng-template #content let-activateCallback="activateCallback">
-                    <div class="choice-grid">
+            </div>
 
-                        @if (activeNewType === 'room') {
-                            <div class="inline-add-form">
-                                <app-add-navigation-point 
-                                    [type]="activeNewType"
-                                    [editMode]="isEditMode"
-                                    [existingItem]="editingItem"
-                                    (formClosed)="hideNewForm()"
-                                    (itemAdded)="onItemAdded($event)"
-                                />
-                            </div>
-                        } @else {
+            <div *ngIf="activeNewType !== 'room'" class="back-action">
+              <p-button label="Back" icon="pi pi-arrow-left" severity="secondary"
+                        [disabled]="isStepperDisabled"
+                        (onClick)="activateCallback(1)"/>
+            </div>
+          </ng-template>
+        </p-step-panel>
+      </p-step-item>
 
-                            <div *ngFor="let room of rooms" class="choice-item">
+      <!-- ================= BOARD ================= -->
+      <p-step-item [value]="3">
+        <p-step>
+          Board
+          @if (selectedBoard) {
+            <span>({{ selectedBoard.name }})</span>
+          }
+        </p-step>
 
-                                <p-button
-                                    [label]="room.name"
-                                    icon="pi pi-th-large"
-                                    iconPos="top"
-                                    class="choice-card"
-                                    [disabled]="isStepperDisabled"
-                                    [outlined]="selectedRoom?.id !== room.id"
-                                    (onClick)="selectRoom(room, activateCallback)"
-                                ></p-button>
-                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
-                            <p-button
-                            label="Edit"
-                            variant="text"
-                            icon="pi pi-pencil"
-                            class="edit-nav-point"
-                            (onClick)="startEdit('room', room); $event.stopPropagation()"
-                            ></p-button>
-                            }
-                            </div>
-                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
-                            <div class="choice-card">
-                                <p-button
-                                    label="New Room"
-                                    icon="pi pi-plus"
-                                    variant="text"
-                                    iconPos="top"
-                                    [disabled]="isStepperDisabled"
-                                    (onClick)="showNewForm('room')"
-                                />
-                            </div>
-                            }
-                        }
+        <p-step-panel>
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="choice-grid">
 
-                    </div>
+              @if (activeNewType === 'board') {
+                <div class="inline-add-form">
+                  <app-add-navigation-point
+                    [type]="activeNewType"
+                    [editMode]="isEditMode"
+                    [existingItem]="editingItem"
+                    (formClosed)="hideNewForm()"
+                    (itemAdded)="onItemAdded($event)"
+                  />
+                </div>
+              } @else {
 
-                    <div *ngIf="activeNewType !== 'room'" class="back-action">
-                        <p-button label="Back" icon="pi pi-arrow-left" severity="secondary"
-                            [disabled]="isStepperDisabled"
-                            (onClick)="activateCallback(1)" />
-                    </div>
-                </ng-template>
-            </p-step-panel>
-        </p-step-item>
+                <div *ngFor="let board of boards" class="choice-item">
 
-        <!-- ================= BOARD ================= -->
-        <p-step-item [value]="3">
-            <p-step>
-                Board
-                @if (selectedBoard){
-                    <span>({{ selectedBoard.name }})</span>
+                  <p-button
+                    [label]="board.name"
+                    icon="pi pi-sitemap"
+                    iconPos="top"
+                    class="choice-card"
+                    [disabled]="isStepperDisabled"
+                    [outlined]="selectedBoard?.id !== board.id"
+                    (onClick)="selectBoard(board, activateCallback)"
+                  ></p-button>
+
+                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
+                    <p-button
+                      label="Edit"
+                      icon="pi pi-pencil"
+                      class="edit-nav-point"
+                      variant="text"
+                      (onClick)="openBoardSettings(board); $event.stopPropagation()"
+                    ></p-button>
+                  }
+
+                </div>
+                @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
+                  <div class="choice-card">
+                    <p-button
+                      label="New Board"
+                      icon="pi pi-building"
+                      iconPos="top"
+                      icon="pi pi-plus"
+                      variant="text"
+                      [disabled]="isStepperDisabled"
+                      (onClick)="showNewForm('board')"
+                    />
+                  </div>
                 }
-            </p-step>
+              }
 
-            <p-step-panel>
-                <ng-template #content let-activateCallback="activateCallback">
-                    <div class="choice-grid">
+            </div>
 
-                        @if (activeNewType === 'board') {
-                            <div class="inline-add-form">
-                                <app-add-navigation-point 
-                                    [type]="activeNewType"
-                                    [editMode]="isEditMode"
-                                    [existingItem]="editingItem"
-                                    (formClosed)="hideNewForm()"
-                                    (itemAdded)="onItemAdded($event)"
-                                />
-                            </div>
-                        } @else {
+            <div *ngIf="activeNewType !== 'board'" class="back-action">
+              <p-button label="Back" icon="pi pi-arrow-left" severity="secondary"
+                        [disabled]="isStepperDisabled"
+                        (onClick)="activateCallback(2)"/>
+            </div>
+          </ng-template>
+        </p-step-panel>
+      </p-step-item>
 
-                            <div *ngFor="let board of boards" class="choice-item">
+      <!-- ================= LAYOUT ================= -->
+      <p-step-item [value]="4">
+        <p-step>
+          Layout
+          @if (selectedLayout) {
+            <span>({{ selectedLayout.name }})</span>
+          }
+        </p-step>
 
-                                <p-button
-                                    [label]="board.name"
-                                    icon="pi pi-sitemap"
-                                    iconPos="top"
-                                    class="choice-card"
-                                    [disabled]="isStepperDisabled"
-                                    [outlined]="selectedBoard?.id !== board.id"
-                                    (onClick)="selectBoard(board, activateCallback)"
-                                ></p-button>
+        <p-step-panel>
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="choice-grid">
 
-                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit))  {
-                                <p-button
-                                label="Edit"
-                                icon="pi pi-pencil"
-                                class="edit-nav-point"
-                                variant="text"
-                                (onClick)="openBoardSettings(board); $event.stopPropagation()"
-                                ></p-button>
-                            }
+              @if (activeNewType === 'layout') {
+                <div class="inline-add-form">
+                  <app-add-navigation-point
+                    [type]="activeNewType"
+                    [editMode]="isEditMode"
+                    [existingItem]="editingItem"
+                    (formClosed)="hideNewForm()"
+                    (itemAdded)="onItemAdded($event)"
+                  />
+                </div>
+              } @else {
 
-                            </div>
-                            @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
-                            <div class="choice-card">
-                                <p-button
-                                    label="New Board"
-                                    icon="pi pi-building"
-                                    iconPos="top"
-                                    icon="pi pi-plus"
-                                    variant="text"
-                                    [disabled]="isStepperDisabled"
-                                    (onClick)="showNewForm('board')"
-                                />
-                            </div>
-                            }
-                        }
+                <div *ngFor="let layout of layouts" class="choice-item">
 
-                    </div>
+                  <p-button
+                    [label]="layout.name"
+                    icon="pi pi-objects-column"
+                    iconPos="top"
+                    class="choice-card"
+                    [disabled]="isStepperDisabled"
+                    [outlined]="selectedLayout?.id !== layout.id"
+                    (onClick)="selectLayout(layout)"
+                  ></p-button>
 
-                    <div *ngIf="activeNewType !== 'board'" class="back-action">
-                        <p-button label="Back" icon="pi pi-arrow-left" severity="secondary"
-                            [disabled]="isStepperDisabled"
-                            (onClick)="activateCallback(2)" />
-                    </div>
-                </ng-template>
-            </p-step-panel>
-        </p-step-item>
-
-        <!-- ================= LAYOUT ================= -->
-        <p-step-item [value]="4">
-            <p-step>
-                Layout
-                @if (selectedLayout){
-                    <span>({{ selectedLayout.name }})</span>
+                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+                    <p-button
+                      label="Edit"
+                      icon="pi pi-pencil"
+                      class="edit-nav-point"
+                      variant="text"
+                      (onClick)="startEdit('layout', layout); $event.stopPropagation()"
+                    ></p-button>
+                  }
+                </div>
+                @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+                  <div class="choice-card">
+                    <p-button
+                      label="New Layout"
+                      icon="pi pi-building"
+                      iconPos="top"
+                      icon="pi pi-plus"
+                      variant="text"
+                      [disabled]="isStepperDisabled"
+                      (onClick)="showNewForm('layout')"
+                    />
+                  </div>
                 }
-            </p-step>
 
-            <p-step-panel>
-                <ng-template #content let-activateCallback="activateCallback">
-                    <div class="choice-grid">
+              }
 
-                        @if (activeNewType === 'layout') {
-                            <div class="inline-add-form">
-                                <app-add-navigation-point 
-                                    [type]="activeNewType"
-                                    [editMode]="isEditMode"
-                                    [existingItem]="editingItem"
-                                    (formClosed)="hideNewForm()"
-                                    (itemAdded)="onItemAdded($event)"
-                                />
-                            </div>
-                        } @else {
+            </div>
 
-                            <div *ngFor="let layout of layouts" class="choice-item">
-
-                                <p-button
-                                    [label]="layout.name"
-                                    icon="pi pi-objects-column"
-                                    iconPos="top"
-                                    class="choice-card"
-                                    [disabled]="isStepperDisabled"
-                                    [outlined]="selectedLayout?.id !== layout.id"
-                                    (onClick)="selectLayout(layout)"
-                                ></p-button>
-
-                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
-                            <p-button
-                            label="Edit"
-                            icon="pi pi-pencil"
-                            class="edit-nav-point"
-                            variant="text"
-                            (onClick)="startEdit('layout', layout); $event.stopPropagation()"
-                            ></p-button>
-                        }
-                            </div>
-                        @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
-                            <div class="choice-card">
-                                <p-button
-                                label="New Layout"
-                                icon="pi pi-building"
-                                iconPos="top"
-                                icon="pi pi-plus"
-                                variant="text"
-                                [disabled]="isStepperDisabled"
-                                (onClick)="showNewForm('layout')"
-                                />
-                            </div>
-                        }
-
-                        }
-
-                    </div>
-
-                    <div class="back-action">
-                        <p-button label="Back" icon="pi pi-arrow-left" severity="secondary"
-                            [disabled]="isStepperDisabled"
-                            (onClick)="activateCallback(3)" />
-                    </div>
-                </ng-template>
-            </p-step-panel>
-        </p-step-item>
+            <div class="back-action">
+              <p-button label="Back" icon="pi pi-arrow-left" severity="secondary"
+                        [disabled]="isStepperDisabled"
+                        (onClick)="activateCallback(3)"/>
+            </div>
+          </ng-template>
+        </p-step-panel>
+      </p-step-item>
 
     </p-stepper>
-    </div>
+  </div>
 </div>

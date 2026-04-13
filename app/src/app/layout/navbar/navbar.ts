@@ -1,5 +1,5 @@
-import { Component, inject, signal, OnDestroy, OnInit} from '@angular/core';
-import { CommonModule, getLocaleMonthNames } from '@angular/common';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayoutRegistryService } from '../../services/layout-registry.service';
@@ -29,11 +29,9 @@ export class Navbar implements OnInit, OnDestroy {
   private sessionService = inject(RemoteSessionService);
   private openLayoutsService = inject(OpenLayoutsService);
   private layoutSelectionService = inject(LayoutSelectionService);
-  openlayouts: { id: string; name: string }[] = [];
+  openLayouts: { id: string; name: string }[] = [];
   permissions = inject(PermissionService);
   protected readonly appPermissions = APP_PERMISSIONS;
-  lockRoute = "icons/play.png";
-  Locktext = "Production Mode";
 
   showQrOverlay = signal(true);
   remoteActive = signal(false);
@@ -45,27 +43,23 @@ export class Navbar implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
 
   stateOptions = [
-    { label: 'Edit', value: 'edit', icon: '/icons/edit.png', constant: false },
-    { label: 'Production', value: 'production', icon: '/icons/play.png', constant: false },
+    {label: 'Edit', value: 'edit', icon: '/icons/edit.png', constant: false},
+    {label: 'Production', value: 'production', icon: '/icons/play.png', constant: false},
   ];
 
   value = 'edit';
 
   constructor(public actions: LayoutActionsService) {
-    // if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
-    //   this.stateOptions = this.stateOptions.filter(opt => opt.value === 'production');
-    //   this.value = 'production';
-    // }
     this.updateDisabled();
   }
 
   ngOnInit(): void {
     this.subs.push(
-      this.boardHandler.cursorPosition$.subscribe(({ x, y }) => {
+      this.boardHandler.cursorPosition$.subscribe(({x, y}) => {
         this.cursorX.set(x);
         this.cursorY.set(y);
       }),
-      this.boardHandler.cursorClick$.subscribe(({ x, y }) => {
+      this.boardHandler.cursorClick$.subscribe(({x, y}) => {
         this.cursorX.set(x);
         this.cursorY.set(y);
         this.showClickRipple.set(true);
@@ -85,8 +79,8 @@ export class Navbar implements OnInit, OnDestroy {
           this.updateDisabled();
         }
       }),
-       this.openLayoutsService.openLayouts$.subscribe(layouts => {
-        this.openlayouts = layouts;
+      this.openLayoutsService.openLayouts$.subscribe(layouts => {
+        this.openLayouts = layouts;
         console.log('Open layouts updated', layouts);
       }),
       this.layoutSelectionService.selection$.subscribe(() => {
@@ -111,11 +105,6 @@ export class Navbar implements OnInit, OnDestroy {
   }
 
   onLockClick(newValue: string) {
-    // if (!this.permissions.hasPermission(this.appPermissions.layoutEdit)) {
-    //   this.value = 'production';
-    //   return;
-    // }
-
     if (!newValue) return;
     this.value = newValue;
 
@@ -144,20 +133,32 @@ export class Navbar implements OnInit, OnDestroy {
     this.router.navigate(['/add-widget']);
   }
 
-  addLayout(layout: { id: string; name: string }) {
-    const updated = [...this.openlayouts, layout];
+  addLayout() {
+    if (this.router.url.startsWith('/dashboard')) {
+      this.actions.triggerNewLayout();
+      return;
+    }
+
+    this.router.navigate(['/dashboard'], {
+      queryParams: { openSaveModal: 'true', returnTo: 'select' }
+    });
+  }
+
+  registerOpenLayout(layout: { id: string; name: string }) {
+    const updated = [...this.openLayouts, layout];
     this.openLayoutsService.set(updated);
   }
 
   removeLayout(layoutId: string) {
-    const updated = this.openlayouts.filter(l => l.id !== layoutId);
+    const updated = this.openLayouts.filter(l => l.id !== layoutId);
     this.openLayoutsService.set(updated);
   }
 
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
   }
+
   reloadPage(): void {
-  window.location.reload();
-}
+    window.location.reload();
+  }
 }

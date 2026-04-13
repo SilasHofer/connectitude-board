@@ -10,7 +10,7 @@ describe('CommentBoard', () => {
     await TestBed.configureTestingModule({
       imports: [CommentBoardComponent]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(CommentBoardComponent);
     component = fixture.componentInstance;

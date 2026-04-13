@@ -1,6 +1,5 @@
 import { Injectable } from "@angular/core";
-import { firstValueFrom } from "rxjs";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, firstValueFrom } from "rxjs";
 import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
 import { Column, Task, TodoBoard, User, DEFAULT_TODO_USERS, createDefaultTodoBoard } from "./todo.models";
 

@@ -10,7 +10,7 @@ describe('FiveSCustomTasks', () => {
     await TestBed.configureTestingModule({
       imports: [FiveSCustomTasks]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(FiveSCustomTasks);
     component = fixture.componentInstance;

@@ -48,7 +48,10 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .tool-btn {
@@ -68,16 +71,34 @@
   transition: background 0.15s, transform 0.1s;
   -webkit-tap-highlight-color: transparent;
 
-  i.pi { font-size: 1.2rem; line-height: 1; color: #444; }
-  small { font-size: 0.62rem; color: #666; white-space: nowrap; }
+  i.pi {
+    font-size: 1.2rem;
+    line-height: 1;
+    color: #444;
+  }
 
-  &:active { transform: scale(0.92); background: #e0f0fb; }
+  small {
+    font-size: 0.62rem;
+    color: #666;
+    white-space: nowrap;
+  }
+
+  &:active {
+    transform: scale(0.92);
+    background: #e0f0fb;
+  }
 
   &--active {
     background: #dff0fb;
     border-color: #4BAEE2;
-    i.pi { color: #4BAEE2; }
-    small { color: #4BAEE2; }
+
+    i.pi {
+      color: #4BAEE2;
+    }
+
+    small {
+      color: #4BAEE2;
+    }
   }
 }
 
@@ -175,7 +196,9 @@
   user-select: none;
   pointer-events: none;
 
-  i { font-size: 0.8rem; }
+  i {
+    font-size: 0.8rem;
+  }
 }
 
 /* ── Keyboard bar ─────────────────────────────────────────── */
@@ -194,7 +217,9 @@
   outline: none;
   color: #333;
 
-  &::placeholder { color: #bbb; }
+  &::placeholder {
+    color: #bbb;
+  }
 }
 
 /* ── Collapsible sections ─────────────────────────────────── */
@@ -231,7 +256,9 @@
   transition: background 0.15s, transform 0.1s;
   -webkit-tap-highlight-color: transparent;
 
-  &:active { transform: scale(0.96); }
+  &:active {
+    transform: scale(0.96);
+  }
 }
 
 /* ── Layout buttons ───────────────────────────────────────── */
@@ -261,8 +288,14 @@
     color: #fff;
     border-color: #3a9fd0;
   }
-  &:active { background: #e4f3fb; }
-  &.active:active { background: #3a9fd0; }
+
+  &:active {
+    background: #e4f3fb;
+  }
+
+  &.active:active {
+    background: #3a9fd0;
+  }
 }
 
 /* ── Widget list ──────────────────────────────────────────── */
@@ -315,7 +348,9 @@
   color: #888;
   gap: 16px;
 
-  &.error { color: #c62828; }
+  &.error {
+    color: #c62828;
+  }
 
   .rc-btn {
     background: #4BAEE2;
@@ -335,5 +370,7 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }

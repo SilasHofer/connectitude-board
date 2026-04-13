@@ -58,7 +58,7 @@ export class FiveSService {
     await this.delay(500);
     const storageKey = this.STORAGE_KEY_PREFIX + boardId;
     localStorage.setItem(storageKey, JSON.stringify(board));
-    this.getBoardSubject(boardId).next({ ...board });
+    this.getBoardSubject(boardId).next({...board});
   }
 
   async addAuditItem(boardId: string, area: string, taskDefinitions: TaskDefinition[], scores: Record<string, number>, notes?: string): Promise<void> {
@@ -67,7 +67,7 @@ export class FiveSService {
       if (!board) return;
 
       const newItem: AuditItem = {
-        id: `item-${Date.now()}`,
+        id: `item-${ Date.now() }`,
         area,
         taskDefinitions: JSON.parse(JSON.stringify(taskDefinitions)), // Deep copy
         scores,

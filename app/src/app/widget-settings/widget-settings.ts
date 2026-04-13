@@ -1,22 +1,22 @@
-import {CommonModule, Location} from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   AfterViewInit,
   ApplicationRef,
   Component,
   ComponentRef,
+  createComponent,
   ElementRef,
   EnvironmentInjector,
+  inject,
   Injector,
   OnDestroy,
   OnInit,
-  ViewChild,
-  createComponent,
-  inject
+  ViewChild
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LayoutRendererService } from '../services/layout-renderer.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
-import { WIDGET_DATA, Widget } from '../widgets/widget-data';
+import { Widget, WIDGET_DATA } from '../widgets/widget-data';
 import { WidgetFieldsComponent } from '../components/widget-fields/widget-fields';
 
 export const WIDGET_METADATA: Record<string, {
@@ -24,7 +24,8 @@ export const WIDGET_METADATA: Record<string, {
   defaultH?: number;
   inputs?: Record<string, InputMeta>
 
-}> = {  'produced-units': {
+}> = {
+  'produced-units': {
     inputs: {
       metricKey: {value: 'produced-units', editable: false},
       nodeId: 18555,
@@ -32,7 +33,7 @@ export const WIDGET_METADATA: Record<string, {
       target: 90000
     }, defaultW: 4, defaultH: 4.7
 
-  },'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
+  }, 'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
   'calendar-quality': {
     inputs: {
       commentToggle: true,
@@ -45,7 +46,7 @@ export const WIDGET_METADATA: Record<string, {
       colorBad: '#EF5350'
     }, defaultW: 4, defaultH: 10
 
-  },'calendar-cost': {
+  }, 'calendar-cost': {
     inputs: {
       commentToggle: true,
       type: {value: 'Cost', editable: false},
@@ -56,7 +57,7 @@ export const WIDGET_METADATA: Record<string, {
       colorBad: '#EF5350'
     }, defaultW: 4, defaultH: 10
 
-  },'calendar-delivery': {
+  }, 'calendar-delivery': {
     inputs: {
       commentToggle: true,
       type: {value: 'Delivery', editable: false},
@@ -85,7 +86,7 @@ export const WIDGET_METADATA: Record<string, {
   'todo': {defaultW: 10, defaultH: 4},
   'five-s': {defaultW: 10, defaultH: 7},
   'five-s-custom-tasks': {defaultW: 10, defaultH: 7},
-  'label-text-input': { inputs: { label: 'Label', value: '', fontSize: 14 }, defaultW: 6, defaultH: 3 },
+  'label-text-input': {inputs: {label: 'Label', value: '', fontSize: 14}, defaultW: 6, defaultH: 3},
 };
 
 export interface InputField {
@@ -234,6 +235,12 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
       defaultW: meta?.defaultW,
       defaultH: meta?.defaultH,
     });
+
+    const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
+    if (lastLayoutId) {
+      this.router.navigate(['/dashboard', lastLayoutId]);
+      return;
+    }
 
     this.router.navigate(['/dashboard']);
   }

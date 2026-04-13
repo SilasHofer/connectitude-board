@@ -49,7 +49,6 @@ export interface FacilityNode {
   rooms: RoomNode[];
 }
 
-//NEW CODE ALERT ! 
 export interface CreateFacilityBody {
   name: string;
   companyId: number | null;
@@ -80,9 +79,6 @@ interface CreateNodeMap {
 export interface BoardDto {
   layoutId: number;
 }
-
-////////////////////
-
 
 export interface RoomNode {
   id: number;
@@ -163,7 +159,7 @@ export interface AiCommandResponse {
 }
 
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class ApiService {
   // Works for both local dev (proxied) and production (same origin)
   private readonly baseUrl = '/api';
@@ -189,16 +185,16 @@ export class ApiService {
                 id: '1',
                 name: 'Board 1',
                 layouts: [
-                  { id: '1', name: 'Layout 1' },
-                  { id: '2', name: 'Layout 2' },
+                  {id: '1', name: 'Layout 1'},
+                  {id: '2', name: 'Layout 2'},
                 ],
               },
               {
                 id: '2',
                 name: 'Board 2',
                 layouts: [
-                  { id: '12', name: 'Layout 12' },
-                  { id: '13', name: 'Layout 13' },
+                  {id: '12', name: 'Layout 12'},
+                  {id: '13', name: 'Layout 13'},
                 ],
               },
             ],
@@ -211,16 +207,16 @@ export class ApiService {
                 id: '3',
                 name: 'Board 3',
                 layouts: [
-                  { id: '3', name: 'Layout 3' },
-                  { id: '4', name: 'Layout 4' },
+                  {id: '3', name: 'Layout 3'},
+                  {id: '4', name: 'Layout 4'},
                 ],
               },
               {
                 id: '4',
                 name: 'Board 4',
                 layouts: [
-                  { id: '14', name: 'Layout 14' },
-                  { id: '15', name: 'Layout 15' },
+                  {id: '14', name: 'Layout 14'},
+                  {id: '15', name: 'Layout 15'},
                 ],
               },
             ],
@@ -239,16 +235,16 @@ export class ApiService {
                 id: '5',
                 name: 'Board 5',
                 layouts: [
-                  { id: '5', name: 'Layout 5' },
-                  { id: '6', name: 'Layout 6' },
+                  {id: '5', name: 'Layout 5'},
+                  {id: '6', name: 'Layout 6'},
                 ],
               },
               {
                 id: '6',
                 name: 'Board 6',
                 layouts: [
-                  { id: '16', name: 'Layout 16' },
-                  { id: '17', name: 'Layout 17' },
+                  {id: '16', name: 'Layout 16'},
+                  {id: '17', name: 'Layout 17'},
                 ],
               },
             ],
@@ -261,17 +257,17 @@ export class ApiService {
                 id: '7',
                 name: 'Board 7',
                 layouts: [
-                  { id: '7', name: 'Layout 7' },
-                  { id: '8', name: 'Layout 8' },
+                  {id: '7', name: 'Layout 7'},
+                  {id: '8', name: 'Layout 8'},
                 ],
               },
               {
                 id: '8',
                 name: 'Board 8',
                 layouts: [
-                  { id: '9', name: 'Layout 9' },
-                  { id: '10', name: 'Layout 10' },
-                  { id: '11', name: 'Layout 11' },
+                  {id: '9', name: 'Layout 9'},
+                  {id: '10', name: 'Layout 10'},
+                  {id: '11', name: 'Layout 11'},
                 ],
               },
             ],
@@ -281,68 +277,68 @@ export class ApiService {
     ],
   };
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+  }
 
   getMachines(): Observable<any> {
-    return this.http.get(`${this.baseUrl}/machines`);
+    return this.http.get(`${ this.baseUrl }/machines`);
   }
 
   getQuality(nodeId: number, from: string): Observable<DeliveryResponse> {
-    let url =  `${this.baseUrl}/quality?nodeId=${nodeId}&from=${from}`;
+    let url = `${ this.baseUrl }/quality?nodeId=${ nodeId }&from=${ from }`;
 
     return this.http.get<DeliveryResponse>(url);
   }
 
   getCost(from: string): Observable<DeliveryResponse> {
-    let url = `${this.baseUrl}/cost?from=${from}`;
+    let url = `${ this.baseUrl }/cost?from=${ from }`;
 
     return this.http.get<DeliveryResponse>(url);
   }
 
   getDelivery(nodeId: number, from: string): Observable<DeliveryResponse> {
-    let url =  `${this.baseUrl}/delivery?nodeId=${nodeId}&from=${from}`;
+    let url = `${ this.baseUrl }/delivery?nodeId=${ nodeId }&from=${ from }`;
 
     return this.http.get<DeliveryResponse>(url);
   }
 
   getHealth(): Observable<any> {
-    return this.http.get(`${this.baseUrl}/health`);
+    return this.http.get(`${ this.baseUrl }/health`);
   }
 
   getLayouts(): Observable<LayoutDto[]> {
-    return this.http.get<LayoutDto[]>(`${this.baseUrl}/layout`);
+    return this.http.get<LayoutDto[]>(`${ this.baseUrl }/layout`);
   }
 
   getLayout(name: string): Observable<LayoutDto> {
-    return this.http.get<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
+    return this.http.get<LayoutDto>(`${ this.baseUrl }/layout/${ encodeURIComponent(name) }`);
   }
 
   createLayout(layout: LayoutDto): Observable<LayoutDto> {
-    return this.http.post<LayoutDto>(`${this.baseUrl}/layout`, layout);
+    return this.http.post<LayoutDto>(`${ this.baseUrl }/layout`, layout);
   }
 
   updateLayout(name: string, layout: LayoutDto): Observable<LayoutDto> {
-    return this.http.put<LayoutDto>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`, layout);
+    return this.http.put<LayoutDto>(`${ this.baseUrl }/layout/${ encodeURIComponent(name) }`, layout);
   }
 
   deleteLayout(name: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/layout/${encodeURIComponent(name)}`);
+    return this.http.delete<void>(`${ this.baseUrl }/layout/${ encodeURIComponent(name) }`);
   }
 
-  // For add-navigation-point, 
-  // ASLSO NEW CODE ALERT
+  // For add-navigation-point,
   updateBoardLayout(layoutId: string, boardId: string): Observable<BoardDto> {
-  return this.http.put<BoardDto>(
-    `${this.baseUrl}/board/${encodeURIComponent(boardId)}`,
-    { layoutId }
-  );
-}
+    return this.http.put<BoardDto>(
+      `${ this.baseUrl }/board/${ encodeURIComponent(boardId) }`,
+      {layoutId}
+    );
+  }
 
   updateBoard(
     id: string | number,
     body: { name?: string; roomId?: number | null; layoutId?: string | number | null }
   ): Observable<BoardNode> {
-    return this.http.put<BoardNode>(`${this.baseUrl}/board/${encodeURIComponent(String(id))}`, body);
+    return this.http.put<BoardNode>(`${ this.baseUrl }/board/${ encodeURIComponent(String(id)) }`, body);
   }
 
   updateNavigationPoint<K extends HierarchyNodeType>(
@@ -351,7 +347,7 @@ export class ApiService {
     body: { name: string }
   ): Observable<any> {
     return this.http.put<any>(
-      `${this.baseUrl}/${type}/${id}`,
+      `${ this.baseUrl }/${ type }/${ id }`,
       body
     );
   }
@@ -361,7 +357,7 @@ export class ApiService {
     body: CreateNodeMap[K]
   ): Observable<any> {
     return this.http.post<any>(
-      `${this.baseUrl}/${type}`,
+      `${ this.baseUrl }/${ type }`,
       body
     );
   }
@@ -371,16 +367,16 @@ export class ApiService {
       return of(this.mockNavigationTree);
     }
 
-    return this.http.get<NavigationTree>(`${this.baseUrl}/navigation-tree`);
+    return this.http.get<NavigationTree>(`${ this.baseUrl }/navigation-tree`);
   }
 
   getNodeByTypeAndId<TNode = HierarchyNodeResponse>(type: string, id: number): Observable<TNode> {
     const normalizedType = this.normalizeHierarchyType(type);
     if (!normalizedType) {
-      return throwError(() => new Error(`Unsupported node type '${type}'.`));
+      return throwError(() => new Error(`Unsupported node type '${ type }'.`));
     }
 
-    return this.http.get<TNode>(`${this.baseUrl}/${this.hierarchyEndpointMap[normalizedType]}/id/${id}`);
+    return this.http.get<TNode>(`${ this.baseUrl }/${ this.hierarchyEndpointMap[normalizedType] }/id/${ id }`);
   }
 
   private normalizeHierarchyType(type: string): HierarchyNodeType | null {
@@ -399,12 +395,12 @@ export class ApiService {
 
   // ── AI Widget Management ─────────────────────────────────
   interpretAiCommand(request: AiCommandRequest): Observable<AiCommandResponse> {
-    return this.http.post<AiCommandResponse>(`${this.baseUrl}/ai/interpret`, request);
+    return this.http.post<AiCommandResponse>(`${ this.baseUrl }/ai/interpret`, request);
   }
 
   transcribeAudio(audioBlob: Blob): Observable<{ text: string }> {
     const formData = new FormData();
     formData.append('audio', audioBlob, 'recording.wav');
-    return this.http.post<{ text: string }>(`${this.baseUrl}/ai/transcribe`, formData);
+    return this.http.post<{ text: string }>(`${ this.baseUrl }/ai/transcribe`, formData);
   }
 }

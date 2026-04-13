@@ -2,7 +2,14 @@ import { CommonModule } from '@angular/common';
 import { Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { ButtonModule } from 'primeng/button';
-import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDropList,
+  CdkDropListGroup,
+  moveItemInArray,
+  transferArrayItem
+} from '@angular/cdk/drag-drop';
 import { Subject, takeUntil } from 'rxjs';
 import { TodoService } from './service';
 import { FormsModule } from '@angular/forms';

@@ -25,7 +25,22 @@ type Category = 'Live Production Data' | 'SQCDP' | 'Other';
  * Tags
  * Add more if needed
  */
-type Tag = 'production' | 'units' | 'performance' | 'SQCDP' | 'quality' | 'cost' | 'delivery' | 'people' | 'Live Production Data' | 'Metric' | 'attendance' | 'todo' | '5s' | 'overview' | 'other';
+type Tag =
+  'production'
+  | 'units'
+  | 'performance'
+  | 'SQCDP'
+  | 'quality'
+  | 'cost'
+  | 'delivery'
+  | 'people'
+  | 'Live Production Data'
+  | 'Metric'
+  | 'attendance'
+  | 'todo'
+  | '5s'
+  | 'overview'
+  | 'other';
 
 /**
  * Widget Data and Default Config
@@ -65,7 +80,7 @@ export const WIDGET_DATA: Widget[] = [
     description: 'Visualizes the Green Cross safety performance indicator, tracking daily incident and near-miss records across the week. Helps teams monitor workplace safety trends, identify recurring risk areas, and maintain a culture of continuous safety improvement.',
     img: 'green-cross.png',
     tags: ['performance', 'SQCDP'],
-    defaultConfig: { type: 'HELLO' }
+    defaultConfig: {type: 'HELLO'}
   },
   {
     id: '3',
@@ -152,7 +167,7 @@ export const WIDGET_DATA: Widget[] = [
     preview: 'Widget Preview',
     shortDescription: 'Displays a customizable label with an inline text input field.',
     description: 'A simple interactive widget that lets users enter text. Good for quick notes or short task markers on dashboards.',
-    img: 'all-purpose.png',
+    img: 'label.png',
     tags: ['other']
   },
   {
@@ -166,7 +181,8 @@ export const WIDGET_DATA: Widget[] = [
     img: '5s.png',
     tags: ['5s', 'people']
   },
-  { id: '11',
+  {
+    id: '11',
     slug: 'five-s-custom-tasks',
     name: '5s With Custom Tasks',
     category: 'Other',

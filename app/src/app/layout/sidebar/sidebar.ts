@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, EventEmitter, inject, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, NavigationEnd } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DockModule } from 'primeng/dock';
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -10,18 +10,16 @@ import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { WidgetDeleteService } from '../../services/widget-delete.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
-import { EventEmitter,Output } from '@angular/core';
 import { NavigationComponent } from '../../components/navigation-component/navigation-component';
-import { skip } from 'rxjs/operators';
 import { PermissionService } from '../../services/permission.service';
 import { APP_PERMISSIONS } from '../../services/permissions';
 
 @Component({
-    selector: 'app-sidebar',
-    templateUrl: './sidebar.html',
-    styleUrl: './sidebar.scss',
-    standalone: true,
-    imports: [NavigationComponent,  DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.html',
+  styleUrl: './sidebar.scss',
+  standalone: true,
+  imports: [NavigationComponent, DockModule, RadioButtonModule, TooltipModule, FormsModule, RouterLink, CommonModule]
 })
 export class Sidebar implements OnInit, OnDestroy {
   @Output() saveLayout = new EventEmitter<void>();

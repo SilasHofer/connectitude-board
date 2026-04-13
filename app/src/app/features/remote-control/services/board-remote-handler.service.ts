@@ -26,13 +26,13 @@ export class BoardRemoteHandlerService {
   // Drag state — uses GridStack API directly (no synthetic pointer events)
   private isDragging = false;
   private draggedEl: HTMLElement | null = null;
-  private dragOffsetPx = { x: 0, y: 0 };
+  private dragOffsetPx = {x: 0, y: 0};
   private lastDragGridX = -1;
   private lastDragGridY = -1;
 
   // Resize state — activated when drag starts near the SE resize handle
   private isResizing = false;
-  private resizeStartVp = { x: 0, y: 0 };
+  private resizeStartVp = {x: 0, y: 0};
   private resizeStartGridW = 0;
   private resizeStartGridH = 0;
   private lastResizeGridW = -1;
@@ -53,7 +53,8 @@ export class BoardRemoteHandlerService {
     private registry: LayoutRegistryService,
     private router: Router,
     private gridRef: GridReferenceService
-  ) {}
+  ) {
+  }
 
   /** Start listening for remote commands. Call after board connects to a session. */
   start(): void {
@@ -121,7 +122,8 @@ export class BoardRemoteHandlerService {
       widgets: [],
     };
 
-    this.session.sendBoardState(state).catch(() => {});
+    this.session.sendBoardState(state).catch(() => {
+    });
   }
 
   private handleNavigate(payload?: Record<string, unknown>): void {
@@ -153,7 +155,7 @@ export class BoardRemoteHandlerService {
     if (typeof dx === 'number' && typeof dy === 'number') {
       this.cursorX = Math.min(1, Math.max(0, this.cursorX + dx));
       this.cursorY = Math.min(1, Math.max(0, this.cursorY + dy));
-      this.cursorPosition$.next({ x: this.cursorX, y: this.cursorY });
+      this.cursorPosition$.next({x: this.cursorX, y: this.cursorY});
 
       // While resizing, resize the widget; while dragging, move it
       if (this.isResizing && this.draggedEl) {
@@ -194,7 +196,7 @@ export class BoardRemoteHandlerService {
     if (gridX !== this.lastDragGridX || gridY !== this.lastDragGridY) {
       this.lastDragGridX = gridX;
       this.lastDragGridY = gridY;
-      grid.update(this.draggedEl, { x: gridX, y: gridY });
+      grid.update(this.draggedEl, {x: gridX, y: gridY});
     }
   }
 
@@ -222,13 +224,13 @@ export class BoardRemoteHandlerService {
     if (newW !== this.lastResizeGridW || newH !== this.lastResizeGridH) {
       this.lastResizeGridW = newW;
       this.lastResizeGridH = newH;
-      grid.update(this.draggedEl, { w: newW, h: newH });
+      grid.update(this.draggedEl, {w: newW, h: newH});
     }
   }
 
   private handleCursorClick(_payload?: Record<string, unknown>): void {
-    const { cursorX: x, cursorY: y } = this;
-    this.cursorClick$.next({ x, y });
+    const {cursorX: x, cursorY: y} = this;
+    this.cursorClick$.next({x, y});
 
     const vpX = x * window.innerWidth;
     const vpY = y * window.innerHeight;
@@ -249,9 +251,9 @@ export class BoardRemoteHandlerService {
       clientY: vpY,
       view: window,
     };
-    el.dispatchEvent(new PointerEvent('pointerdown', { ...eventInit, pointerId: 1 }));
+    el.dispatchEvent(new PointerEvent('pointerdown', {...eventInit, pointerId: 1}));
     el.dispatchEvent(new MouseEvent('mousedown', eventInit));
-    el.dispatchEvent(new PointerEvent('pointerup', { ...eventInit, pointerId: 1 }));
+    el.dispatchEvent(new PointerEvent('pointerup', {...eventInit, pointerId: 1}));
     el.dispatchEvent(new MouseEvent('mouseup', eventInit));
     el.dispatchEvent(new MouseEvent('click', eventInit));
 
@@ -268,7 +270,8 @@ export class BoardRemoteHandlerService {
         focused instanceof HTMLInputElement ||
         focused instanceof HTMLTextAreaElement
       ) {
-        this.session.sendBoardEvent('keyboard-focus').catch(() => {});
+        this.session.sendBoardEvent('keyboard-focus').catch(() => {
+        });
       }
     }, 50);
   }
@@ -319,7 +322,7 @@ export class BoardRemoteHandlerService {
       // Start a RESIZE operation
       this.isResizing = true;
       this.isDragging = false;
-      this.resizeStartVp = { x: vpX, y: vpY };
+      this.resizeStartVp = {x: vpX, y: vpY};
 
       // Read current grid w/h from the element's gs attributes
       const currentW = parseInt(gridItem.getAttribute('gs-w') || '1', 10);
@@ -335,7 +338,7 @@ export class BoardRemoteHandlerService {
       this.isDragging = true;
       this.isResizing = false;
       const widgetRect = gridItem.getBoundingClientRect();
-      this.dragOffsetPx = { x: vpX - widgetRect.left, y: vpY - widgetRect.top };
+      this.dragOffsetPx = {x: vpX - widgetRect.left, y: vpY - widgetRect.top};
       this.lastDragGridX = -1;
       this.lastDragGridY = -1;
 
@@ -365,13 +368,13 @@ export class BoardRemoteHandlerService {
     const direction = payload?.['direction'] as string;
     const amount = (payload?.['amount'] as number) ?? 200;
     if (direction === 'up') {
-      window.scrollBy({ top: -amount, behavior: 'smooth' });
+      window.scrollBy({top: -amount, behavior: 'smooth'});
     } else if (direction === 'down') {
-      window.scrollBy({ top: amount, behavior: 'smooth' });
+      window.scrollBy({top: amount, behavior: 'smooth'});
     } else if (direction === 'left') {
-      window.scrollBy({ left: -amount, behavior: 'smooth' });
+      window.scrollBy({left: -amount, behavior: 'smooth'});
     } else if (direction === 'right') {
-      window.scrollBy({ left: amount, behavior: 'smooth' });
+      window.scrollBy({left: amount, behavior: 'smooth'});
     }
   }
 
@@ -389,8 +392,8 @@ export class BoardRemoteHandlerService {
       el.value += text;
     }
 
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+    el.dispatchEvent(new Event('change', {bubbles: true}));
   }
 
   private handleWidgetAction(payload?: Record<string, unknown>): void {
@@ -398,7 +401,7 @@ export class BoardRemoteHandlerService {
     if (widgetId) {
       const el = document.getElementById(widgetId);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({behavior: 'smooth', block: 'center'});
         el.classList.add('rc-highlight');
         setTimeout(() => el.classList.remove('rc-highlight'), 2000);
       }
