@@ -39,6 +39,7 @@ export class Navbar implements OnInit, OnDestroy {
   cursorY = signal(0.5);
   showClickRipple = signal(false);
   currentBoardName = signal<string>('');
+  currentBoardId = signal<string>('');
 
   private subs: Subscription[] = [];
 
@@ -86,6 +87,7 @@ export class Navbar implements OnInit, OnDestroy {
       this.layoutSelectionService.selection$.subscribe(() => {
         const board = this.layoutSelectionService.getSelectedBoard();
         this.currentBoardName.set(board?.boardName || '');
+        this.currentBoardId.set(board?.boardId || '');
       })
     );
 

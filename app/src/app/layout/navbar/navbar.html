@@ -24,9 +24,11 @@
     </ul>
 
     @if (currentBoardName()) {
-      <li class="rc-trigger-btn current-board-chip">
+      <a class="rc-trigger-btn current-board-chip"
+         [routerLink]="['/board-settings', 'board', currentBoardId()]"
+         title="Board settings">
         <span class="current-board">BOARD: {{ currentBoardName() }}</span>
-      </li>
+      </a>
     }
 
     <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
