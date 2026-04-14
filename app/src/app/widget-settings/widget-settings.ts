@@ -37,6 +37,7 @@ export const WIDGET_METADATA: Record<string, {
   'calendar-quality': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'Quality', editable: false},
       nodeId: 18555,
       thresholdBad: 80,
@@ -49,6 +50,7 @@ export const WIDGET_METADATA: Record<string, {
   }, 'calendar-cost': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'Cost', editable: false},
       thresholdBad: 80,
       thresholdGood: 100,
@@ -60,6 +62,7 @@ export const WIDGET_METADATA: Record<string, {
   }, 'calendar-delivery': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'Delivery', editable: false},
       nodeId: 18555,
       thresholdBad: 80,
@@ -72,6 +75,7 @@ export const WIDGET_METADATA: Record<string, {
   'calendar-people': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'People', editable: false},
       nodeId: 18555,
       thresholdBad: 80,

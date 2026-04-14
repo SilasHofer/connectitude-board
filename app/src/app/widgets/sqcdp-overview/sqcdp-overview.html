@@ -3,7 +3,9 @@
     <div class="sqcdp-section-body">
       <app-greenCross
         [type]="'Safety'"
-        [commentToggle]="commentToggle">
+        [commentToggle]="commentToggle"
+        [boardId]="boardId"
+        [widgetId]="widgetId + '-safety'">
       </app-greenCross>
     </div>
   </div>
@@ -13,6 +15,8 @@
       <app-calendar
         [type]="'Quality'"
         [commentToggle]="commentToggle"
+        [boardId]="boardId"
+        [widgetId]="widgetId + '-quality'"
         [nodeId]="nodeId"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
@@ -29,6 +33,8 @@
       <app-calendar
         [type]="'Cost'"
         [commentToggle]="commentToggle"
+        [boardId]="boardId"
+        [widgetId]="widgetId + '-cost'"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
         [colorOverrideEnabled]="colorOverrideEnabled"
@@ -44,6 +50,8 @@
       <app-calendar
         [type]="'Delivery'"
         [commentToggle]="commentToggle"
+        [boardId]="boardId"
+        [widgetId]="widgetId + '-delivery'"
         [nodeId]="nodeId"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
@@ -60,6 +68,8 @@
       <app-calendar
         [type]="'People'"
         [commentToggle]="commentToggle"
+        [boardId]="boardId"
+        [widgetId]="widgetId + '-people'"
         [thresholdBad]="thresholdBad"
         [thresholdGood]="thresholdGood"
         [colorOverrideEnabled]="colorOverrideEnabled"

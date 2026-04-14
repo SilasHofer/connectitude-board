@@ -432,8 +432,7 @@ namespace Api.Services.AI.Implementations
                     posX: posX,
                     posY: posY,
                     width: width,
-                    height: height,
-                    comment: action.Comment);
+                    height: height);
 
                 layout.Widgets ??= new List<Widget>();
                 layout.Widgets.Add(widget);
@@ -513,10 +512,6 @@ namespace Api.Services.AI.Implementations
             {
                 WidgetPersistenceHelpers.SaveWidgetInputs(_context, widget, mergedInputs);
             }
-
-            // Update comment if provided
-            if (action.Comment != null)
-                widget.Comment = action.Comment;
 
             var label = entry?.Label ?? widget.Type ?? "widget";
             return new ActionResult(true, $"Updated {label} widget (ID {widget.Id}) configuration.");
