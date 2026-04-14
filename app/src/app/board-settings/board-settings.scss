@@ -254,3 +254,25 @@
     justify-content: flex-end;
   }
 }
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  background: rgba($white, 0.96);
+  border: 1px solid rgba($dark-blue, 0.35);
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px rgba(50, 93, 118, 0.08);
+  color: $dark-blue;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+
+  &:hover {
+    background: rgba($dark-blue, 0.06);
+  }
+}

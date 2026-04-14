@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -14,7 +14,7 @@ import { LayoutSelectionService } from '../services/layout-selection.service';
 @Component({
   selector: 'app-board-settings',
   standalone: true,
-  imports: [CommonModule, ButtonModule, DialogModule, MessageModule, LayoutPreviewComponent],
+  imports: [CommonModule, ButtonModule, DialogModule, MessageModule, LayoutPreviewComponent, RouterLink],
   templateUrl: './board-settings.html',
   styleUrl: './board-settings.scss',
 })
