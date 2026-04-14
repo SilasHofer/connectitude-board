@@ -53,7 +53,7 @@
             (fontSizeChange)="onFontSizeChange(widget, $event)"
           >
             <ng-container
-              *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: widget.inputs">
+              *ngComponentOutlet="getComponentClass(widget.componentType)!; inputs: getComponentInputs(widget)">
             </ng-container>
           </app-widget-wrapper>
         </div>

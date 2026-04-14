@@ -18,6 +18,7 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MultiSelectModule } from 'primeng/multiselect';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 import { Task, TodoBoard, User } from './todo.models';
 
 enum DialogMode {
@@ -35,15 +36,19 @@ enum LoadingState {
 @Component({
   selector: 'app-todo',
   standalone: true,
+  providers: [TodoService, WidgetLiveUpdatesService],
   imports: [CommonModule, ButtonModule, CdkDropListGroup, CdkDropList, CdkDrag, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, MultiSelectModule],
   templateUrl: './todo.html',
   styleUrl: './todo.scss',
 })
 export class Todo extends BaseWidget implements OnInit, OnDestroy {
   private todoService = inject(TodoService);
+  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('TODO');
+  readonly widgetId = input<string>('default-widget');
+  readonly boardId = input<string>('default');
   readonly boardData = input<TodoBoard | null>(null);
   readonly availableUsersInput = input<User[] | null>(null);
   readonly layoutId = input<string | null>(null);
@@ -108,11 +113,21 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       });
 
     await this.loadData();
+
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId(),
+      widgetId: this.widgetId(),
+      widgetType: 'todo',
+      onUpdate: (payload) => {
+        if (payload) this.todoService.setBoard(payload as TodoBoard);
+      }
+    }).catch(err => console.warn('[Todo] Realtime connection failed', err));
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {

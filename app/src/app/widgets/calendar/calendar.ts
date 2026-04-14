@@ -1,15 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CommentBoard, CommentBoardComponent } from '../../components/comment-board/comment-board';
+import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
 import { QualityService } from '../../services/quality.service';
-import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
+import { WidgetStateService } from '../../services/widget-state.service';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 @Component({
   selector: 'app-calendar',
   standalone: true,
+  providers: [WidgetLiveUpdatesService],
   imports: [CommonModule, CommentBoardComponent],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
@@ -19,28 +21,50 @@ import { SqcdpCommentsService } from '../../services/sqcdp-comments.service';
     height: 100%;
   }`]
 })
-export class CalendarComponent implements OnInit {
+export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
+
+  private static readonly EMPTY_VALUE = '' as const;
 
   @Input() type: string = "Default Calendar";
   @Input() commentToggle: boolean = true;
   @Input() aiComment: string = '';
   @Input() nodeId!: number;
+  @Input() widgetId!: string;
+  @Input() boardId!: string;
   @Input() fetchData!: (year: number, month: number) => Observable<Record<string, number>>;
   @Input() thresholdBad: number = 80;
   @Input() thresholdGood: number = 100;
+  @Input() useApi: boolean = false;
 
   @Input() colorOverrideEnabled: boolean = false;
   @Input() colorGood: string = '#82C341';
   @Input() colorOk: string = '#FFEE00';
   @Input() colorBad: string = '#EF5350';
 
-  productionData: Record<string, number> = {};
+  productionData: Record<string, { value: number | ''; comments: CommentTask[] }> = {};
+
+  get commentBoardProductionData(): Record<string, { value: number | ''; comments: any[] }> {
+    const result: Record<string, { value: number | ''; comments: any[] }> = {};
+    for (const key of Object.keys(this.productionData)) {
+      result[key] = {
+        value: this.productionData[key]?.value ?? CalendarComponent.EMPTY_VALUE,
+        comments: this.productionData[key]?.comments ?? [],
+      };
+    }
+    return result;
+  }
   isLoading = false;
   loadedMonths = new Set<string>();
 
   today: Date = new Date();
   currentMonth: number = this.today.getMonth();
   currentYear: number = this.today.getFullYear();
+
+  selected: Set<string> = new Set();
+  popupVisible = false;
+  popupPosition = { x: 0, y: 0 };
+  typeFirstLetter = this.type[0]
+
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -62,28 +86,74 @@ export class CalendarComponent implements OnInit {
     private qualityService: QualityService,
     private costService: CostService,
     private deliveryService: DeliveryService,
-    private commentsService: SqcdpCommentsService
-  ) {
-  }
+    private widgetState: WidgetStateService,
+    private liveUpdates: WidgetLiveUpdatesService
+  ) {}
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
-    this.loadComments();
+    this.syncCommentBoardFromProductionData();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
+    this.loadFromApi();
+    this.connectRealtime();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['widgetId']) {
+      this.syncCommentBoardFromProductionData();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.liveUpdates.disconnect().catch(() => {});
+  }
+
+  private connectRealtime(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId,
+      widgetId: this.widgetId,
+      widgetType: 'calendar',
+      onUpdate: (payload) => {
+        const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
+        if (!incoming) return;
+        this.productionData = { ...this.productionData, ...incoming };
+        this.syncCommentBoardFromProductionData();
+      }
+    }).catch(err => console.warn('[Calendar] Realtime connection failed', err));
+  }
+
+  private loadFromApi(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.widgetState.get<Record<string, { value: number | ''; comments: CommentTask[] }>>('calendar', this.boardId, this.widgetId).subscribe({
+      next: (saved) => {
+        if (!saved) return;
+        this.productionData = { ...this.productionData, ...saved };
+        this.syncCommentBoardFromProductionData();
+      },
+      error: () => {}
+    });
+  }
+
+  private saveToApi(): void {
+    if (!this.boardId || !this.widgetId) return;
+    this.widgetState.save('calendar', this.boardId, this.widgetId, this.productionData).subscribe({
+      error: (err) => console.error('[Calendar] Failed to save state', err)
+    });
   }
 
   private resolveFetchData(): (year: number, month: number) => Observable<Record<string, number>> {
     switch (this.type) {
       case 'Quality':
-        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId, this.useApi);
       case 'Cost':
-        return (y, m) => this.costService.getMonthData(y, m);
+        return (y, m) => this.costService.getMonthData(y, m,this.nodeId, this.useApi);
       case 'Delivery':
-        return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId);
+        return (y, m) => this.deliveryService.getMonthData(y, m, this.nodeId, this.useApi);
       case 'People':
-        return (y, m) => this.costService.getMonthData(y, m);
+        return (y, m) => this.costService.getMonthData(y, m,this.nodeId, this.useApi);
       default:
-        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId);
+        return (y, m) => this.qualityService.getMonthData(y, m, this.nodeId, this.useApi);
     }
   }
 
@@ -99,9 +169,24 @@ export class CalendarComponent implements OnInit {
 
     this.fetchData(year, month).subscribe({
       next: (response) => {
-        this.productionData = {...this.productionData, ...response};
+        const nextProductionData: Record<string, { value: number | ''; comments: CommentTask[] }> = { ...this.productionData };
+
+        for (const [dateKey, value] of Object.entries(response)) {
+          // Only fill in from API if there's no manual override in productionData
+          if (!nextProductionData[dateKey] || nextProductionData[dateKey].value === CalendarComponent.EMPTY_VALUE) {
+            const existingComments = nextProductionData[dateKey]?.comments ?? [];
+            const nextValue = Number(value);
+            nextProductionData[dateKey] = {
+              value: Number.isFinite(nextValue) ? nextValue : 0,
+              comments: existingComments,
+            };
+          }
+        }
+
+        this.productionData = nextProductionData;
         this.loadedMonths.add(monthKey);
         this.isLoading = false;
+        this.syncCommentBoardFromProductionData();
         console.log(`${ this.type }: data loaded for ${ monthKey }`, this.productionData);
       },
       error: (error) => {
@@ -158,8 +243,8 @@ export class CalendarComponent implements OnInit {
     return `${ this.months[this.currentMonth] } ${ this.currentYear }`;
   }
 
-  calculateDay(production: number | undefined): string {
-    if (production === undefined) return 'no-data';
+  calculateDay(production: number | '' | undefined): string {
+    if (production === undefined || production === '') return 'no-data';
     if (production <= this.thresholdBad) return 'bad';
     if (production >= this.thresholdGood) return 'good';
     return 'ok';
@@ -167,35 +252,66 @@ export class CalendarComponent implements OnInit {
 
   getDayStatus(day: number): string {
     const key = this.getDateKey(day);
-    return this.calculateDay(this.productionData[key]);
+    return this.calculateDay(this.productionData[key]?.value);
   }
 
-  private loadComments(): void {
-    this.commentsService.getComments(this.type).subscribe({
-      next: (tasks) => {
-        this.commentBoard.columns[0].tasks = tasks.map((t) => ({
-          ...t,
-          createdAt: t.createdAt ? new Date(t.createdAt) : new Date(),
-        }));
-        this.appendAiCommentIfNeeded();
-      },
-      error: () => {
-        this.appendAiCommentIfNeeded();
-      }
+  onCommentBoardChange(event: { columns: { tasks: CommentTask[] }[] }): void {
+    const tasks = event.columns[0]?.tasks ?? [];
+    this.commentBoard.columns[0].tasks = tasks;
+    this.syncProductionDataComments(tasks);
+    this.saveToApi();
+  }
+
+  isSelectedDay(day: number): boolean {
+    return day === this.today.getDate() && this.currentMonth === this.today.getMonth() && this.currentYear === this.today.getFullYear();
+  }
+
+  onDayClick(day: number, event: MouseEvent) {
+    if (this.useApi) return;
+
+    const key = this.getDateKey(day);
+
+    if (this.selected.has(key)) {
+      this.selected.delete(key);
+    } else {
+      this.selected.add(key);
+    }
+
+    if (this.selected.size > 0) {
+      this.popupPosition = { x: event.clientX, y: event.clientY };
+      this.popupVisible = true;
+    } else {
+      this.popupVisible = false;
+    }
+  }
+
+  isSelected(day: number): boolean {
+    return this.selected.has(this.getDateKey(day));
+  }
+
+  cancelSelection() {
+    this.selected.clear();
+    this.popupVisible = false;
+  }
+
+  applyStatus(status: 'good' | 'ok' | 'bad') {
+    const valueMap = {
+      good: this.thresholdGood,
+      ok: (this.thresholdGood + this.thresholdBad) / 2,
+      bad: this.thresholdBad
+    };
+
+    this.selected.forEach((key) => {
+      this.productionData[key] = {
+        value: valueMap[status],
+        comments: this.productionData[key]?.comments ?? [],
+      };
     });
+
+    this.saveToApi();
+    this.cancelSelection();
   }
 
-  onCommentBoardChange(board: CommentBoard): void {
-    const tasks = board.columns[0]?.tasks ?? [];
-    const sanitized = tasks.map((t) => ({
-      ...t,
-      createdAt: t.createdAt instanceof Date ? t.createdAt.toISOString() : t.createdAt,
-    }));
-
-    this.commentsService.saveComments(this.type, sanitized).subscribe({
-      error: (err) => console.error('Failed to save comments', err),
-    });
-  }
 
   private getDateKey(day: number): string {
     const y = this.currentYear;
@@ -251,6 +367,49 @@ export class CalendarComponent implements OnInit {
 
     column.tasks.push(newTask);
     this.onCommentBoardChange(this.commentBoard);
+  }
+
+  private syncProductionDataComments(tasks: CommentTask[]): void {
+    const nextData: Record<string, { value: number | ''; comments: CommentTask[] }> = {};
+
+    for (const [dayKey, entry] of Object.entries(this.productionData)) {
+      nextData[dayKey] = {
+        value: entry.value,
+        comments: [],
+      };
+    }
+
+    for (const task of tasks) {
+      if (!task?.dayKey) {
+        continue;
+      }
+
+      if (!nextData[task.dayKey]) {
+        nextData[task.dayKey] = { value: CalendarComponent.EMPTY_VALUE, comments: [] };
+      }
+
+      nextData[task.dayKey].comments.push({
+        ...task,
+        createdAt: task.createdAt instanceof Date ? task.createdAt : new Date(task.createdAt),
+      });
+    }
+
+    this.productionData = nextData;
+    this.syncCommentBoardFromProductionData();
+  }
+
+  private syncCommentBoardFromProductionData(): void {
+    const tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    this.commentBoard.columns[0].tasks = tasks;
+  }
+
+  private normalizeValue(rawValue: unknown): number | '' {
+    if (rawValue === '' || rawValue === null || rawValue === undefined) {
+      return CalendarComponent.EMPTY_VALUE;
+    }
+
+    const numeric = Number(rawValue);
+    return Number.isFinite(numeric) ? numeric : CalendarComponent.EMPTY_VALUE;
   }
 }
 

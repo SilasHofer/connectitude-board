@@ -10,6 +10,7 @@ import { LayoutSelectionService } from '../services/layout-selection.service';
 import { OpenLayoutsService } from '../services/localstorage.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { LayoutActionsService } from '../services/layout-actions.service';
 import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navigation-point';
 
 @Component({
@@ -46,6 +47,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
     private layoutSelectionService: LayoutSelectionService,
     private api: ApiService,
     private router: Router,
+    private actions: LayoutActionsService,
     private openLayoutsService: OpenLayoutsService
   ) {
   }
@@ -72,6 +74,7 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   showNewForm(type: LayoutStep): void {
     if (type === 'layout') {
+      this.actions.triggerNewLayout();
       this.router.navigate(['/dashboard'], {
         queryParams: { openSaveModal: 'true', returnTo: 'select' }
       });

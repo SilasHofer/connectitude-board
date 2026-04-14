@@ -1,6 +1,9 @@
 using Api.Data;
+using Api.Extensions;
+using Api.Hubs;
 using Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
@@ -24,8 +27,22 @@ namespace api.Controllers
             public float PosY { get; set; }
             public float Width { get; set; }
             public float Height { get; set; }
-            public string? Comment { get; set; }
             public Dictionary<string, object?> Inputs { get; set; } = new();
+            public List<WidgetCalendarDataDto>? CalendarData { get; set; } = null;
+            public JsonElement? ProductionData { get; set; } = null;
+        }
+
+        public sealed class WidgetCalendarDataBatchDto
+        {
+            public string WidgetTempId { get; set; } = string.Empty; // temp id from frontend, string for flexibility
+            public List<WidgetCalendarDataDto> Data { get; set; } = new();
+        }
+
+        public sealed class WidgetCalendarDataDto
+        {
+            public string Date { get; set; } = string.Empty; // ISO string
+            public string Value { get; set; } = string.Empty;
+            public string? Comment { get; set; }
         }
 
         public sealed class LayoutDto
@@ -39,11 +56,23 @@ namespace api.Controllers
             public List<WidgetDto> Widgets { get; set; } = new();
         }
 
-        private readonly CBoardsContext _context;
+        public sealed class LayoutUpdateDto
+        {
+            [System.Text.Json.Serialization.JsonPropertyName("id")]
+            public int? Id { get; set; }
+            public string? Name { get; set; }
+            public string? DisplayName { get; set; }
+            public List<int>? BoardIds { get; set; }
+            public List<WidgetDto>? Widgets { get; set; }
+        }
 
-        public LayoutController(CBoardsContext context)
+        private readonly CBoardsContext _context;
+        private readonly IHubContext<RemoteControlHub> _hub;
+
+        public LayoutController(CBoardsContext context, IHubContext<RemoteControlHub> hub)
         {
             _context = context;
+            _hub = hub;
         }
 
         // GET api/layout
@@ -77,7 +106,7 @@ namespace api.Controllers
             }
 
             var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(layout, inputLookup));
+            return Ok(await ToDetailedDtoAsync(layout, inputLookup));
         }
 
         // // GET api/layout/{name}
@@ -113,7 +142,7 @@ namespace api.Controllers
             }
 
             var inputLookup = await BuildInputLookupAsync(layout.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(layout, inputLookup));
+            return Ok(await ToDetailedDtoAsync(layout, inputLookup));
         }
 
         // POST api/layout
@@ -134,6 +163,7 @@ namespace api.Controllers
             if (await _context.Layouts.AnyAsync(l => l.Name == request.Name))
                 return Conflict($"Layout '{request.Name}' already exists.");
 
+
             var mappedWidgets = MapWidgets(request.Widgets);
             var boards = request.BoardIds.Any() ? _context.Boards.Where(b => request.BoardIds.Contains(b.Id)).ToList() : new List<Board>();
             var layout = new Layout
@@ -143,6 +173,7 @@ namespace api.Controllers
                 Boards = boards,
                 Widgets = mappedWidgets.Select(item => item.Widget).ToList()
             };
+
 
             _context.Layouts.Add(layout);
             await _context.SaveChangesAsync();
@@ -160,13 +191,13 @@ namespace api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "Could not reload created layout.");
 
             var inputLookup = await BuildInputLookupAsync(createdLayout.Widgets.Select(widget => widget.Id));
-            return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, ToDto(createdLayout, inputLookup));
+            return CreatedAtAction(nameof(GetByName), new { name = createdLayout.Name }, await ToDetailedDtoAsync(createdLayout, inputLookup));
         }
 
         // PUT api/layout/{name}
         // Updates layout by name. Returns 404 if layout doesn't exist (triggers frontend to create).
         [HttpPut("{name}")]
-        public async Task<ActionResult<LayoutDto>> UpdateByName(string name, LayoutDto request)
+        public async Task<ActionResult<LayoutDto>> UpdateByName(string name, LayoutUpdateDto request, [FromQuery] bool broadcast = false)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return BadRequest("Layout name is required.");
@@ -187,33 +218,57 @@ namespace api.Controllers
             if (existing == null)
                 return NotFound();
 
-            // Update existing layout
-            existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
+            // Update only fields present in request body.
+            if (request.Name != null)
+            {
+                if (string.IsNullOrWhiteSpace(request.Name))
+                    return BadRequest("Layout name cannot be empty when provided.");
+                existing.Name = request.Name;
+            }
 
-            await SyncLayoutBoards(existing, request.BoardIds);
+            if (request.DisplayName != null)
+            {
+                existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName)
+                    ? existing.DisplayName
+                    : request.DisplayName;
+            }
 
-            // Replace widgets: remove old, add new
-            _context.Widgets.RemoveRange(existing.Widgets);
-            var mappedWidgets = MapWidgets(request.Widgets);
-            existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
+            if (request.BoardIds != null)
+            {
+                await SyncLayoutBoards(existing, request.BoardIds);
+            }
 
-            await _context.SaveChangesAsync();
-            SaveWidgetInputs(mappedWidgets);
-            await _context.SaveChangesAsync();
+            if (request.Widgets != null)
+            {
+                // Replace widgets only when widgets are provided.
+                _context.Widgets.RemoveRange(existing.Widgets);
+                var mappedWidgets = MapWidgets(request.Widgets);
+                existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
+
+                await _context.SaveChangesAsync();
+                SaveWidgetInputs(mappedWidgets);
+                await _context.SaveChangesAsync();
+            }
+            else
+            {
+                await _context.SaveChangesAsync();
+            }
 
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(existing, inputLookup));
+            var dto = await ToDetailedDtoAsync(existing, inputLookup);
+            if (broadcast) await _hub.NotifyLayoutUpdated(existing.Name, dto);
+            return Ok(dto);
         }
 
         // PUT api/layout/{id}
         // Replaces the widget list for the layout
         [HttpPut("{id:int}")]
-        public async Task<ActionResult<LayoutDto>> Update(int id, LayoutDto request)
+        public async Task<ActionResult<LayoutDto>> Update(int id, LayoutUpdateDto request, [FromQuery] bool broadcast = false)
         {
-            if (id != request.Id)
+            if (request.Id.HasValue && id != request.Id.Value)
                 return BadRequest("ID in URL must match ID in body.");
 
-            if (request.BoardIds.Any())
+            if (request.BoardIds?.Any() == true)
             {
                 var missing = request.BoardIds.Where(id => !_context.Boards.Any(b => b.Id == id)).ToList();
                 if (missing.Any())
@@ -228,22 +283,41 @@ namespace api.Controllers
             if (existing == null)
                 return NotFound();
 
-            await SyncLayoutBoards(existing, request.BoardIds);
+            if (request.Name != null)
+            {
+                if (string.IsNullOrWhiteSpace(request.Name))
+                    return BadRequest("Layout name cannot be empty when provided.");
+                existing.Name = request.Name;
+            }
 
-            existing.Name = request.Name;
-            existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? existing.DisplayName : request.DisplayName;
+            if (request.DisplayName != null)
+            {
+                existing.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName)
+                    ? existing.DisplayName
+                    : request.DisplayName;
+            }
 
-            // Replace widgets: remove old, add new
-            _context.Widgets.RemoveRange(existing.Widgets);
-            var mappedWidgets = MapWidgets(request.Widgets);
-            existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
+            if (request.BoardIds != null)
+            {
+                await SyncLayoutBoards(existing, request.BoardIds);
+            }
 
+            if (request.Widgets != null)
+            {
+                // Replace widgets only when widgets are provided.
+                _context.Widgets.RemoveRange(existing.Widgets);
+                var mappedWidgets = MapWidgets(request.Widgets);
+                existing.Widgets = mappedWidgets.Select(item => item.Widget).ToList();
 
+                await _context.SaveChangesAsync();
 
-            await _context.SaveChangesAsync();
-
-            SaveWidgetInputs(mappedWidgets);
-            await _context.SaveChangesAsync();
+                SaveWidgetInputs(mappedWidgets);
+                await _context.SaveChangesAsync();
+            }
+            else
+            {
+                await _context.SaveChangesAsync();
+            }
 
             existing = await _context.Layouts
                 .AsNoTracking()
@@ -255,7 +329,9 @@ namespace api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "Could not reload updated layout.");
 
             var inputLookup = await BuildInputLookupAsync(existing.Widgets.Select(widget => widget.Id));
-            return Ok(ToDto(existing, inputLookup));
+            var dto = await ToDetailedDtoAsync(existing, inputLookup);
+            if (broadcast) await _hub.NotifyLayoutUpdated(existing.Name, dto);
+            return Ok(dto);
         }
 
         // DELETE api/layout/{name}
@@ -297,6 +373,7 @@ namespace api.Controllers
 
         private static LayoutDto ToDto(Layout layout, Dictionary<int, Dictionary<string, object?>> inputLookup)
         {
+            // This method is now only used for POST/PUT, not GET
             return new LayoutDto
             {
                 Id = layout.Id,
@@ -310,12 +387,37 @@ namespace api.Controllers
                     PosY = widget.PosY,
                     Width = widget.Width,
                     Height = widget.Height,
-                    Comment = widget.Comment,
                     Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
                         ? inputs
-                        : new Dictionary<string, object?>()
+                        : new Dictionary<string, object?>(),
+                    CalendarData = null
                 }).ToList()
             };
+        }
+
+        private Task<LayoutDto> ToDetailedDtoAsync(Layout layout, Dictionary<int, Dictionary<string, object?>> inputLookup)
+        {
+            var widgets = layout.Widgets.Select(widget => new WidgetDto
+            {
+                Type = widget.Type,
+                PosX = widget.PosX,
+                PosY = widget.PosY,
+                Width = widget.Width,
+                Height = widget.Height,
+                Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
+                    ? inputs
+                    : new Dictionary<string, object?>(),
+                CalendarData = null
+            }).ToList();
+
+            return Task.FromResult(new LayoutDto
+            {
+                Id = layout.Id,
+                Name = layout.Name,
+                DisplayName = string.IsNullOrWhiteSpace(layout.DisplayName) ? layout.Name : layout.DisplayName,
+                BoardIds = layout.Boards?.Select(b => b.Id).ToList() ?? new List<int>(),
+                Widgets = widgets
+            });
         }
 
         private async Task SyncLayoutBoards(Layout layout, IEnumerable<int>? boardIds)

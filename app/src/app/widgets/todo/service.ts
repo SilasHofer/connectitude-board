@@ -3,7 +3,7 @@ import { BehaviorSubject, firstValueFrom } from "rxjs";
 import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
 import { Column, Task, TodoBoard, User, DEFAULT_TODO_USERS, createDefaultTodoBoard } from "./todo.models";
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class TodoService {
   private readonly layoutStorageKey = 'dashboard-layouts';
   private readonly boardSubject = new BehaviorSubject<TodoBoard | null>(null);
@@ -43,6 +43,10 @@ export class TodoService {
     const board = boardData ?? createDefaultTodoBoard();
     this.boardSubject.next(board);
     return board;
+  }
+
+  setBoard(board: TodoBoard): void {
+    this.boardSubject.next(board);
   }
 
   async moveTask(taskId: string, fromColumnId: string, toColumnId: string, newIndex: number): Promise<void> {
@@ -130,15 +134,13 @@ export class TodoService {
     await this.saveBoard(board);
   }
 
+  private updateTaskOrders(column: Column): void {
+    column.tasks.forEach((task: Task, index: number) => { task.order = index; });
+  }
+
   private async saveBoard(board: TodoBoard): Promise<void> {
     this.boardSubject.next(board);
     await this.persistBoard(this.clone(board));
-  }
-
-  private updateTaskOrders(column: Column): void {
-    column.tasks.forEach((task: Task, index: number) => {
-      task.order = index;
-    });
   }
 
   private async persistBoard(board: TodoBoard): Promise<void> {
@@ -166,10 +168,10 @@ export class TodoService {
 
     const payload = this.toLayoutDto(layoutId, layout);
     try {
-      await firstValueFrom(this.api.updateLayout(payload.name, payload));
+      await firstValueFrom(this.api.updateLayout(payload.name, payload, true));
     } catch (error: any) {
       if (error?.status === 404) {
-        await firstValueFrom(this.api.createLayout(payload));
+        await firstValueFrom(this.api.createLayout(payload, true));
         return;
       }
 
