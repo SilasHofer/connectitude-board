@@ -1,11 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Api.Data;
+using Api.Extensions;
+using Api.Hubs;
 using Api.Models;
+using Api.Repositories;
 using Api.Services.AI.Abstractions;
 using Api.Services.AI.Models;
 using Api.Services.AI.Prompts;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -38,6 +43,8 @@ namespace Api.Services.AI.Implementations
         private readonly IAiKernelFactory _kernelFactory;
         private readonly IWidgetCatalog _catalog;
         private readonly IAiValidator _validator;
+        private readonly WidgetStateRepositoryRegistry _widgetStateRegistry;
+        private readonly IHubContext<RemoteControlHub> _hub;
         private readonly ILogger<AiWidgetOrchestrator> _logger;
 
         public AiWidgetOrchestrator(
@@ -45,12 +52,16 @@ namespace Api.Services.AI.Implementations
             IAiKernelFactory kernelFactory,
             IWidgetCatalog catalog,
             IAiValidator validator,
+            WidgetStateRepositoryRegistry widgetStateRegistry,
+            IHubContext<RemoteControlHub> hub,
             ILogger<AiWidgetOrchestrator> logger)
         {
             _context = context;
             _kernelFactory = kernelFactory;
             _catalog = catalog;
             _validator = validator;
+            _widgetStateRegistry = widgetStateRegistry;
+            _hub = hub;
             _logger = logger;
         }
 
@@ -147,6 +158,12 @@ namespace Api.Services.AI.Implementations
 
                 // 10. Reload layout → build LayoutDto
                 var updatedLayout = await ReloadLayoutDtoAsync(layout.Id, ct);
+
+                // Keep live subscribers in sync with AI-driven changes.
+                if (updatedLayout != null)
+                {
+                    await TryNotifyLayoutUpdatedAsync(layout.Name, updatedLayout);
+                }
 
                 var finalMessage = messages.Count == 1
                     ? messages[0]
@@ -491,7 +508,16 @@ namespace Api.Services.AI.Implementations
             }
 
             if (!string.IsNullOrWhiteSpace(action.Comment))
-                mergedInputs["aiComment"] = action.Comment;
+            {
+                if (TryGetWidgetStateCommentTarget(layout, widget, mergedInputs, out var stateType, out var stateWidgetId, out var stateBoardId))
+                {
+                    await AppendCommentToWidgetStateAsync(stateType, stateBoardId, stateWidgetId, action.Comment!);
+                }
+                else
+                {
+                    mergedInputs["aiComment"] = action.Comment;
+                }
+            }
 
             // Fill any still-missing keys with catalog defaults
             var entry = _catalog.Get(widget.Type ?? "");
@@ -648,6 +674,126 @@ namespace Api.Services.AI.Implementations
             }
 
             return result;
+        }
+
+        private static bool TryGetWidgetStateCommentTarget(
+            Layout layout,
+            Widget widget,
+            Dictionary<string, object?> mergedInputs,
+            out string widgetType,
+            out string widgetId,
+            out string boardId)
+        {
+            widgetType = string.Empty;
+            widgetId = string.Empty;
+            boardId = layout.Id.ToString();
+
+            var rawType = widget.Type ?? string.Empty;
+            if (string.Equals(rawType, "green-cross", StringComparison.OrdinalIgnoreCase))
+            {
+                widgetType = "green-cross";
+            }
+            else if (rawType.StartsWith("calendar-", StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(rawType, "calendar", StringComparison.OrdinalIgnoreCase))
+            {
+                widgetType = "calendar";
+            }
+            else
+            {
+                return false;
+            }
+
+            if (mergedInputs.TryGetValue("widgetId", out var widgetIdValue))
+            {
+                var parsedId = ParseInputString(widgetIdValue);
+                if (!string.IsNullOrWhiteSpace(parsedId))
+                {
+                    widgetId = parsedId;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private async Task AppendCommentToWidgetStateAsync(
+            string widgetType,
+            string boardId,
+            string widgetId,
+            string comment)
+        {
+            var repo = _widgetStateRegistry.Get(widgetType);
+            if (repo == null)
+                return;
+
+            var existingJson = await repo.GetAsync(boardId, widgetId);
+            var root = !string.IsNullOrWhiteSpace(existingJson)
+                ? JsonNode.Parse(existingJson!) as JsonObject ?? new JsonObject()
+                : new JsonObject();
+
+            var dayKey = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            var dayNode = root[dayKey] as JsonObject ?? new JsonObject();
+            dayNode["value"] ??= string.Empty;
+
+            var commentsNode = dayNode["comments"] as JsonArray ?? new JsonArray();
+            var normalized = comment.Trim();
+            var exists = commentsNode.Any(node =>
+            {
+                var title = node?["title"]?.GetValue<string>();
+                return !string.IsNullOrWhiteSpace(title)
+                    && string.Equals(title.Trim(), normalized, StringComparison.OrdinalIgnoreCase);
+            });
+
+            if (!exists)
+            {
+                commentsNode.Add(new JsonObject
+                {
+                    ["id"] = $"ai-comment-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                    ["title"] = normalized,
+                    ["description"] = string.Empty,
+                    ["dayKey"] = dayKey,
+                    ["order"] = commentsNode.Count,
+                    ["createdAt"] = DateTime.UtcNow.ToString("O"),
+                });
+            }
+
+            dayNode["comments"] = commentsNode;
+            root[dayKey] = dayNode;
+
+            await repo.SaveAsync(boardId, widgetId, root.ToJsonString());
+
+            var payload = JsonSerializer.Deserialize<JsonElement>(root.ToJsonString());
+            await _hub.NotifyWidgetUpdated(boardId, widgetType, nodeId: widgetId, data: payload, widgetId: widgetId);
+        }
+
+        private async Task TryNotifyLayoutUpdatedAsync(string layoutName, LayoutDto updatedLayout)
+        {
+            try
+            {
+                await _hub.NotifyLayoutUpdated(layoutName, updatedLayout);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to broadcast layout update for layout '{LayoutName}'", layoutName);
+            }
+        }
+
+        private static string? ParseInputString(object? value)
+        {
+            if (value == null)
+                return null;
+
+            if (value is string text)
+                return text;
+
+            if (value is JsonElement element)
+            {
+                if (element.ValueKind == JsonValueKind.String)
+                    return element.GetString();
+                return element.ToString();
+            }
+
+            return value.ToString();
         }
 
         private async Task<LayoutDto?> ReloadLayoutDtoAsync(int layoutId, CancellationToken ct)

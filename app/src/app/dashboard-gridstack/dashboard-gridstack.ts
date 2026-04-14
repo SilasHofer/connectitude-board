@@ -1133,6 +1133,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.aiLoading = false;
         this.aiLastResponse = response;
         if (response.success && response.updatedLayout) {
+          // Suppress the next SignalR LayoutUpdated event since we are applying the direct response.
+          this.suppressNextLayoutUpdate = true;
           this.applyRemoteLayout(response.updatedLayout);
         }
       },
