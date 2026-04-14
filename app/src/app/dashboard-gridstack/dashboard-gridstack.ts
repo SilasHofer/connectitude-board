@@ -1278,8 +1278,8 @@ ATTENDANCE_CONTEXT:
         const baseInputs = { ...(meta.defaultInputs ?? {}), ...(widget.inputs ?? {}), widgetId };
         const newWidget: WidgetConfig = {
           id: widgetId,
-          x: 0,
-          y: this.getNextYPosition(),
+          x: widget.posX ?? 0,
+          y: widget.posY ?? this.getNextYPosition(),
           w: widget.defaultW ?? meta.defaultW ?? 8,
           h: widget.defaultH ?? meta.defaultH ?? 5,
           componentType: widget.componentType,
