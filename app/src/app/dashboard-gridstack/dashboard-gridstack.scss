@@ -162,10 +162,10 @@
 }
 
 .grid-stack {
-  min-height: 600px;
-  background: transparent;
   width: 100%;
-  min-width: 900px;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
 }
 
 .grid-stack-item-content {

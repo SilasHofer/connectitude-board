@@ -9,8 +9,8 @@ export class ProducedUnitsService {
   }
 
   producedUnitsData(nodeId: Signal<number | undefined>) {
-    const current = this.producedUnits(nodeId, 1);
-    const previous = this.producedUnits(nodeId, 2);
+    const current = this.producedUnits(nodeId, 0);
+    const previous = this.producedUnits(nodeId, 1);
 
     const trend = computed<'up' | 'down' | 'neutral'>(() => {
       if (!current.hasValue() || !previous.hasValue()) {

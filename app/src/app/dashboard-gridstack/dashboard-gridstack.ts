@@ -86,14 +86,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'produced-units': {
       label: 'Produced Units',
       defaultInputs: {metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', target: 90000},
-      defaultW: 4,
-      defaultH: 5,
+      defaultW: 7,
+      defaultH: 7,
     },
     'green-cross': {
       label: 'Green Cross',
       defaultInputs: {commentToggle: true},
       defaultW: 4,
-      defaultH: 11,
+      defaultH: 9,
     },
     'calendar-quality': {
       label: 'Quality',
@@ -620,25 +620,31 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   private applyRemoteLayout(layout: LayoutDto): void {
-    const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
-      id: `widget-${ index + 1 }`,
-      x: widget.posX,
-      y: widget.posY,
-      w: widget.width,
-      h: widget.height,
-      componentType: widget.type ?? undefined,
-      inputs: (() => {
-        const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
-          ? widget.inputs as Record<string, any>
-          : this.getDefaultInputsForType(widget.type) ?? {};
+    const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => {
+      const type = widget.type ?? undefined;
+      const meta = type ? this.widgetMetadata[type] : undefined;
+      const width = widget.width ?? meta?.defaultW ?? 8;
+      const height = widget.height ?? meta?.defaultH ?? 5;
+      return {
+        id: `widget-${ index + 1 }`,
+        x: widget.posX,
+        y: widget.posY,
+        w: meta ? Math.max(width, meta.defaultW ?? width) : width,
+        h: meta ? Math.max(height, meta.defaultH ?? height) : height,
+        componentType: type,
+        inputs: (() => {
+          const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
+            ? widget.inputs as Record<string, any>
+            : this.getDefaultInputsForType(widget.type) ?? {};
 
-        if (widget.comment && !fromApi['aiComment']) {
-          fromApi['aiComment'] = widget.comment;
-        }
+          if (widget.comment && !fromApi['aiComment']) {
+            fromApi['aiComment'] = widget.comment;
+          }
 
-        return fromApi;
-      })(),
-    }));
+          return fromApi;
+        })(),
+      };
+    });
 
     this.applyLocalLayout(layout.name, widgets);
 
