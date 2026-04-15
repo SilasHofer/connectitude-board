@@ -3,7 +3,7 @@ import { BehaviorSubject, firstValueFrom } from "rxjs";
 import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
 import { Column, Task, TodoBoard, User, DEFAULT_TODO_USERS, createDefaultTodoBoard } from "./todo.models";
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class TodoService {
   private readonly layoutStorageKey = 'dashboard-layouts';
   private readonly boardSubject = new BehaviorSubject<TodoBoard | null>(null);
@@ -136,9 +136,7 @@ export class TodoService {
   }
 
   private updateTaskOrders(column: Column): void {
-    column.tasks.forEach((task: Task, index: number) => {
-      task.order = index;
-    });
+    column.tasks.forEach((task: Task, index: number) => { task.order = index; });
   }
 
   private async persistBoard(board: TodoBoard): Promise<void> {

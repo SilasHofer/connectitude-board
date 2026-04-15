@@ -3,7 +3,7 @@ import { BehaviorSubject, firstValueFrom, Observable } from "rxjs";
 import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
 import { AuditItem, FiveSBoard, TaskDefinition, createDefaultFiveSCustomBoard } from "./five-s";
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class FiveSService {
   private readonly layoutStorageKey = 'dashboard-layouts';
   private readonly boardSubjects = new Map<string, BehaviorSubject<FiveSBoard | null>>();
@@ -188,6 +188,8 @@ export class FiveSService {
     } catch {
       return {};
     }
+
+    await this.saveBoard(board);
   }
 
   private writeStore(store: Record<string, any>): void {

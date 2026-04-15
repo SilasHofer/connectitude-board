@@ -1,50 +1,45 @@
 import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, firstValueFrom } from "rxjs";
 import { AuditItem, FiveSBoard } from "./five-s";
+import { WidgetStateService } from "../../services/widget-state.service";
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class FiveSService {
-  private readonly STORAGE_KEY = '5s-board';
-  private boardSubject = new BehaviorSubject<FiveSBoard | null>(null);
+  private readonly widgetType = 'five-s';
+  private boardId = '';
+  private widgetId = '';
 
+  private boardSubject = new BehaviorSubject<FiveSBoard | null>(null);
   board$ = this.boardSubject.asObservable();
 
+  constructor(private widgetStateService: WidgetStateService) {}
+
+  init(boardId: string, widgetId: string): void {
+    this.boardId = boardId;
+    this.widgetId = widgetId;
+  }
+
   async loadBoard(): Promise<FiveSBoard> {
-    try {
-      // Simulate API call
-      await this.delay(1000);
+    const saved = await firstValueFrom(
+      this.widgetStateService.get<FiveSBoard>(this.widgetType, this.boardId, this.widgetId)
+    );
 
-      const saved = localStorage.getItem(this.STORAGE_KEY);
-      if (saved) {
-        const board = JSON.parse(saved);
-        // Convert date strings back to Date obj
-        board.auditItems.forEach((item: AuditItem) => {
-          item.date = new Date(item.date);
-        });
-        this.boardSubject.next(board);
-        return board;
-      }
+    const board: FiveSBoard = saved?.auditItems ? saved : { id: '1', name: '5S', auditItems: [] };
+    board.auditItems.forEach(item => { item.date = new Date(item.date); });
+    this.boardSubject.next(board);
+    return board;
+  }
 
-      // Default board
-      const defaultBoard: FiveSBoard = {
-        id: '1',
-        name: '5S',
-        auditItems: []
-      };
-
-      this.boardSubject.next(defaultBoard);
-      return defaultBoard;
-    } catch (error) {
-      console.error('Failed to load board:', error);
-      throw error;
-    }
+  setBoard(board: FiveSBoard): void {
+    const withDates = { ...board, auditItems: board.auditItems.map(i => ({ ...i, date: new Date(i.date) })) };
+    this.boardSubject.next(withDates);
   }
 
   private async saveBoard(board: FiveSBoard): Promise<void> {
-    // Simulate API call
-    await this.delay(500);
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(board));
-    this.boardSubject.next({...board});
+    await firstValueFrom(
+      this.widgetStateService.save<FiveSBoard>(this.widgetType, this.boardId, this.widgetId, board)
+    );
+    this.boardSubject.next({ ...board });
   }
 
   async addAuditItem(area: string, scores: AuditItem['scores'], notes?: string): Promise<void> {
@@ -70,45 +65,29 @@ export class FiveSService {
   }
 
   async editAuditItem(itemId: string, area: string, scores: AuditItem['scores'], notes?: string): Promise<void> {
-    try {
-      const board = this.boardSubject.value;
-      if (!board) return;
+    const board = this.boardSubject.value;
+    if (!board) return;
 
-      const item = board.auditItems.find(i => i.id === itemId);
-      if (item) {
-        item.area = area;
-        item.scores = scores;
-        item.notes = notes;
-        item.date = new Date();
-      }
-
-      await this.saveBoard(board);
-    } catch (error) {
-      console.error('Failed to edit audit item:', error);
-      throw error;
+    const item = board.auditItems.find(i => i.id === itemId);
+    if (item) {
+      item.area = area;
+      item.scores = scores;
+      item.notes = notes;
+      item.date = new Date();
     }
+
+    await this.saveBoard(board);
   }
 
   async deleteAuditItem(itemId: string): Promise<void> {
-    try {
-      const board = this.boardSubject.value;
-      if (!board) return;
+    const board = this.boardSubject.value;
+    if (!board) return;
 
-      const itemIndex = board.auditItems.findIndex(i => i.id === itemId);
-      if (itemIndex >= 0) {
-        board.auditItems.splice(itemIndex, 1);
-      }
-
-      await this.saveBoard(board);
-    } catch (error) {
-      console.error('Failed to delete audit item:', error);
-      throw error;
+    const itemIndex = board.auditItems.findIndex(i => i.id === itemId);
+    if (itemIndex >= 0) {
+      board.auditItems.splice(itemIndex, 1);
     }
-  }
 
-  // TODO: REMOVE WHEN API CALL IS IMPLEMENTED
-  // Just to simulate API delay, can be removed when real API is implemented
-  private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    await this.saveBoard(board);
   }
 }

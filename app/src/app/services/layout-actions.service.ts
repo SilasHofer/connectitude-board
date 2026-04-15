@@ -30,6 +30,12 @@ export class LayoutActionsService {
   }
 
   triggerNewLayout() {
+    const keys = [
+      'calenderData',
+      'dashboard-layouts',
+      'last-layout-id',
+    ];
+    keys.forEach(key => localStorage.removeItem(key));
     this.newLayoutSubject.next();
   }
 

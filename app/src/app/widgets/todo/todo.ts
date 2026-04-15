@@ -35,12 +35,14 @@ enum LoadingState {
 @Component({
   selector: 'app-todo',
   standalone: true,
+  providers: [TodoService, WidgetLiveUpdatesService],
   imports: [CommonModule, ButtonModule, CdkDropListGroup, CdkDropList, CdkDrag, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, MultiSelectModule],
   templateUrl: './todo.html',
   styleUrl: './todo.scss',
 })
 export class Todo extends BaseWidget implements OnInit, OnDestroy {
   private todoService = inject(TodoService);
+  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('TODO');
@@ -113,6 +115,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {

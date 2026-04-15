@@ -30,9 +30,10 @@
   width: 100%;
 }
 
-/* PrimeNG p-button has internal sizing; force equal heights for both actions. */
+/* PrimeNG p-button has internal sizing; force equal heights for action buttons. */
 :host ::ng-deep .choices .p-button.cancel-btn,
-:host ::ng-deep .choices .p-button.add-nav-btn {
+:host ::ng-deep .choices .p-button.add-nav-btn,
+:host ::ng-deep .choices .p-button.delete-btn {
   height: 4vh;
   min-height: 4vh;
 
@@ -63,11 +64,15 @@
   padding-bottom: 1rem;
 }
 
-:host ::ng-deep .cancel-btn {
+:host ::ng-deep .cancel-btn,
+:host ::ng-deep .delete-btn {
   padding-top: 1rem;
   padding-bottom: 1rem;
 }
 
+:host ::ng-deep .delete-btn {
+  min-width: 100px;
+}
 
 button {
   border: none;

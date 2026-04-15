@@ -3,6 +3,11 @@
 @use 'gridstack/dist/gridstack.min.css' as *;
 @import 'primeicons/primeicons.css';
 
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 .widget {
   background-color: #EFEFEF;
   border-radius: 0.8rem;

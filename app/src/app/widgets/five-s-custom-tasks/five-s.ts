@@ -10,6 +10,7 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',
@@ -59,12 +60,14 @@ export function createDefaultFiveSCustomBoard(boardId: string): FiveSBoard {
 @Component({
   selector: 'app-five-s-custom-tasks',
   standalone: true,
+  providers: [FiveSService, WidgetLiveUpdatesService],
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
 })
 export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
+  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S Custom');
@@ -138,7 +141,9 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
 
   async ngOnInit() {
-    this.fiveSService.getBoard$(this.widgetId)
+    this.fiveSService.init(this.boardId(), this.widgetId());
+
+    this.fiveSService.getBoard$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(board => {
         this.board = board;
@@ -149,11 +154,21 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
       });
 
     this.loadData();
+
+    this.liveUpdates.connectForWidget({
+      boardId: this.boardId(),
+      widgetId: this.widgetId(),
+      widgetType: 'five-s-custom-tasks',
+      onUpdate: (payload) => {
+        if (payload) this.fiveSService.setBoard(payload as FiveSBoard);
+      }
+    }).catch(err => console.warn('[FiveSCustomTasks] Realtime connection failed', err));
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {
@@ -224,7 +239,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   async addItem() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.addAuditItem(this.widgetId, this.newArea, this.newTaskDefinitions, this.newScores, this.newNotes);
+      await this.fiveSService.addAuditItem(this.newArea, this.newTaskDefinitions, this.newScores, this.newNotes);
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {
@@ -262,7 +277,6 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
       this.loadingState = LoadingState.Loading;
 
       await this.fiveSService.editAuditItem(
-        this.widgetId,
         item.id,
         this.newArea,
         this.newTaskDefinitions,
@@ -284,7 +298,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.deleteAuditItem(this.widgetId, item.id);
+      await this.fiveSService.deleteAuditItem(item.id);
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {

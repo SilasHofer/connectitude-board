@@ -31,6 +31,7 @@
                     [existingItem]="editingItem"
                     (formClosed)="hideNewForm()"
                     (itemAdded)="onItemAdded($event)"
+                    (itemDeleted)="onItemDeleted($event)"
                   />
                 </div>
               } @else {
@@ -96,6 +97,7 @@
                     [existingItem]="editingItem"
                     (formClosed)="hideNewForm()"
                     (itemAdded)="onItemAdded($event)"
+                    (itemDeleted)="onItemDeleted($event)"
                   />
                 </div>
               } @else {
@@ -167,6 +169,7 @@
                     [existingItem]="editingItem"
                     (formClosed)="hideNewForm()"
                     (itemAdded)="onItemAdded($event)"
+                    (itemDeleted)="onItemDeleted($event)"
                   />
                 </div>
               } @else {
@@ -241,6 +244,7 @@
                     [existingItem]="editingItem"
                     (formClosed)="hideNewForm()"
                     (itemAdded)="onItemAdded($event)"
+                    (itemDeleted)="onItemDeleted($event)"
                   />
                 </div>
               } @else {

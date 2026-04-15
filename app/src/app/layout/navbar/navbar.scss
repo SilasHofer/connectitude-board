@@ -26,29 +26,27 @@
   right: 0;
   display: flex;
   flex-direction: row;
-  background-color: #ffffff;
+  background-color: $white;
   align-items: center;
   gap: 0.5rem;
   padding: 3px 12px;
   font-family: $font;
-  color: #3E3E3D;
-  border-bottom: 1px solid #4BAEE2;
+  border-bottom: 1px solid $blue;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .layout-list {
   display: flex;
   flex: 1 1 auto;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  margin-left: 0.5rem;
+  padding: 6px 0;
+  margin: 0 0 0 0.5rem;
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
-  scrollbar-color: #4baee2 transparent;
+  scrollbar-color: $blue transparent;
   white-space: nowrap;
 }
 
@@ -57,16 +55,12 @@
 }
 
 .layout-list::-webkit-scrollbar-thumb {
-  background-color: #4baee2;
+  background-color: $blue;
   border-radius: 999px;
 }
 
 .layout-list::-webkit-scrollbar-track {
   background: transparent;
-}
-
-img {
-  size: 1rem;
 }
 
 .container a {
@@ -81,18 +75,19 @@ img {
 
 .layout-chip {
   display: inline-flex;
+  position: relative;
   align-items: center;
   flex: 0 0 auto;
-  border: 1px solid #4baee2;
+  border: 1px solid $blue;
   border-radius: 8px;
-  background-color: #f0f8ff;
+  background-color: $light-white;
   margin: 2px 0;
   padding: 4px 7px;
   gap: 2px;
   min-height: 28px;
   min-width: 0;
   max-width: 140px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .layout-link {
@@ -147,9 +142,9 @@ img {
 
 .layout-add {
   border: none;
-  background-color: #4baee2;
+  background-color: $dark-blue;
   border-radius: 6px;
-  color: #fff;
+  color: $white;
   font-weight: 700;
   width: 24px;
   height: 24px;
@@ -306,4 +301,26 @@ img {
 
 .rc-trigger-btn + .rc-trigger-btn {
   margin-left: 0;
+}
+
+
+.layout-viewing-badge {
+  display: none;
+  position: absolute;
+  top: -8px;
+  left: 4px;
+  background: #1386d4;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.layout-chip:has(.layout-link.active) .layout-viewing-badge {
+  display: block;
 }

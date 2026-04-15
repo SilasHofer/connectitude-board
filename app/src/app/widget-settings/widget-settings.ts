@@ -37,6 +37,7 @@ export const WIDGET_METADATA: Record<string, {
   'calendar-quality': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'Quality', editable: false},
       nodeId: 18555,
       thresholdBad: 80,
@@ -49,6 +50,7 @@ export const WIDGET_METADATA: Record<string, {
   }, 'calendar-cost': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'Cost', editable: false},
       thresholdBad: 80,
       thresholdGood: 100,
@@ -60,6 +62,7 @@ export const WIDGET_METADATA: Record<string, {
   }, 'calendar-delivery': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'Delivery', editable: false},
       nodeId: 18555,
       thresholdBad: 80,
@@ -72,6 +75,7 @@ export const WIDGET_METADATA: Record<string, {
   'calendar-people': {
     inputs: {
       commentToggle: true,
+      useApi: true,
       type: {value: 'People', editable: false},
       nodeId: 18555,
       thresholdBad: 80,
@@ -81,7 +85,20 @@ export const WIDGET_METADATA: Record<string, {
       colorBad: '#EF5350'
     }, defaultW: 4, defaultH: 10
   },
-  'sqcdp': {defaultW: 20, defaultH: 12},
+  'sqcdp': {
+    defaultW: 20,
+    defaultH: 12,
+    inputs: {
+      nodeId: 18555,
+      thresholdBad: 80,
+      thresholdGood: 100,
+      colorOverrideEnabled: { value: false, editable: false },
+      colorGood: '#82C341',
+      colorOk: '#FFEE00',
+      colorBad: '#EF5350',
+      commentToggle: true
+    }
+  },
   'three-week-attendance': {inputs: {showTasks: true, showRoles: true}, defaultW: 16, defaultH: 7},
   'todo': {defaultW: 10, defaultH: 4},
   'five-s': {defaultW: 10, defaultH: 7},
@@ -170,13 +187,12 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
   private getCurrentInputs(): Record<string, any> {
     const fields = this.widgetFields?.fields ?? [];
     const colorOverrideEnabled = this.widgetFields?.colorOverrideEnabled ?? false;
-    return fields.length
-      ? Object.fromEntries(
-        fields
-          .filter(f => f.type !== 'color' || colorOverrideEnabled)
-          .map(f => [f.key, f.value])
-      )
-      : {};
+    if (!fields.length) return {};
+
+    return {
+      ...Object.fromEntries(fields.map(f => [f.key, f.value])),
+      colorOverrideEnabled,
+    };
   }
 
   private destroyPreview() {

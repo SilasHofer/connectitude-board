@@ -16,6 +16,25 @@
 
   </div>
 
+  <div class="template-section">
+    <div class="template-header">
+      <h2>Templates</h2>
+    </div>
+    <div class="template-grid">
+      <div
+        *ngFor="let template of templates"
+        class="template-card"
+        [class.active]="selectedTemplate === template.name"
+        (click)="selectTemplate(template)">
+        <h4>{{ template.name }}</h4>
+        <p>{{ template.description }}</p>
+        <div class="template-tags">
+          <span *ngFor="let tag of template.tags">{{ tag }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- WIDGETS GROUPED BY CATEGORY -->
   <div *ngFor="let category of categoriesArray" class="category-section">
     <h2>{{ category }}</h2>
