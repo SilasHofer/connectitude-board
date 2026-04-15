@@ -1,31 +1,30 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { forkJoin, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
-import { Router } from '@angular/router';
-import { LayoutActionsService } from '../services/layout-actions.service';
-import { LayoutRendererService } from '../services/layout-renderer.service';
-import { WidgetDeleteService } from '../services/widget-delete.service';
-import { WidgetSettingsModalService } from '../services/widget-settings-modal';
-import { WrapperComponent } from '../widgets/wrapper/wrapper';
-import { OpenLayoutsService } from '../services/localstorage.service';
-import { ActivatedRoute } from '@angular/router';
-import { WarningPopup } from '../components/warning-popup/warning-popup';
-import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
 import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
+import { WarningPopup } from '../components/warning-popup/warning-popup';
+import { AiCommandResponse, ApiService, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
 import { GridReferenceService } from '../services/grid-reference.service';
+import { LayoutActionsService } from '../services/layout-actions.service';
+import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
+import { LayoutRendererService } from '../services/layout-renderer.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
+import { OpenLayoutsService } from '../services/localstorage.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
-import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
-import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
-import { DEFAULT_TODO_USERS, createDefaultTodoBoard } from '../widgets/todo/todo.models';
+import { WidgetDeleteService } from '../services/widget-delete.service';
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
+import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
+import { createDefaultTodoBoard, DEFAULT_TODO_USERS } from '../widgets/todo/todo.models';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 
 interface WidgetConfig {
@@ -1322,6 +1321,6 @@ ATTENDANCE_CONTEXT:
   onWidgetSettingsChanged(widget: any, inputs: Record<string, any>): void {
     widget.inputs = inputs;
     this.cdr.detectChanges();
-    this.saveLayout();
+    this.saveLayout(undefined, true);  // broadcast=true to notify other clients
   }
 }
