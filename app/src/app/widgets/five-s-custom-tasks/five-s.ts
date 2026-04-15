@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, OnDestroy, OnInit } from '@angular/core';
+import { Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil } from 'rxjs';
@@ -30,6 +30,7 @@ export interface TaskDefinition {
   name: string;
   category: FiveSCategory;
   order: number;
+  comment?: string;
 }
 
 export interface FiveSBoard {
@@ -47,6 +48,14 @@ export interface AuditItem {
   date: Date;
 }
 
+export function createDefaultFiveSCustomBoard(boardId: string): FiveSBoard {
+  return {
+    id: boardId,
+    name: '5S Audit Board',
+    auditItems: [],
+  };
+}
+
 @Component({
   selector: 'app-five-s-custom-tasks',
   standalone: true,
@@ -60,12 +69,15 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
 
   readonly title = input<string>('5S Custom');
   readonly configuredWidgetId = input<string>('');
+  readonly boardData = input<FiveSBoard | null>(null);
+  readonly layoutId = input<string | null>(null);
+  readonly widgetInstanceId = input<string | null>(null);
 
   private _widgetId: string = '';
 
   get widgetId(): string {
     if (!this._widgetId) {
-      this._widgetId = this.configuredWidgetId() || `widget-${ Date.now() }-${ Math.random().toString(36).substr(2, 9) }`;
+      this._widgetId = this.widgetInstanceId() || this.configuredWidgetId() || `widget-${ Date.now() }-${ Math.random().toString(36).substr(2, 9) }`;
     }
     return this._widgetId;
   }
@@ -93,6 +105,16 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
     {key: 'standardize', label: 'Standardize (Seiketsu)'},
     {key: 'sustain', label: 'Sustain (Shitsuke)'}
   ];
+
+  constructor() {
+    super();
+
+    effect(() => {
+      const widgetId = this.widgetId;
+      this.fiveSService.setPersistenceContext(widgetId, this.layoutId(), this.widgetInstanceId() ?? widgetId);
+      void this.fiveSService.loadBoard(widgetId, this.boardData());
+    });
+  }
 
   get loading(): boolean {
     return this.loadingState === LoadingState.Loading;
@@ -137,7 +159,7 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   async loadData() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.loadBoard(this.widgetId);
+      await this.fiveSService.loadBoard(this.widgetId, this.boardData());
     } catch (error) {
       console.error('Failed to load 5S board:', error);
       this.loadingState = LoadingState.Error;

@@ -122,6 +122,13 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine("16. For TODO create, prefer operation=create with title, optional description, optional assignees, and optional status.");
             sb.AppendLine("17. For TODO text/status/assignee changes, use operation=update and include only the fields being changed, plus matchText or taskId to identify the task.");
             sb.AppendLine("18. For TODO deletion, use operation=delete with matchText or taskId. Do NOT delete the widget unless the user explicitly asks to delete the widget.");
+            sb.AppendLine("19. For 5S custom-task item management inside an existing five-s-custom-tasks widget, use an update action with inputs.fiveSAction.");
+            sb.AppendLine("20. inputs.fiveSAction supports these operations:");
+            sb.AppendLine("    - createAudit: create a whole audit entry (area/station + tasks). Shape: {\"operation\":\"createAudit\",\"area\":\"station name\",\"notes\":\"optional\",\"tasks\":[{\"name\":\"task name\",\"category\":\"sort|setInOrder|shine|standardize|sustain\",\"score\":1-5,\"comment\":\"optional\"}]}");
+            sb.AppendLine("    - create: add a single task to an existing audit. Shape: {\"operation\":\"create\",\"title\":\"task name\",\"category\":\"sort|setInOrder|shine|standardize|sustain\",\"area\":\"optional existing audit area\"}");
+            sb.AppendLine("    - update: edit task name, category, or comment. Shape: {\"operation\":\"update\",\"matchText\":\"text to find task\",\"title\":\"new name\",\"category\":\"new category\",\"comment\":\"new comment\"}");
+            sb.AppendLine("21. Use operation=createAudit when the user says 'add an audit', 'create an audit', or names an area/station (e.g. 'morning shift', 'line 1'). Include at least one task per 5S category. If the user says 'random parameters', invent realistic tasks and scores.");
+            sb.AppendLine("22. Use operation=create (single task) only when adding a task to an existing audit. Use operation=update for renaming or commenting on an existing task.");
             
             sb.AppendLine("=== RULES - DEFAULT SETTINGS");
             sb.AppendLine("If user asks for widgets related to a standup, include the following widgets: SQCDP as the main performance overview, Three Week Attendance (with Roles & Tasks) to show staffing and responsibilities, Produced Units to track output vs target, and TODO to track ongoing and carryover actions. Keep the layout simple and optimized for a 10–15 minute review.");
@@ -206,6 +213,18 @@ namespace Api.Services.AI.Prompts
             sb.AppendLine();
             sb.AppendLine("TODO delete task example — \"Delete inspect press 2\":");
             sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"todo\",\"inputs\":{\"todoAction\":{\"operation\":\"delete\",\"matchText\":\"Inspect press 2\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("5S createAudit example — \"Add a 5S audit called Morning Shift with random parameters\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"five-s-custom-tasks\",\"inputs\":{\"fiveSAction\":{\"operation\":\"createAudit\",\"area\":\"Morning Shift\",\"notes\":\"Weekly check\",\"tasks\":[{\"name\":\"Remove unused tools\",\"category\":\"sort\",\"score\":4},{\"name\":\"Label storage bins\",\"category\":\"setInOrder\",\"score\":3},{\"name\":\"Wipe down workstation\",\"category\":\"shine\",\"score\":5},{\"name\":\"Update checklist\",\"category\":\"standardize\",\"score\":3},{\"name\":\"Weekly audit review\",\"category\":\"sustain\",\"score\":4}]}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("5S create item example — \"Add label shelves to the Shine column in the 5S widget\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"five-s-custom-tasks\",\"inputs\":{\"fiveSAction\":{\"operation\":\"create\",\"title\":\"Label shelves\",\"category\":\"shine\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("5S edit item example — \"Rename label shelves to label storage shelves\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"five-s-custom-tasks\",\"inputs\":{\"fiveSAction\":{\"operation\":\"update\",\"matchText\":\"Label shelves\",\"title\":\"Label storage shelves\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
+            sb.AppendLine();
+            sb.AppendLine("5S comment example — \"Add comment use yellow tape to label storage shelves\":");
+            sb.AppendLine("  {\"type\":\"update\",\"widgetType\":\"five-s-custom-tasks\",\"inputs\":{\"fiveSAction\":{\"operation\":\"update\",\"matchText\":\"Label storage shelves\",\"comment\":\"Use yellow tape\"}},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");
             sb.AppendLine();
             sb.AppendLine("Move example — \"Move the todo widget below quality\":");
             sb.AppendLine("  {\"type\":\"move\",\"widgetType\":\"todo\",\"semanticPosition\":\"below_quality\",\"inputs\":{},\"position\":{\"posX\":null,\"posY\":null,\"width\":null,\"height\":null}}");

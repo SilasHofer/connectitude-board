@@ -25,6 +25,7 @@ import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { DEFAULT_TODO_USERS, createDefaultTodoBoard } from '../widgets/todo/todo.models';
+import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
 
 
 interface WidgetConfig {
@@ -170,6 +171,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: '5S with Custom Tasks',
       defaultW: 10,
       defaultH: 7,
+      defaultInputs: { boardData: createDefaultFiveSCustomBoard('') },
     },
 
     'label-text-input': {

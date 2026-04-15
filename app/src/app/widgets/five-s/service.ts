@@ -55,6 +55,7 @@ export class FiveSService {
       const newItem: AuditItem = {
         id: `item-${ Date.now() }`,
         area,
+        taskDefinitions: [],
         scores,
         notes,
         date: new Date()

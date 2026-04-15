@@ -1,129 +1,200 @@
 import { Injectable } from "@angular/core";
-import { BehaviorSubject, Observable } from "rxjs";
-import { AuditItem, FiveSBoard, TaskDefinition } from "./five-s";
+import { BehaviorSubject, firstValueFrom, Observable } from "rxjs";
+import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
+import { AuditItem, FiveSBoard, TaskDefinition, createDefaultFiveSCustomBoard } from "./five-s";
 
 @Injectable({ providedIn: 'root' })
 export class FiveSService {
-  private readonly STORAGE_KEY_PREFIX = '5s-custom-board-';
-  private boardSubjects = new Map<string, BehaviorSubject<FiveSBoard | null>>();
+  private readonly layoutStorageKey = 'dashboard-layouts';
+  private readonly boardSubjects = new Map<string, BehaviorSubject<FiveSBoard | null>>();
+  private readonly persistenceContexts = new Map<string, { layoutId: string | null; widgetInstanceId: string | null }>();
+
+  constructor(private api: ApiService) {}
 
   getBoard$(boardId: string): Observable<FiveSBoard | null> {
-    if (!this.boardSubjects.has(boardId)) {
-      this.boardSubjects.set(boardId, new BehaviorSubject<FiveSBoard | null>(null));
+    return this.getBoardSubject(boardId).asObservable();
+  }
+
+  setPersistenceContext(boardId: string, layoutId?: string | null, widgetInstanceId?: string | null): void {
+    this.persistenceContexts.set(boardId, {
+      layoutId: layoutId ?? null,
+      widgetInstanceId: widgetInstanceId ?? null,
+    });
+  }
+
+  async loadBoard(boardId: string, boardData?: FiveSBoard | null): Promise<FiveSBoard> {
+    const board = this.normalizeBoard(boardId, boardData ?? createDefaultFiveSCustomBoard(boardId));
+    this.getBoardSubject(boardId).next(board);
+    return board;
+  }
+
+  async addAuditItem(
+    boardId: string,
+    area: string,
+    taskDefinitions: TaskDefinition[],
+    scores: Record<string, number>,
+    notes?: string
+  ): Promise<void> {
+    const board = this.getBoardSubject(boardId).value;
+    if (!board) return;
+
+    board.auditItems.push({
+      id: `item-${Date.now()}`,
+      area,
+      taskDefinitions: this.clone(taskDefinitions),
+      scores: this.clone(scores),
+      notes,
+      date: new Date()
+    });
+
+    await this.saveBoard(boardId, board);
+  }
+
+  async editAuditItem(
+    boardId: string,
+    itemId: string,
+    area: string,
+    taskDefinitions: TaskDefinition[],
+    scores: Record<string, number>,
+    notes?: string
+  ): Promise<void> {
+    const board = this.getBoardSubject(boardId).value;
+    if (!board) return;
+
+    const item = board.auditItems.find(entry => entry.id === itemId);
+    if (item) {
+      item.area = area;
+      item.taskDefinitions = this.clone(taskDefinitions);
+      item.scores = this.clone(scores);
+      item.notes = notes;
+      item.date = new Date();
     }
-    return this.boardSubjects.get(boardId)!.asObservable();
+
+    await this.saveBoard(boardId, board);
+  }
+
+  async deleteAuditItem(boardId: string, itemId: string): Promise<void> {
+    const board = this.getBoardSubject(boardId).value;
+    if (!board) return;
+
+    const itemIndex = board.auditItems.findIndex(entry => entry.id === itemId);
+    if (itemIndex >= 0) {
+      board.auditItems.splice(itemIndex, 1);
+    }
+
+    await this.saveBoard(boardId, board);
+  }
+
+  private async saveBoard(boardId: string, board: FiveSBoard): Promise<void> {
+    this.getBoardSubject(boardId).next(board);
+    await this.persistBoard(boardId, this.clone(board));
+  }
+
+  private async persistBoard(boardId: string, board: FiveSBoard): Promise<void> {
+    const context = this.persistenceContexts.get(boardId);
+    if (!context?.layoutId || !context.widgetInstanceId) {
+      return;
+    }
+
+    const store = this.readStore();
+    const layout = store[context.layoutId];
+    const widget = layout?.widgets?.find((entry: any) => entry.id === context.widgetInstanceId);
+    if (!layout || !widget) {
+      return;
+    }
+
+    widget.inputs = {
+      ...(widget.inputs ?? {}),
+      boardData: this.clone(board),
+      layoutId: context.layoutId,
+      widgetInstanceId: context.widgetInstanceId,
+    };
+
+    this.writeStore(store);
+
+    const payload = this.toLayoutDto(context.layoutId, layout);
+    try {
+      await firstValueFrom(this.api.updateLayout(payload.name, payload));
+    } catch (error: any) {
+      if (error?.status === 404) {
+        await firstValueFrom(this.api.createLayout(payload));
+        return;
+      }
+
+      throw error;
+    }
   }
 
   private getBoardSubject(boardId: string): BehaviorSubject<FiveSBoard | null> {
     if (!this.boardSubjects.has(boardId)) {
       this.boardSubjects.set(boardId, new BehaviorSubject<FiveSBoard | null>(null));
     }
+
     return this.boardSubjects.get(boardId)!;
   }
 
-  async loadBoard(boardId: string): Promise<FiveSBoard> {
-    try {
-      // Simulate API call
-      await this.delay(1000);
+  private normalizeBoard(boardId: string, board: FiveSBoard): FiveSBoard {
+    const normalized = this.clone(board);
+    normalized.id = normalized.id || boardId;
+    normalized.name = normalized.name || '5S Audit Board';
+    normalized.auditItems = (normalized.auditItems ?? []).map(item => ({
+      ...item,
+      taskDefinitions: (item.taskDefinitions ?? []).map(task => ({ ...task })),
+      scores: { ...(item.scores ?? {}) },
+      date: item.date ? new Date(item.date) : new Date(),
+    }));
 
-      const storageKey = this.STORAGE_KEY_PREFIX + boardId;
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const board = JSON.parse(saved);
-        // Convert date strings back to Date obj
-        board.auditItems.forEach((item: AuditItem) => {
-          item.date = new Date(item.date);
-        });
-        this.getBoardSubject(boardId).next(board);
-        return board;
+    return normalized;
+  }
+
+  private toLayoutDto(layoutId: string, layout: any): LayoutDto {
+    const layoutName = layout?.name || `Layout ${layoutId}`;
+    return {
+      name: layoutName,
+      displayName: layoutName,
+      widgets: (layout?.widgets ?? []).map((widget: any) => this.toLayoutWidgetDto(widget)),
+    };
+  }
+
+  private toLayoutWidgetDto(widget: any): LayoutWidgetDto {
+    const sanitizedInputs = this.sanitizeInputs(widget?.inputs ?? {});
+    const aiComment = sanitizedInputs['aiComment'];
+
+    return {
+      type: widget?.componentType ?? null,
+      posX: widget?.x ?? 0,
+      posY: widget?.y ?? 0,
+      width: widget?.w ?? 1,
+      height: widget?.h ?? 1,
+      comment: typeof aiComment === 'string' ? aiComment : null,
+      inputs: sanitizedInputs,
+    };
+  }
+
+  private sanitizeInputs(inputs: Record<string, unknown>): Record<string, unknown> {
+    return Object.entries(inputs).reduce<Record<string, unknown>>((acc, [key, value]) => {
+      if (key === 'layoutId' || key === 'widgetInstanceId' || value === undefined) {
+        return acc;
       }
 
-      // Default board
-      const defaultBoard: FiveSBoard = {
-        id: boardId,
-        name: '5S Audit Board',
-        auditItems: []
-      };
-
-      this.getBoardSubject(boardId).next(defaultBoard);
-      return defaultBoard;
-    } catch (error) {
-      console.error('Failed to load board:', error);
-      throw error;
-    }
+      acc[key] = value;
+      return acc;
+    }, {});
   }
 
-  private async saveBoard(boardId: string, board: FiveSBoard): Promise<void> {
-    // Simulate API call
-    await this.delay(500);
-    const storageKey = this.STORAGE_KEY_PREFIX + boardId;
-    localStorage.setItem(storageKey, JSON.stringify(board));
-    this.getBoardSubject(boardId).next({...board});
-  }
-
-  async addAuditItem(boardId: string, area: string, taskDefinitions: TaskDefinition[], scores: Record<string, number>, notes?: string): Promise<void> {
+  private readStore(): Record<string, any> {
     try {
-      const board = this.getBoardSubject(boardId).value;
-      if (!board) return;
-
-      const newItem: AuditItem = {
-        id: `item-${ Date.now() }`,
-        area,
-        taskDefinitions: JSON.parse(JSON.stringify(taskDefinitions)), // Deep copy
-        scores,
-        notes,
-        date: new Date()
-      };
-
-      board.auditItems.push(newItem);
-      await this.saveBoard(boardId, board);
-    } catch (error) {
-      console.error('Failed to add audit item:', error);
-      throw error;
+      return JSON.parse(localStorage.getItem(this.layoutStorageKey) || '{}');
+    } catch {
+      return {};
     }
   }
 
-  async editAuditItem(boardId: string, itemId: string, area: string, taskDefinitions: TaskDefinition[], scores: Record<string, number>, notes?: string): Promise<void> {
-    try {
-      const board = this.getBoardSubject(boardId).value;
-      if (!board) return;
-
-      const item = board.auditItems.find(i => i.id === itemId);
-      if (item) {
-        item.area = area;
-        item.taskDefinitions = JSON.parse(JSON.stringify(taskDefinitions)); // Deep copy
-        item.scores = scores;
-        item.notes = notes;
-        item.date = new Date();
-      }
-
-      await this.saveBoard(boardId, board);
-    } catch (error) {
-      console.error('Failed to edit audit item:', error);
-      throw error;
-    }
+  private writeStore(store: Record<string, any>): void {
+    localStorage.setItem(this.layoutStorageKey, JSON.stringify(store));
   }
 
-  async deleteAuditItem(boardId: string, itemId: string): Promise<void> {
-    try {
-      const board = this.getBoardSubject(boardId).value;
-      if (!board) return;
-
-      const itemIndex = board.auditItems.findIndex(i => i.id === itemId);
-      if (itemIndex >= 0) {
-        board.auditItems.splice(itemIndex, 1);
-      }
-
-      await this.saveBoard(boardId, board);
-    } catch (error) {
-      console.error('Failed to delete audit item:', error);
-      throw error;
-    }
-  }
-
-  // TODO: REMOVE WHEN API CALL IS IMPLEMENTED
-  // Just to simulate API delay, can be removed when real API is implemented
-  private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+  private clone<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value)) as T;
   }
 }

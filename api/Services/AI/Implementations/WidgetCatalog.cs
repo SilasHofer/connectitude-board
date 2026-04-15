@@ -191,7 +191,15 @@ namespace Api.Services.AI.Implementations
                 DefaultWidth: 10,
                 DefaultHeight: 7,
                 RequiredInputs: new(),
-                OptionalInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("boardData", "object", "Structured 5S board data with audit items and task definitions.", new Dictionary<string, object?>
+                    {
+                        ["id"] = "",
+                        ["name"] = "5S Audit Board",
+                        ["auditItems"] = new List<object>()
+                    }),
+                },
                 Description: "5S audit scores (Sort, Set in Order, Shine, Standardize, Sustain).",
                 Aliases: new() { "5s", "five s", "5s audit", "workplace organization" }
             ),
@@ -202,7 +210,15 @@ namespace Api.Services.AI.Implementations
                 DefaultWidth: 10,
                 DefaultHeight: 7,
                 RequiredInputs: new(),
-                OptionalInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("boardData", "object", "Structured 5S custom-task board data with audit items and task definitions.", new Dictionary<string, object?>
+                    {
+                        ["id"] = "",
+                        ["name"] = "5S Audit Board",
+                        ["auditItems"] = new List<object>()
+                    }),
+                },
                 Description: "5S audit with custom task management.",
                 Aliases: new() { "5s custom", "five s custom", "5s with tasks", "5s custom tasks" }
             ),
