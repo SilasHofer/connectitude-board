@@ -10,7 +10,6 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',
@@ -60,14 +59,13 @@ export function createDefaultFiveSCustomBoard(boardId: string): FiveSBoard {
 @Component({
   selector: 'app-five-s-custom-tasks',
   standalone: true,
-  providers: [FiveSService, WidgetLiveUpdatesService],
+  providers: [FiveSService],
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
 })
 export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
-  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S Custom');
@@ -152,21 +150,11 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
       });
 
     this.loadData();
-
-    this.liveUpdates.connectForWidget({
-      boardId: this.layoutId() ?? '',
-      widgetId: this.widgetId,
-      widgetType: 'five-s-custom-tasks',
-      onUpdate: (payload) => {
-        if (payload) void this.fiveSService.loadBoard(this.widgetId, payload as FiveSBoard);
-      }
-    }).catch(err => console.warn('[FiveSCustomTasks] Realtime connection failed', err));
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
-    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {

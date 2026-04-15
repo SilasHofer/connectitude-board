@@ -114,10 +114,10 @@ export class FiveSService {
 
     const payload = this.toLayoutDto(context.layoutId, layout);
     try {
-      await firstValueFrom(this.api.updateLayout(payload.name, payload));
+      await firstValueFrom(this.api.updateLayout(payload.name, payload, true));
     } catch (error: any) {
       if (error?.status === 404) {
-        await firstValueFrom(this.api.createLayout(payload));
+        await firstValueFrom(this.api.createLayout(payload, true));
         return;
       }
 
