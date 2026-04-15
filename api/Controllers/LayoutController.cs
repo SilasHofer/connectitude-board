@@ -27,6 +27,7 @@ namespace api.Controllers
             public float PosY { get; set; }
             public float Width { get; set; }
             public float Height { get; set; }
+            public string? Comment { get; set; }
             public Dictionary<string, object?> Inputs { get; set; } = new();
             public List<WidgetCalendarDataDto>? CalendarData { get; set; } = null;
             public JsonElement? ProductionData { get; set; } = null;

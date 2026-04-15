@@ -19,6 +19,7 @@ import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Task, TodoBoard, User } from './todo.models';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',

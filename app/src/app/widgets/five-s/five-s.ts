@@ -18,9 +18,10 @@ import {
   createDefaultFiveSCustomBoard,
 } from '../five-s-custom-tasks/five-s';
 
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+
 // Re-export so existing imports don't break
 export type { FiveSBoard, AuditItem, TaskDefinition, FiveSCategory };
-import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',
@@ -129,13 +130,11 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     this.loadData();
 
     this.liveUpdates.connectForWidget({
-      boardId: this.boardId(),
-      widgetId: this.widgetId(),
+      boardId: this.layoutId() ?? '',
+      widgetId: this.widgetId,
       widgetType: 'five-s',
       onUpdate: (payload) => {
-        if (payload) {
-          this.fiveSService.setBoard(payload as FiveSBoard);
-        }
+        if (payload) void this.fiveSService.loadBoard(this.widgetId, payload as FiveSBoard);
       }
     }).catch(err => console.warn('[FiveS] Realtime connection failed', err));
   }

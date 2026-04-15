@@ -188,8 +188,6 @@ export class FiveSService {
     } catch {
       return {};
     }
-
-    await this.saveBoard(board);
   }
 
   private writeStore(store: Record<string, any>): void {

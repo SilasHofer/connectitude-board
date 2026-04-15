@@ -26,6 +26,7 @@ import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { DEFAULT_TODO_USERS, createDefaultTodoBoard } from '../widgets/todo/todo.models';
 import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
+import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 
 
 interface WidgetConfig {
