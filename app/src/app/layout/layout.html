@@ -1,5 +1,7 @@
 <div class="app-layout">
   <app-sidebar
+    [style.visibility]="isSelectRoute() ? 'hidden' : 'visible'"
+    [style.pointer-events]="isSelectRoute() ? 'none' : 'auto'"
     (saveLayout)="handleSaveLayout()"
     (loadLayout)="handleLoadLayout()"
   ></app-sidebar>

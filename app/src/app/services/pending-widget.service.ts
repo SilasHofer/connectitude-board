@@ -6,6 +6,8 @@ export interface PendingWidget {
   layoutId?: string;
   defaultW?: number;
   defaultH?: number;
+  posX?: number;
+  posY?: number;
 }
 
 @Injectable({

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CalendarComponent } from '../calendar/calendar';
 import { GreenCross } from '../green-cross/greencross';
@@ -16,5 +16,17 @@ import { GreenCross } from '../green-cross/greencross';
   }`]
 })
 export class SqcdpOverviewComponent {
-  // This widget composes existing SQCDP widgets (safety + calendars)
+  @Input() widgetId: string = 'sqcdp';
+  @Input() boardId: string = 'default';
+
+  @Input() nodeId = 0;
+  @Input() thresholdBad = 80;
+  @Input() thresholdGood = 100;
+
+  @Input() colorOverrideEnabled = false;
+  @Input() colorGood = '#82C341';
+  @Input() colorOk = '#FFEE00';
+  @Input() colorBad = '#EF5350';
+
+  @Input() commentToggle = true;
 }

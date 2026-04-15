@@ -1,12 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 
 import { TodoService } from './service';
+import { ApiService } from '../../services/api.service';
 
 describe('Service', () => {
   let service: TodoService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ApiService, useValue: { updateLayout: () => ({ subscribe() {} }), createLayout: () => ({ subscribe() {} }) } }
+      ]
+    });
     service = TestBed.inject(TodoService);
   });
 

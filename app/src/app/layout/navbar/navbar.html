@@ -9,6 +9,7 @@
            ariaCurrentWhenActive="page"></a>
       </li>
       <li *ngFor="let layout of openLayouts" class="layout-chip">
+        <span class="layout-viewing-badge">Viewing</span>
         <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
           {{ layout.name || ('Layout ' + layout.id) }}
         </a>
@@ -18,15 +19,17 @@
       </li>
       <li class="layout-chip add-chip">
         <button type="button" class="layout-add" aria-label="New layout"
-                (click)="actions.triggerNewLayout(); router.navigate(['/dashboard']);">+
+                (click)="addLayout()">+
         </button>
       </li>
     </ul>
 
     @if (currentBoardName()) {
-      <li class="rc-trigger-btn current-board-chip">
+      <a class="rc-trigger-btn current-board-chip"
+         [routerLink]="['/board-settings', 'board', currentBoardId()]"
+         title="Board settings">
         <span class="current-board">BOARD: {{ currentBoardName() }}</span>
-      </li>
+      </a>
     }
 
     <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
