@@ -89,17 +89,6 @@ export class Navbar implements OnInit, OnDestroy {
       })
     );
 
-    // Auto-restore session after page refresh (e.g. remote "Refresh" action).
-    // If a saved session exists, reconnect the board silently and start the handler.
-    const savedSession = this.sessionService.getSavedSessionId();
-    if (savedSession) {
-      this.boardHandler.start();
-      this.sessionService.connectAsBoard(savedSession).catch(() => {
-        // Session expired — clear it and let the QR overlay create a new one
-        this.sessionService.disconnect();
-      });
-    }
-
     // Always start the handler when the QR overlay is shown by default
     this.boardHandler.start();
   }

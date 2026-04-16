@@ -1,8 +1,10 @@
 /** A command sent from the mobile controller to the board. */
 export interface RemoteCommand {
   type:
+    | 'request-board-state'
     | 'navigate'
     | 'layout-action'
+    | 'ai-command'
     | 'widget-action'
     | 'cursor-move'
     | 'cursor-click'

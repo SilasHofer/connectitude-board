@@ -2,11 +2,8 @@ import { Injectable, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 import { BoardEvent, BoardStateUpdate, RemoteCommand } from '../models/remote-control.models';
-import { RemoteControlConfigService } from './remote-control-config.service';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
-
-const SESSION_STORAGE_KEY = 'rc-active-session';
 
 /**
  * Manages the SignalR connection for a remote-control session.
@@ -35,72 +32,92 @@ export class RemoteSessionService {
     return this._sessionId;
   }
 
-  constructor(private config: RemoteControlConfigService) {
+  constructor() {
   }
 
   /** Connect as the board display. */
   async connectAsBoard(sessionId: string): Promise<void> {
+    if (
+      this._role === 'board' &&
+      this._sessionId === sessionId &&
+      (this.status() === 'connecting' || this.status() === 'connected')
+    ) {
+      return;
+    }
+
     this._sessionId = sessionId;
     this._role = 'board';
-    await this.buildConnection();
 
-    this.connection!.on('ControllerConnected', () => {
-      this.controllerConnected.set(true);
-      this.controllerConnected$.next();
-    });
+    try {
+      await this.buildConnection();
 
-    this.connection!.on('ControllerDisconnected', () => {
+      this.connection!.on('ControllerConnected', () => {
+        this.controllerConnected.set(true);
+        this.controllerConnected$.next();
+      });
+
+      this.connection!.on('ControllerDisconnected', () => {
+        this.controllerConnected.set(false);
+        this.controllerDisconnected$.next();
+      });
+
+      this.connection!.on('RemoteCommand', (cmd: RemoteCommand) => {
+        this.remoteCommand$.next(cmd);
+      });
+
+      await this.connection!.start();
+      this.status.set('connected');
+      await this.connection!.invoke('JoinAsBoard', sessionId);
+
+    } catch (error) {
+      this.status.set('error');
+      this._sessionId = '';
+      this._role = null;
       this.controllerConnected.set(false);
-      this.controllerDisconnected$.next();
-    });
-
-    this.connection!.on('RemoteCommand', (cmd: RemoteCommand) => {
-      this.remoteCommand$.next(cmd);
-    });
-
-    await this.connection!.start();
-    this.status.set('connected');
-    await this.connection!.invoke('JoinAsBoard', sessionId);
-
-    // Persist so the board can rejoin after a page refresh
-    try {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, sessionId);
-    } catch {
-    }
-  }
-
-  /** Return saved session ID (if any) so callers can auto-restore after refresh. */
-  getSavedSessionId(): string | null {
-    try {
-      return sessionStorage.getItem(SESSION_STORAGE_KEY);
-    } catch {
-      return null;
+      throw error;
     }
   }
 
   /** Connect as the mobile controller. */
   async connectAsController(sessionId: string): Promise<void> {
+    if (
+      this._role === 'controller' &&
+      this._sessionId === sessionId &&
+      (this.status() === 'connecting' || this.status() === 'connected')
+    ) {
+      return;
+    }
+
     this._sessionId = sessionId;
     this._role = 'controller';
-    await this.buildConnection();
 
-    this.connection!.on('BoardState', (state: BoardStateUpdate) => {
-      this.boardState$.next(state);
-    });
+    try {
+      await this.buildConnection();
 
-    this.connection!.on('BoardDisconnected', () => {
+      this.connection!.on('BoardState', (state: BoardStateUpdate) => {
+        this.boardState$.next(state);
+      });
+
+      this.connection!.on('BoardDisconnected', () => {
+        this.boardConnected.set(false);
+        this.boardDisconnected$.next();
+      });
+
+      this.connection!.on('BoardEvent', (evt: BoardEvent) => {
+        this.boardEvent$.next(evt);
+      });
+
+      await this.connection!.start();
+      this.status.set('connected');
+      this.boardConnected.set(true);
+      await this.connection!.invoke('JoinAsController', sessionId);
+    } catch (error) {
+      this.status.set('error');
+      this._sessionId = '';
+      this._role = null;
       this.boardConnected.set(false);
-      this.boardDisconnected$.next();
-    });
-
-    this.connection!.on('BoardEvent', (evt: BoardEvent) => {
-      this.boardEvent$.next(evt);
-    });
-
-    await this.connection!.start();
-    this.status.set('connected');
-    this.boardConnected.set(true);
-    await this.connection!.invoke('JoinAsController', sessionId);
+      throw error;
+    }
   }
 
   /** Board sends an event to the controller (e.g. keyboard-focus). */
@@ -135,10 +152,6 @@ export class RemoteSessionService {
     this.boardConnected.set(false);
     this._sessionId = '';
     this._role = null;
-    try {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    } catch {
-    }
   }
 
   private async buildConnection(): Promise<void> {

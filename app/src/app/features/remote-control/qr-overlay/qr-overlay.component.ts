@@ -66,9 +66,9 @@ export class QrOverlayComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    // If the board already has an active session (e.g. after refresh), reuse it
-    const existingId = this.sessionService.getSavedSessionId();
-    if (existingId && this.sessionService.sessionId === existingId) {
+    // If the board already has an active connected session, reuse it.
+    const existingId = this.sessionService.sessionId;
+    if (existingId && this.sessionService.status() === 'connected') {
       // Already connected — just render the QR code for the existing session
       this.sessionId.set(existingId);
       const sub = this.configService.getControllerUrl(existingId).subscribe({

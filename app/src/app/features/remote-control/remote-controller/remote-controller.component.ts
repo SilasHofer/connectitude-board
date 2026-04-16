@@ -1,14 +1,16 @@
 import { Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ConnectionStatus, RemoteSessionService } from '../services/remote-session.service';
 import { BoardStateUpdate, LayoutSummary, RemoteCommand, WidgetSummary } from '../models/remote-control.models';
+import { AiCommandResponse } from '../../../services/api.service';
 
 @Component({
   selector: 'app-remote-controller',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './remote-controller.component.html',
   styleUrls: ['./remote-controller.component.scss'],
 })
@@ -18,6 +20,9 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   readonly errorMessage = signal('');
   readonly sessionId = signal('');
   readonly keyboardVisible = signal(false);
+  readonly aiVisible = signal(false);
+  readonly aiLoading = signal(false);
+  readonly aiResult = signal<AiCommandResponse | null>(null);
   readonly isDragging = signal(false);
   readonly showLayouts = signal(true);
   readonly showWidgets = signal(false);
@@ -26,6 +31,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   private subs: Subscription[] = [];
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private boardStateRequestTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly RECONNECT_INTERVAL_MS = 3000;
   private readonly MAX_RECONNECT_ATTEMPTS = 20;
 
@@ -61,6 +67,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   // ── Keyboard text tracking ─────────────────────────────────
   private keyboardText = '';
+  aiCommand = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -75,6 +82,10 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.session.boardState$.subscribe((state) => {
         this.boardState.set(state);
+        if (this.boardStateRequestTimer !== null) {
+          clearTimeout(this.boardStateRequestTimer);
+          this.boardStateRequestTimer = null;
+        }
       }),
       this.session.boardDisconnected$.subscribe(() => {
         this.errorMessage.set('Board disconnected. Reconnecting...');
@@ -85,6 +96,9 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
         if (evt.type === 'keyboard-focus') {
           this.keyboardVisible.set(true);
           setTimeout(() => this.keyboardInputRef?.nativeElement?.focus(), 50);
+        } else if (evt.type === 'ai-result') {
+          this.aiLoading.set(false);
+          this.aiResult.set((evt.payload as AiCommandResponse) ?? null);
         }
       })
     );
@@ -105,6 +119,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
       this.status.set('connected');
       this.errorMessage.set('');
       this.stopReconnect();
+      this.requestBoardState();
     } catch {
       this.status.set('error');
       this.errorMessage.set('Could not connect to session. It may have expired.');
@@ -123,6 +138,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
         await this.session.connectAsController(sessionId);
         this.status.set('connected');
         this.errorMessage.set('');
+        this.requestBoardState();
       } catch {
         this.startReconnect(sessionId, attempt + 1);
       }
@@ -144,6 +160,25 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   triggerAction(action: string): void {
     this.sendCommand({type: 'layout-action', payload: {action}});
+  }
+
+  toggleAi(): void {
+    const next = !this.aiVisible();
+    this.aiVisible.set(next);
+    if (next) {
+      this.aiResult.set(null);
+    }
+  }
+
+  submitAiCommand(): void {
+    const command = this.aiCommand.trim();
+    if (!command || this.aiLoading()) {
+      return;
+    }
+
+    this.aiLoading.set(true);
+    this.aiResult.set(null);
+    this.sendCommand({type: 'ai-command', payload: {command}});
   }
 
   triggerWidgetAction(widget: WidgetSummary, action: string): void {
@@ -345,6 +380,21 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     }
   }
 
+  private requestBoardState(): void {
+    this.sendCommand({type: 'request-board-state', payload: {}});
+
+    if (this.boardStateRequestTimer !== null) {
+      clearTimeout(this.boardStateRequestTimer);
+    }
+
+    this.boardStateRequestTimer = setTimeout(() => {
+      if (!this.boardState()) {
+        this.sendCommand({type: 'request-board-state', payload: {}});
+      }
+      this.boardStateRequestTimer = null;
+    }, 1200);
+  }
+
   private sendCommand(cmd: RemoteCommand): void {
     this.session.sendCommand(cmd).catch((err) => {
       console.error('Failed to send command', err);
@@ -353,6 +403,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.pendingMove) clearTimeout(this.pendingMove);
+    if (this.boardStateRequestTimer) clearTimeout(this.boardStateRequestTimer);
     this.clearLongPress();
     this.stopReconnect();
     this.subs.forEach((s) => s.unsubscribe());

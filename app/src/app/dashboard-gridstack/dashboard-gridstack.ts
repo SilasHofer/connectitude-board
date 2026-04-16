@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { forkJoin, of, Subscription, throwError } from 'rxjs';
+import { forkJoin, Observable, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { LayoutActionsService } from '../services/layout-actions.service';
 import { LayoutRendererService } from '../services/layout-renderer.service';
@@ -23,6 +23,7 @@ import { PendingWidgetService } from '../services/pending-widget.service';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { RemoteAiCommandService } from '../features/remote-control/services/remote-ai-command.service';
 
 
 interface WidgetConfig {
@@ -63,6 +64,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
+  private readonly remoteAiExecutor = (command: string) => this.executeAiCommand(command);
 
   constructor(
     private cdr: ChangeDetectorRef,
@@ -78,6 +80,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private pendingWidgetService: PendingWidgetService,
     private layoutSelection: LayoutSelectionService,
     private openLayoutsService: OpenLayoutsService,
+    private remoteAiCommands: RemoteAiCommandService,
   ) {
   }
 
@@ -196,6 +199,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
+    this.remoteAiCommands.registerExecutor(this.remoteAiExecutor);
     this.updateWidgetCounter();
     this.cdr.detectChanges();
 
@@ -312,6 +316,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.remoteAiCommands.unregisterExecutor(this.remoteAiExecutor);
     this.gridRef.setGrid(null);
     if (this.grid) {
       this.grid.off('change');
@@ -816,34 +821,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   onAiCommand(command: string) {
-    if (!this.currentLayoutId) return;
-
     this.aiLoading = true;
     this.aiLastResponse = null;
-    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
-
-    const payload = this.toLayoutDto(this.currentLayoutId);
-    const layoutName = payload.name;
-
-    // Ensure layout exists in DB (upsert), then send AI command
-    this.api.updateLayout(layoutName, payload).pipe(
-      catchError(err => {
-        if (err?.status === 404) {
-          return this.api.createLayout(payload);
-        }
-        return throwError(() => err);
-      }),
-      switchMap(() => {
-        const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
-        return this.api.interpretAiCommand({
-          layoutName,
-          command: commandWithRuntimeContext,
-          context: {
-            boardId: boardId ? Number(boardId) : undefined,
-          },
-        });
-      })
-    ).subscribe({
+    this.executeAiCommand(command).subscribe({
       next: (response) => {
         this.aiLoading = false;
         this.aiLastResponse = response;
@@ -861,6 +841,41 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         };
       },
     });
+  }
+
+  private executeAiCommand(command: string): Observable<AiCommandResponse> {
+    if (!this.currentLayoutId) {
+      return of({
+        message: 'You need to be in an active layout.',
+        success: false,
+        requiresClarification: false,
+        actions: [],
+      });
+    }
+
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
+    const payload = this.toLayoutDto(this.currentLayoutId);
+    const layoutName = payload.name;
+
+    // Ensure layout exists in DB (upsert), then send AI command.
+    return this.api.updateLayout(layoutName, payload).pipe(
+      catchError(err => {
+        if (err?.status === 404) {
+          return this.api.createLayout(payload);
+        }
+        return throwError(() => err);
+      }),
+      switchMap(() => {
+        const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
+        return this.api.interpretAiCommand({
+          layoutName,
+          command: commandWithRuntimeContext,
+          context: {
+            boardId: boardId ? Number(boardId) : undefined,
+          },
+        });
+      })
+    );
   }
 
   private enrichAiCommandWithAttendanceContext(command: string): string {
