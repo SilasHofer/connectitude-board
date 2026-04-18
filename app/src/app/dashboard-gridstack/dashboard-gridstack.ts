@@ -25,6 +25,7 @@ import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
+import { RemoteAiCommandService } from '../features/remote-control/services/remote-ai-command.service';
 import { DEFAULT_TODO_USERS, createDefaultTodoBoard } from '../widgets/todo/todo.models';
 
 
@@ -95,6 +96,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private layoutSelection: LayoutSelectionService,
     private openLayoutsService: OpenLayoutsService,
     private layoutLiveUpdates: LayoutLiveUpdatesService,
+    private remoteAiCommands: RemoteAiCommandService,
   ) {}
 
 
@@ -213,6 +215,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
+    this.remoteAiCommands.registerExecutor(this.remoteAiExecutor);
     const store = this.readStore();
     const layoutIds = Object.keys(store);
     if (layoutIds.length > 0) {
@@ -1105,12 +1108,40 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   onAiCommand(command: string) {
     this.aiLoading = true;
     this.aiLastResponse = null;
-    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
+    this.executeAiCommand(command).subscribe({
+      next: (response) => {
+        this.aiLoading = false;
+        this.aiLastResponse = response;
+        if (response.success && response.updatedLayout) {
+          this.applyRemoteLayout(response.updatedLayout);
+        }
+      },
+      error: (err) => {
+        this.aiLoading = false;
+        this.aiLastResponse = {
+          message: err?.error?.message || err?.message || 'Request failed.',
+          success: false,
+          requiresClarification: false,
+          actions: [],
+        };
+      },
+    });
+  }
 
+  private executeAiCommand(command: string): Observable<AiCommandResponse> {
+    if (!this.currentLayoutId) {
+      return of({
+        message: 'You need to be in an active layout.',
+        success: false,
+        requiresClarification: false,
+        actions: [],
+      });
+    }
+
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
     const payload = this.toLayoutDtoWithCalendarData(this.currentLayoutId);
     const layoutName = payload.name;
 
-    // Ensure layout exists in DB (upsert), then send AI command.
     return this.api.updateLayout(layoutName, payload).pipe(
       catchError(err => {
         if (err?.status === 404) {
