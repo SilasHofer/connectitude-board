@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -14,7 +14,7 @@ import { LayoutSelectionService } from '../services/layout-selection.service';
 @Component({
   selector: 'app-board-settings',
   standalone: true,
-  imports: [CommonModule, ButtonModule, DialogModule, MessageModule, LayoutPreviewComponent],
+  imports: [CommonModule, ButtonModule, DialogModule, MessageModule, LayoutPreviewComponent, RouterLink],
   templateUrl: './board-settings.html',
   styleUrl: './board-settings.scss',
 })
@@ -26,13 +26,21 @@ export class BoardSettings implements OnInit {
 
   board: BoardNode | null = null;
   availableLayouts: LayoutDto[] = [];
+  renameInput = '';
+  isRenaming = false;
 
   isLoading = false;
   loadError = false;
   isSaving = false;
   dialogVisible = false;
+  deleteDialogVisible = false;
+  isDeleting = false;
   saveError = '';
   saveSuccess = '';
+
+  get canRename(): boolean {
+    return !!this.board && !this.isRenaming && !!this.renameInput.trim() && this.renameInput.trim() !== this.board.name;
+  }
 
   selectedLayoutIds: number[] = [];
 
@@ -198,6 +206,68 @@ export class BoardSettings implements OnInit {
       });
   }
 
+  renameBoard(): void {
+    if (!this.board) {
+      return;
+    }
+
+    const name = this.renameInput.trim();
+    if (!name || name === this.board.name) {
+      return;
+    }
+
+    this.isRenaming = true;
+    this.saveError = '';
+    this.saveSuccess = '';
+
+    this.api.updateBoard(this.board.id, {name}).subscribe({
+      next: (updatedBoard) => {
+        this.board = updatedBoard;
+        this.renameInput = updatedBoard.name;
+        this.layoutSelection.setSelectedBoard({id: String(updatedBoard.id), name: updatedBoard.name});
+        this.saveSuccess = 'Board renamed';
+        this.isRenaming = false;
+      },
+      error: (error: unknown) => {
+        this.isRenaming = false;
+        this.saveError = this.getSaveErrorMessage(error);
+      },
+    });
+  }
+
+  openDeleteDialog(): void {
+    this.deleteDialogVisible = true;
+    this.saveError = '';
+    this.saveSuccess = '';
+  }
+
+  closeDeleteDialog(): void {
+    this.deleteDialogVisible = false;
+  }
+
+  confirmDeleteBoard(): void {
+    if (!this.board) {
+      return;
+    }
+
+    this.isDeleting = true;
+    this.saveError = '';
+    this.saveSuccess = '';
+
+    this.api.deleteBoard(this.board.name).subscribe({
+      next: () => {
+        this.isDeleting = false;
+        this.deleteDialogVisible = false;
+        this.layoutSelection.setSelectedBoard(null);
+        this.router.navigate(['/select']);
+      },
+      error: (error: unknown) => {
+        this.isDeleting = false;
+        this.saveError = this.getSaveErrorMessage(error);
+      },
+    });
+  }
+
   private fetchBoardSettings(boardId: number, preserveMessage = false): void {
     this.isLoading = true;
     this.loadError = false;
@@ -216,6 +286,7 @@ export class BoardSettings implements OnInit {
     }).subscribe({
       next: ({board, layouts}) => {
         this.board = board;
+        this.renameInput = board.name;
         this.availableLayouts = layouts;
         this.layoutSelection.setSelectedBoard({id: String(board.id), name: board.name});
         this.isLoading = false;

@@ -1,6 +1,6 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayoutRegistryService } from '../../services/layout-registry.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
@@ -13,6 +13,7 @@ import { QrOverlayComponent } from '../../features/remote-control/qr-overlay/qr-
 import { BoardRemoteHandlerService } from '../../features/remote-control/services/board-remote-handler.service';
 import { RemoteSessionService } from '../../features/remote-control/services/remote-session.service';
 import { OpenLayoutsService } from '../../services/localstorage.service';
+import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-navbar',
@@ -39,6 +40,8 @@ export class Navbar implements OnInit, OnDestroy {
   cursorY = signal(0.5);
   showClickRipple = signal(false);
   currentBoardName = signal<string>('');
+  currentBoardId = signal<string>('');
+  currentLayoutName = signal<string>('');
 
   private subs: Subscription[] = [];
 
@@ -86,11 +89,22 @@ export class Navbar implements OnInit, OnDestroy {
       this.layoutSelectionService.selection$.subscribe(() => {
         const board = this.layoutSelectionService.getSelectedBoard();
         this.currentBoardName.set(board?.boardName || '');
+        this.currentBoardId.set(board?.boardId || '');
+      }),
+    );
+
+    this.subs.push(
+      this.router.events.pipe(
+        filter(e => e instanceof NavigationEnd)
+      ).subscribe(() => {
+        this.updateCurrentLayout();
       })
     );
 
     // Always start the handler when the QR overlay is shown by default
     this.boardHandler.start();
+
+    this.updateCurrentLayout();
   }
 
   onLockClick(newValue: string) {
@@ -122,7 +136,18 @@ export class Navbar implements OnInit, OnDestroy {
     this.router.navigate(['/add-widget']);
   }
 
-  addLayout(layout: { id: string; name: string }) {
+  addLayout() {
+    if (this.router.url.startsWith('/dashboard')) {
+      this.actions.triggerNewLayout();
+      return;
+    }
+
+    this.router.navigate(['/dashboard'], {
+      queryParams: { openSaveModal: 'true', returnTo: 'select' }
+    });
+  }
+
+  registerOpenLayout(layout: { id: string; name: string }) {
     const updated = [...this.openLayouts, layout];
     this.openLayoutsService.set(updated);
   }
@@ -138,5 +163,16 @@ export class Navbar implements OnInit, OnDestroy {
 
   reloadPage(): void {
     window.location.reload();
+  }
+
+  private updateCurrentLayout(): void {
+    const match = this.router.url.match(/\/dashboard\/(\d+)/);
+    if (match) {
+      const id = match[1];
+      const layout = this.openLayouts.find(l => l.id === id);
+      this.currentLayoutName.set(layout?.name || '');
+    } else {
+      this.currentLayoutName.set('');
+    }
   }
 }

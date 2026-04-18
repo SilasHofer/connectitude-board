@@ -81,10 +81,53 @@
   line-height: 1.45;
 }
 
+.board-rename-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0 1rem;
+}
+
+.board-rename-input {
+  min-width: 20rem;
+  flex: 1 1 20rem;
+  border: 1px solid rgba($dark-blue, 0.3);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  font-size: 1rem;
+  color: $black;
+  background: $white;
+}
+
+.board-rename-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba($blue, 0.12);
+}
+
 .choose-layouts-btn {
   border: none;
   border-radius: 0.8rem;
   background: $blue;
+  color: $white;
+  cursor: pointer;
+  font-size: 0.98rem;
+  font-weight: 600;
+  padding: 0.95rem 1.3rem;
+  white-space: nowrap;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.delete-board-btn {
+  border: none;
+  border-radius: 0.8rem;
+  background: #d62828;
   color: $white;
   cursor: pointer;
   font-size: 0.98rem;
@@ -252,5 +295,27 @@
   .dialog-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  background: rgba($white, 0.96);
+  border: 1px solid rgba($dark-blue, 0.35);
+  border-radius: 1rem;
+  box-shadow: 0 18px 40px rgba(50, 93, 118, 0.08);
+  color: $dark-blue;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+
+  &:hover {
+    background: rgba($dark-blue, 0.06);
   }
 }

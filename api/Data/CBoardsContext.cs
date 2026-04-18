@@ -41,6 +41,17 @@ namespace Api.Data
         public DbSet<Facility> Facilities => Set<Facility>();
         public DbSet<Room> Rooms => Set<Room>();
         public DbSet<Board> Boards => Set<Board>();
+        public DbSet<FiveSAuditItem> FiveSAuditItems => Set<FiveSAuditItem>();
+        public DbSet<AttendanceConfig> AttendanceConfigs => Set<AttendanceConfig>();
+        public DbSet<AttendancePerson> AttendancePeople => Set<AttendancePerson>();
+        public DbSet<AttendanceDay> AttendanceDays => Set<AttendanceDay>();
+        public DbSet<TodoBoard> TodoBoards => Set<TodoBoard>();
+        public DbSet<TodoColumn> TodoColumns => Set<TodoColumn>();
+        public DbSet<TodoTask> TodoTasks => Set<TodoTask>();
+        public DbSet<TodoTaskAssignee> TodoTaskAssignees => Set<TodoTaskAssignee>();
+        public DbSet<FiveSCustomAuditItem> FiveSCustomAuditItems => Set<FiveSCustomAuditItem>();
+        public DbSet<FiveSCustomTaskDef> FiveSCustomTaskDefs => Set<FiveSCustomTaskDef>();
+        public DbSet<WidgetCalendarData> WidgetCalendarData => Set<WidgetCalendarData>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -72,6 +83,68 @@ namespace Api.Data
                 .HasOne(w => w.Layout)
                 .WithMany(l => l.Widgets)
                 .HasForeignKey(w => w.LayoutId);
+
+modelBuilder.Entity<FiveSAuditItem>()
+                .HasIndex(i => new { i.BoardId, i.WidgetId, i.ItemId })
+                .IsUnique();
+
+            modelBuilder.Entity<AttendanceConfig>()
+                .HasIndex(c => new { c.BoardId, c.WidgetId })
+                .IsUnique();
+
+            modelBuilder.Entity<AttendancePerson>()
+                .HasIndex(p => new { p.BoardId, p.WidgetId, p.Name })
+                .IsUnique();
+
+            modelBuilder.Entity<AttendancePerson>()
+                .HasMany(p => p.Days)
+                .WithOne(d => d.Person)
+                .HasForeignKey(d => d.PersonId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AttendanceDay>()
+                .HasIndex(d => new { d.PersonId, d.Date })
+                .IsUnique();
+
+            modelBuilder.Entity<TodoBoard>()
+                .HasIndex(b => new { b.BoardId, b.WidgetId })
+                .IsUnique();
+
+            modelBuilder.Entity<TodoBoard>()
+                .HasMany(b => b.Columns)
+                .WithOne(c => c.Board)
+                .HasForeignKey(c => c.TodoBoardId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TodoColumn>()
+                .HasIndex(c => new { c.TodoBoardId, c.ColumnId })
+                .IsUnique();
+
+            modelBuilder.Entity<TodoColumn>()
+                .HasMany(c => c.Tasks)
+                .WithOne(t => t.Column)
+                .HasForeignKey(t => t.TodoColumnId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TodoTask>()
+                .HasIndex(t => new { t.TodoColumnId, t.TaskId })
+                .IsUnique();
+
+            modelBuilder.Entity<TodoTask>()
+                .HasMany(t => t.Assignees)
+                .WithOne(a => a.Task)
+                .HasForeignKey(a => a.TodoTaskId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<FiveSCustomAuditItem>()
+                .HasIndex(i => new { i.BoardId, i.WidgetId, i.ItemId })
+                .IsUnique();
+
+            modelBuilder.Entity<FiveSCustomAuditItem>()
+                .HasMany(i => i.TaskDefs)
+                .WithOne(t => t.AuditItem)
+                .HasForeignKey(t => t.AuditItemId)
+                .OnDelete(DeleteBehavior.Cascade);
 
         }
     }
