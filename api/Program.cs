@@ -90,20 +90,39 @@ if (string.IsNullOrEmpty(connectionString))
 }
 
 
+// Local-dev fallback: allow Sqlite when the connection string isn't SqlServer-shaped.
+// Mirrors the heuristic in CBoardsContext.OnConfiguring so EF runtime and EF tooling agree.
+bool isSqlServer = connectionString!.Contains("Server=", StringComparison.OrdinalIgnoreCase)
+    || connectionString!.Contains(".database.windows.net", StringComparison.OrdinalIgnoreCase);
+
 builder.Services.AddDbContext<CBoardsContext>(options =>
-    options.UseSqlServer(connectionString, sqlOptions =>
-        sqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 10,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorNumbersToAdd: null)));
+{
+    if (isSqlServer)
+    {
+        options.UseSqlServer(connectionString, sqlOptions =>
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 10,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null));
+    }
+    else
+    {
+        options.UseSqlite(connectionString);
+    }
+});
 
 var app = builder.Build();
 
-// Apply pending migrations at startup (creates DB if missing)
+// Apply pending migrations at startup (creates DB if missing).
+// For the local Sqlite fallback we build the schema from the current model instead
+// of replaying SqlServer-shaped migrations.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CBoardsContext>();
-    db.Database.Migrate();
+    if (isSqlServer)
+        db.Database.Migrate();
+    else
+        db.Database.EnsureCreated();
 }
 
 app.MapHealthChecks("/api/health");
