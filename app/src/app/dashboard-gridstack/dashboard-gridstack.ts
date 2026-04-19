@@ -16,7 +16,7 @@ import { OpenLayoutsService } from '../services/localstorage.service';
 import { ActivatedRoute } from '@angular/router';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
 import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
-import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
+import { AiFloatingWidgetComponent } from '../components/ai-floating-widget/ai-floating-widget';
 import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
@@ -59,7 +59,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiFloatingWidgetComponent],
   providers: [LayoutLiveUpdatesService],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'

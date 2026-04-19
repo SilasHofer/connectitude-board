@@ -53,13 +53,55 @@
           type="text"
           class="ai-input"
           [(ngModel)]="aiCommand"
-          [disabled]="aiLoading()"
+          [disabled]="aiLoading() || voice.transcribing()"
           (keyup.enter)="submitAiCommand()"
-          placeholder="Type an AI command for this board..." />
-        <button class="ai-send-btn" (click)="submitAiCommand()" [disabled]="aiLoading() || !aiCommand.trim()">
-          {{ aiLoading() ? 'Working...' : 'Send' }}
-        </button>
+          [placeholder]="voice.transcribing() ? 'Transcribing…' : 'Type an AI command for this board…'" />
+        <div class="ai-action-row">
+          <button class="ai-icon-btn" type="button"
+                  [class.ai-icon-btn--recording]="voice.recording()"
+                  [disabled]="aiLoading() || voice.transcribing()"
+                  (click)="toggleAiVoice()"
+                  [title]="voice.recording() ? 'Stop & transcribe' : 'Voice input'">
+            @if (voice.transcribing()) {
+              <i class="pi pi-spinner pi-spin"></i>
+            } @else if (voice.recording()) {
+              <i class="pi pi-stop"></i>
+            } @else {
+              <i class="pi pi-microphone"></i>
+            }
+          </button>
+          <button class="ai-icon-btn" type="button"
+                  [class.ai-icon-btn--active]="aiExamplesOpen()"
+                  [disabled]="aiLoading()"
+                  (click)="toggleAiExamples()"
+                  title="Example commands">
+            <i class="pi pi-list"></i>
+          </button>
+          <button class="ai-send-btn" (click)="submitAiCommand()"
+                  [disabled]="aiLoading() || !aiCommand.trim() || voice.transcribing()">
+            {{ aiLoading() ? 'Working…' : 'Send' }}
+          </button>
+        </div>
       </div>
+
+      @if (aiExamplesOpen()) {
+        <div class="ai-examples">
+          @for (cat of aiCategories; track cat.name) {
+            <div class="ai-ex-cat">
+              <div class="ai-ex-cat-name">{{ cat.name }}</div>
+              <div class="ai-ex-chips">
+                @for (preset of cat.presets; track preset.label) {
+                  <button class="ai-ex-chip" type="button"
+                          [disabled]="!preset.ready || aiLoading()"
+                          (click)="useAiPreset(preset)" [title]="preset.command">
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
 
       @if (aiResult()) {
         <div class="ai-result" [class.ai-result--success]="aiResult()!.success" [class.ai-result--error]="!aiResult()!.success">

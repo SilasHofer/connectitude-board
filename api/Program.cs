@@ -66,12 +66,28 @@ else
 builder.Services.AddScoped<IAiValidator, AiValidator>();
 builder.Services.AddScoped<IAiWidgetOrchestrator, AiWidgetOrchestrator>();
 
-// Speech-to-Text (Whisper.net)
+// Speech-to-Text: OpenAI Whisper API (cloud, fast) or local Whisper.net (CPU, slow).
 var sttOptions = builder.Configuration.GetSection("SttOptions").Get<SttOptions>() ?? new SttOptions();
+sttOptions.Provider = Environment.GetEnvironmentVariable("STT_PROVIDER") ?? sttOptions.Provider;
 sttOptions.ModelName = Environment.GetEnvironmentVariable("STT_MODEL") ?? sttOptions.ModelName;
 sttOptions.Language = Environment.GetEnvironmentVariable("STT_LANGUAGE") ?? sttOptions.Language;
 builder.Services.AddSingleton(sttOptions);
-builder.Services.AddSingleton<ISttProvider, WhisperSttProvider>();
+
+var useOpenAiStt = string.Equals(sttOptions.Provider, "OpenAi", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(sttOptions.Provider, "OpenAI", StringComparison.OrdinalIgnoreCase)
+    || (string.IsNullOrWhiteSpace(sttOptions.Provider) && !string.IsNullOrWhiteSpace(aiOptions.OpenAiApiKey));
+
+if (useOpenAiStt)
+{
+    builder.Services.AddHttpClient();
+    builder.Services.AddSingleton<ISttProvider, OpenAiSttProvider>();
+    Console.WriteLine("[STT] Using OpenAI Whisper (cloud) — fast. AI_OPENAI_API_KEY detected.");
+}
+else
+{
+    builder.Services.AddSingleton<ISttProvider, WhisperSttProvider>();
+    Console.WriteLine("[STT] Using local Whisper.net (CPU) — slow. Set AI_OPENAI_API_KEY or STT_PROVIDER=OpenAi to switch.");
+}
 
 // Remote-control companion feature
 builder.Services.AddScoped<WidgetStateRepositoryRegistry>();

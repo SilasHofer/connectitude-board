@@ -6,6 +6,8 @@ import { Subscription } from 'rxjs';
 import { ConnectionStatus, RemoteSessionService } from '../services/remote-session.service';
 import { BoardStateUpdate, LayoutSummary, RemoteCommand, WidgetSummary } from '../models/remote-control.models';
 import { AiCommandResponse } from '../../../services/api.service';
+import { VoiceInputService } from '../../../services/voice-input.service';
+import { AI_PRESET_CATEGORIES, PresetCommand } from '../../../components/ai-presets';
 
 @Component({
   selector: 'app-remote-controller',
@@ -23,6 +25,8 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   readonly aiVisible = signal(false);
   readonly aiLoading = signal(false);
   readonly aiResult = signal<AiCommandResponse | null>(null);
+  readonly aiExamplesOpen = signal(false);
+  readonly aiCategories = AI_PRESET_CATEGORIES;
   readonly isDragging = signal(false);
   readonly showLayouts = signal(true);
   readonly showWidgets = signal(false);
@@ -71,7 +75,8 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   constructor(
     private route: ActivatedRoute,
-    private session: RemoteSessionService
+    private session: RemoteSessionService,
+    public voice: VoiceInputService,
   ) {
   }
 
@@ -167,6 +172,37 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     this.aiVisible.set(next);
     if (next) {
       this.aiResult.set(null);
+    } else {
+      this.aiExamplesOpen.set(false);
+      if (this.voice.recording()) {
+        void this.voice.cancel();
+      }
+    }
+  }
+
+  toggleAiExamples(): void {
+    this.aiExamplesOpen.set(!this.aiExamplesOpen());
+  }
+
+  useAiPreset(preset: PresetCommand): void {
+    if (!preset.ready) return;
+    this.aiCommand = preset.command;
+    this.aiExamplesOpen.set(false);
+  }
+
+  async toggleAiVoice(): Promise<void> {
+    if (this.voice.transcribing()) return;
+    if (this.voice.recording()) {
+      const text = await this.voice.stop();
+      if (text) {
+        this.aiCommand = text;
+      }
+    } else {
+      try {
+        await this.voice.start();
+      } catch {
+        // permission denied / unavailable — ignored, user already sees console error
+      }
     }
   }
 
@@ -178,6 +214,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
     this.aiLoading.set(true);
     this.aiResult.set(null);
+    this.aiExamplesOpen.set(false);
     this.sendCommand({type: 'ai-command', payload: {command}});
   }
 
