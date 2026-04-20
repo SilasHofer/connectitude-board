@@ -22,6 +22,7 @@ import { PendingWidgetService } from '../services/pending-widget.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { WidgetDeleteService } from '../services/widget-delete.service';
+import { WidgetStateService } from '../services/widget-state.service';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
 import { LayoutPreviewComponent } from '../widgets/layout-preview/layout-preview';
@@ -96,6 +97,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private openLayoutsService: OpenLayoutsService,
     private layoutLiveUpdates: LayoutLiveUpdatesService,
     private remoteAiCommands: RemoteAiCommandService,
+    private widgetState: WidgetStateService,
   ) {}
 
 
@@ -1231,6 +1233,12 @@ ATTENDANCE_CONTEXT:
     if (widget?.isLocked) {
       return;
     }
+
+    // Purge per-widget state (comments, calendar days, tasks, attendance, etc.) before
+    // removing the widget, so re-creating a widget with the same id doesn't rehydrate
+    // the deleted widget's data.
+    this.purgeWidgetState(widget);
+
     const el = document.getElementById(id);
     if (el && this.grid) {
       this.grid.removeWidget(el, true);
@@ -1240,6 +1248,47 @@ ATTENDANCE_CONTEXT:
     this.selectedWidgetId = null;
 
     this.saveLayout(undefined, true);
+  }
+
+  private purgeWidgetState(widget: WidgetConfig | undefined): void {
+    if (!widget) return;
+
+    const boardId = this.currentLayoutId ?? 'default';
+    const widgetId = (widget.inputs?.['widgetId'] as string | undefined) ?? widget.id;
+    if (!widgetId) return;
+
+    const type = widget.componentType ?? '';
+
+    // SQCDP embeds five sub-widgets, each with its own state row keyed by a suffixed id.
+    if (type === 'sqcdp') {
+      const subs: Array<{ repoKey: string; suffix: string }> = [
+        { repoKey: 'green-cross', suffix: '-safety' },
+        { repoKey: 'calendar', suffix: '-quality' },
+        { repoKey: 'calendar', suffix: '-cost' },
+        { repoKey: 'calendar', suffix: '-delivery' },
+        { repoKey: 'calendar', suffix: '-people' },
+      ];
+      for (const sub of subs) {
+        this.widgetState.delete(sub.repoKey, boardId, widgetId + sub.suffix).subscribe({
+          error: (err) => console.warn(`[dashboard] Failed to purge ${sub.repoKey} state for ${widgetId + sub.suffix}`, err),
+        });
+      }
+      return;
+    }
+
+    let repoKey: string | null = null;
+    if (type.startsWith('calendar-') || type === 'calendar') repoKey = 'calendar';
+    else if (type === 'green-cross') repoKey = 'green-cross';
+    else if (type === 'todo') repoKey = 'todo';
+    else if (type === 'five-s') repoKey = 'five-s';
+    else if (type === 'five-s-custom-tasks') repoKey = 'five-s-custom-tasks';
+    else if (type.startsWith('three-week-attendance')) repoKey = 'three-week-attendance';
+
+    if (!repoKey) return;
+
+    this.widgetState.delete(repoKey, boardId, widgetId).subscribe({
+      error: (err) => console.warn(`[dashboard] Failed to purge ${repoKey} state for ${widgetId}`, err),
+    });
   }
 
   private isPointerOverTrash(event: Event): boolean {

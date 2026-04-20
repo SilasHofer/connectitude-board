@@ -339,6 +339,11 @@ $letterBackgroundColor: #00771B;
     color: $black;
   }
 
+  &--clear {
+    background-color: $grey;
+    color: $white;
+  }
+
   &--cancel {
     background-color: $light-grey;
     color: $black;
