@@ -23,7 +23,7 @@
       styleClass="cancel-btn"
       label="Cancel"
       icon="pi pi-times"
-      severity="danger"
+      severity="secondary"
       variant="outlined"
       (onClick)="onCancelClick()"
       size="large"
@@ -43,6 +43,7 @@
       [label]="editMode ? 'Save changes' : ('Add ' + type)"
       icon="pi pi-plus"
       variant="outlined"
+      severity="info"
       (onClick)="addNavigationPoint()"
       size="large"
     ></p-button>
