@@ -21,7 +21,6 @@ import { PendingWidgetService } from '../services/pending-widget.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
 import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
-import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
