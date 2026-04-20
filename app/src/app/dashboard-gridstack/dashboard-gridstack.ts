@@ -7,7 +7,6 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { forkJoin, Observable, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
-import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
 import { AiFloatingWidgetComponent } from '../components/ai-floating-widget/ai-floating-widget';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
 import { RemoteAiCommandService } from '../features/remote-control/services/remote-ai-command.service';
@@ -1114,6 +1113,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.aiLoading = false;
         this.aiLastResponse = response;
         if (response.success && response.updatedLayout) {
+          this.suppressNextLayoutUpdate = true;
           this.applyRemoteLayout(response.updatedLayout);
         }
       },
@@ -1160,26 +1160,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           },
         });
       })
-    ).subscribe({
-      next: (response) => {
-        this.aiLoading = false;
-        this.aiLastResponse = response;
-        if (response.success && response.updatedLayout) {
-          // Suppress the next SignalR LayoutUpdated event since we are applying the direct response.
-          this.suppressNextLayoutUpdate = true;
-          this.applyRemoteLayout(response.updatedLayout);
-        }
-      },
-      error: (err) => {
-        this.aiLoading = false;
-        this.aiLastResponse = {
-          message: err?.error?.message || err?.message || 'Request failed.',
-          success: false,
-          requiresClarification: false,
-          actions: [],
-        };
-      },
-    });
+    );
   }
 
   private enrichAiCommandWithAttendanceContext(command: string): string {
