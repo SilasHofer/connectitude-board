@@ -46,7 +46,6 @@ namespace Api.Services.AI.Implementations
         private readonly WidgetStateRepositoryRegistry _widgetStateRegistry;
         private readonly IHubContext<RemoteControlHub> _hub;
         private readonly ILogger<AiWidgetOrchestrator> _logger;
-        private readonly IHubContext<RemoteControlHub> _hub;
 
         public AiWidgetOrchestrator(
             CBoardsContext context,
@@ -64,7 +63,6 @@ namespace Api.Services.AI.Implementations
             _widgetStateRegistry = widgetStateRegistry;
             _hub = hub;
             _logger = logger;
-            _hub = hub;
         }
 
         public async Task<AiCommandResponse> InterpretAndApplyAsync(

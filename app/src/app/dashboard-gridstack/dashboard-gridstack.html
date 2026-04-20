@@ -20,13 +20,13 @@
   }
 
 @if (editMode) {
-  <app-ai-command-bar
+  <app-ai-floating-widget
     [enabled]="!!currentLayoutId"
     [loading]="aiLoading"
     [lastResponse]="aiLastResponse"
     (commandSubmitted)="onAiCommand($event)"
     (dismissed)="aiLastResponse = null">
-  </app-ai-command-bar>
+  </app-ai-floating-widget>
 }
 
 <div class="grid-stack">

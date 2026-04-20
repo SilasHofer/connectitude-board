@@ -6,6 +6,7 @@ import { LayoutActionsService } from '../../../services/layout-actions.service';
 import { LayoutRegistryService } from '../../../services/layout-registry.service';
 import { GridReferenceService } from '../../../services/grid-reference.service';
 import { BoardStateUpdate } from '../models/remote-control.models';
+import { RemoteAiCommandService } from './remote-ai-command.service';
 
 /**
  * Board-side handler that translates incoming remote commands into
@@ -52,7 +53,8 @@ export class BoardRemoteHandlerService {
     private actions: LayoutActionsService,
     private registry: LayoutRegistryService,
     private router: Router,
-    private gridRef: GridReferenceService
+    private gridRef: GridReferenceService,
+    private remoteAiCommands: RemoteAiCommandService
   ) {
   }
 
@@ -64,11 +66,17 @@ export class BoardRemoteHandlerService {
     this.subs.push(
       this.session.remoteCommand$.subscribe((cmd) => {
         switch (cmd.type) {
+          case 'request-board-state':
+            this.sendBoardState();
+            break;
           case 'navigate':
             this.handleNavigate(cmd.payload);
             break;
           case 'layout-action':
             this.handleLayoutAction(cmd.payload);
+            break;
+          case 'ai-command':
+            this.handleAiCommand(cmd.payload);
             break;
           case 'widget-action':
             this.handleWidgetAction(cmd.payload);
@@ -147,6 +155,23 @@ export class BoardRemoteHandlerService {
         window.location.reload();
         break;
     }
+  }
+
+  private handleAiCommand(payload?: Record<string, unknown>): void {
+    const command = payload?.['command'];
+    if (typeof command !== 'string') {
+      return;
+    }
+
+    this.remoteAiCommands.execute(command)
+      .then((response) => this.session.sendBoardEvent('ai-result', response))
+      .catch((err) => this.session.sendBoardEvent('ai-result', {
+        message: err?.error?.message || err?.message || 'AI request failed.',
+        success: false,
+        requiresClarification: false,
+        actions: [],
+      }))
+      .catch(() => {});
   }
 
   private handleCursorMove(payload?: Record<string, unknown>): void {
