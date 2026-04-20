@@ -3,14 +3,6 @@ import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
 
-export interface WasteStatusResponse {
-  flag: string;
-  totalWaste: number;
-  eventCount: number;
-  from: string;
-  to: string;
-}
-
 export type DeliveryResponse = Record<string, number>;
 
 export interface NavLayout {
@@ -305,7 +297,7 @@ export class ApiService {
   }
 
   /**
-   * Fetches calendar data for any widget (Green Cross, etc) from the backend.
+   * Fetches calendar data for any widget (Green Cross, etc.) from the backend.
    * Returns a map of date string to value (number).
    */
   getWidgetCalendarData(widgetId: number, from: string): Observable<Record<string, number>> {
@@ -365,6 +357,10 @@ export class ApiService {
 
   deleteLayout(id: number): Observable<void> {
     return this.http.delete<void>(`${ this.baseUrl }/layout/${ id }`);
+  }
+
+  deleteNavigationPoint(type: 'facility' | 'room' | 'board', id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${type}/${id}`);
   }
 
   // For add-navigation-point,
