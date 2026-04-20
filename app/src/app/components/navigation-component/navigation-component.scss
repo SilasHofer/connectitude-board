@@ -56,7 +56,7 @@
         color: #374151;
         white-space: nowrap;
         animation: fadeIn 0.2s ease;
-        max-width: 140px; // adjust as needed
+        max-width: 140px; 
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -136,15 +136,12 @@
   margin-bottom: 10px;
 }
 
-.qn {
-  font-size: 11px;
+.quick-nav {
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6b7280;
-  margin: 8px 0 4px;
-  align-self: flex-start;
-  padding-left: 12px;
+  color: #000000;
 }
 
 .routerlink-redirect {
