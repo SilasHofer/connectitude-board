@@ -244,9 +244,11 @@
                     [type]="activeNewType"
                     [editMode]="isEditMode"
                     [existingItem]="editingItem"
+                    [showDelete]="isEditMode"
                     (formClosed)="hideNewForm()"
                     (itemAdded)="onItemAdded($event)"
                     (itemDeleted)="onItemDeleted($event)"
+                    (itemRemovedFromBoard)="onItemRemovedFromBoard($event)"
                   />
                 </div>
               } @else {
