@@ -193,22 +193,24 @@ namespace Api.Services.AI.Implementations
                 (layout.Widgets ?? new List<Widget>()).Select(widget => widget.Id),
                 ct);
 
-            var existingWidgets = (layout.Widgets ?? new List<Widget>())
-                .OrderBy(w => w.Id)
-                .Select(w =>
-                {
-                    var entry = _catalog.Get(w.Type ?? "");
-                    return new ExistingWidgetInfo(
-                        Id: w.Id,
-                        Type: w.Type,
-                        Label: entry?.Label ?? w.Type,
-                        PosX: w.PosX,
-                        PosY: w.PosY,
-                        Width: w.Width,
-                        Height: w.Height,
-                        ContentSummary: BuildContentSummary(w, inputLookup));
-                })
-                .ToList();
+            var boardId = layout.Id.ToString();
+            var existingWidgets = new List<ExistingWidgetInfo>();
+            foreach (var w in (layout.Widgets ?? new List<Widget>()).OrderBy(w => w.Id))
+            {
+                var entry = _catalog.Get(w.Type ?? "");
+                var summary = BuildContentSummary(w, inputLookup)
+                              ?? await BuildStateContentSummaryAsync(w, inputLookup, boardId);
+
+                existingWidgets.Add(new ExistingWidgetInfo(
+                    Id: w.Id,
+                    Type: w.Type,
+                    Label: entry?.Label ?? w.Type,
+                    PosX: w.PosX,
+                    PosY: w.PosY,
+                    Width: w.Width,
+                    Height: w.Height,
+                    ContentSummary: summary));
+            }
 
             return new AiContext
             {
@@ -234,14 +236,41 @@ namespace Api.Services.AI.Implementations
             var chatHistory = new ChatHistory();
             chatHistory.AddUserMessage(prompt);
 
-            var response = await chatService.GetChatMessageContentAsync(
-                chatHistory, cancellationToken: ct);
+            // OpenAI occasionally returns transient 5xx errors (server_error, 503 overloaded, etc.).
+            // Their docs recommend retrying with backoff — do up to 3 attempts.
+            const int maxAttempts = 3;
+            Exception? lastError = null;
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
+            {
+                try
+                {
+                    var response = await chatService.GetChatMessageContentAsync(
+                        chatHistory, cancellationToken: ct);
 
-            var content = response?.Content;
+                    var content = response?.Content;
+                    _logger.LogInformation("AI raw response: {Response}", content);
+                    return content;
+                }
+                catch (Microsoft.SemanticKernel.HttpOperationException ex)
+                    when (attempt < maxAttempts && IsRetryableStatus(ex.StatusCode))
+                {
+                    lastError = ex;
+                    var delayMs = 500 * (int)Math.Pow(2, attempt - 1);
+                    _logger.LogWarning(
+                        "Transient OpenAI error (HTTP {Status}) on attempt {Attempt}/{Max}; retrying in {DelayMs}ms",
+                        (int?)ex.StatusCode, attempt, maxAttempts, delayMs);
+                    await Task.Delay(delayMs, ct);
+                }
+            }
 
-            _logger.LogInformation("AI raw response: {Response}", content);
+            throw lastError ?? new InvalidOperationException("AI call failed without a captured error.");
+        }
 
-            return content;
+        private static bool IsRetryableStatus(System.Net.HttpStatusCode? status)
+        {
+            if (status == null) return true; // no status → treat as transient
+            var code = (int)status.Value;
+            return code == 408 || code == 429 || (code >= 500 && code < 600);
         }
 
         // ─── Response Parsing ─────────────────────────────────────────
@@ -505,6 +534,29 @@ namespace Api.Services.AI.Implementations
                     return new ActionResult(false, fiveSResult.Message);
             }
 
+            string? calendarActionMessage = null;
+            var isCalendarTarget = (widget.Type ?? string.Empty).StartsWith("calendar-", StringComparison.OrdinalIgnoreCase)
+                                   || string.Equals(widget.Type, "calendar", StringComparison.OrdinalIgnoreCase)
+                                   || string.Equals(widget.Type, "sqcdp", StringComparison.OrdinalIgnoreCase)
+                                   || string.Equals(widget.Type, "green-cross", StringComparison.OrdinalIgnoreCase);
+            if (isCalendarTarget && TryParseCalendarAction(action.Inputs, out var calendarAction))
+            {
+                var calendarResult = await ApplyCalendarActionAsync(layout, widget, mergedInputs, calendarAction!);
+                if (!calendarResult.Success)
+                    return calendarResult;
+                calendarActionMessage = calendarResult.Message;
+            }
+
+            string? attendanceActionMessage = null;
+            var isAttendanceTarget = (widget.Type ?? string.Empty).StartsWith("three-week-attendance", StringComparison.OrdinalIgnoreCase);
+            if (isAttendanceTarget && TryParseAttendanceAction(action.Inputs, out var attendanceAction))
+            {
+                var attendanceResult = await ApplyAttendanceActionAsync(layout, widget, mergedInputs, attendanceAction!);
+                if (!attendanceResult.Success)
+                    return attendanceResult;
+                attendanceActionMessage = attendanceResult.Message;
+            }
+
             if (action.Inputs != null)
             {
                 foreach (var (key, value) in action.Inputs)
@@ -512,6 +564,10 @@ namespace Api.Services.AI.Implementations
                     if (string.Equals(key, "todoAction", StringComparison.OrdinalIgnoreCase))
                         continue;
                     if (string.Equals(key, "fiveSAction", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (string.Equals(key, "calendarAction", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (string.Equals(key, "attendanceAction", StringComparison.OrdinalIgnoreCase))
                         continue;
 
                     mergedInputs[key] = value;
@@ -551,6 +607,14 @@ namespace Api.Services.AI.Implementations
             }
 
             var label = entry?.Label ?? widget.Type ?? "widget";
+            if (!string.IsNullOrWhiteSpace(calendarActionMessage))
+            {
+                return new ActionResult(true, $"{label}: {calendarActionMessage}");
+            }
+            if (!string.IsNullOrWhiteSpace(attendanceActionMessage))
+            {
+                return new ActionResult(true, $"{label}: {attendanceActionMessage}");
+            }
             return new ActionResult(true, $"Updated {label} widget (ID {widget.Id}) configuration.");
         }
 
@@ -644,6 +708,16 @@ namespace Api.Services.AI.Implementations
             // Remove inputs first
             await WidgetPersistenceHelpers.RemoveWidgetInputsAsync(_context, widget.Id, ct);
 
+            // Resolve per-widget state stores before removing the widget — the inputs map
+            // holds the frontend widgetId used as the state primary key.
+            var inputLookup = await WidgetPersistenceHelpers.BuildInputLookupAsync(
+                _context, new[] { widget.Id }, ct);
+            var widgetInputs = inputLookup.TryGetValue(widget.Id, out var existing)
+                ? existing
+                : new Dictionary<string, object?>();
+
+            await PurgeWidgetStateAsync(layout, widget, widgetInputs);
+
             // Remove widget from layout and context
             layout.Widgets?.Remove(widget);
             _context.Widgets.Remove(widget);
@@ -651,6 +725,60 @@ namespace Api.Services.AI.Implementations
             var entry = _catalog.Get(widget.Type ?? "");
             var label = entry?.Label ?? widget.Type ?? "widget";
             return new ActionResult(true, $"Deleted {label} widget (ID {widget.Id}).");
+        }
+
+        private async Task PurgeWidgetStateAsync(
+            Layout layout,
+            Widget widget,
+            Dictionary<string, object?> widgetInputs)
+        {
+            string? frontendWidgetId = null;
+            if (widgetInputs.TryGetValue("widgetId", out var raw))
+                frontendWidgetId = ParseInputString(raw);
+
+            if (string.IsNullOrWhiteSpace(frontendWidgetId))
+                return;
+
+            var boardId = layout.Id.ToString();
+            var rawType = widget.Type ?? string.Empty;
+
+            // SQCDP bundles five sub-widgets; each has its own state row keyed by suffixed id.
+            if (string.Equals(rawType, "sqcdp", StringComparison.OrdinalIgnoreCase))
+            {
+                var pairs = new (string repo, string suffix)[]
+                {
+                    ("green-cross", "-safety"),
+                    ("calendar", "-quality"),
+                    ("calendar", "-cost"),
+                    ("calendar", "-delivery"),
+                    ("calendar", "-people"),
+                };
+                foreach (var (repoKey, suffix) in pairs)
+                {
+                    var repo = _widgetStateRegistry.Get(repoKey);
+                    if (repo != null)
+                        await repo.DeleteAsync(boardId, frontendWidgetId + suffix);
+                }
+                return;
+            }
+
+            var stateRepoKey = rawType switch
+            {
+                var t when t.StartsWith("calendar-", StringComparison.OrdinalIgnoreCase) => "calendar",
+                "calendar" => "calendar",
+                "green-cross" => "green-cross",
+                "todo" => "todo",
+                "five-s" => "five-s",
+                "five-s-custom-tasks" => "five-s-custom-tasks",
+                var t when t.StartsWith("three-week-attendance", StringComparison.OrdinalIgnoreCase) => "three-week-attendance",
+                _ => null
+            };
+
+            if (stateRepoKey == null) return;
+
+            var targetRepo = _widgetStateRegistry.Get(stateRepoKey);
+            if (targetRepo != null)
+                await targetRepo.DeleteAsync(boardId, frontendWidgetId);
         }
 
         // ─── Helpers ──────────────────────────────────────────────────
@@ -820,6 +948,61 @@ namespace Api.Services.AI.Implementations
                 _context, layout.Widgets.Select(w => w.Id), ct);
 
             return WidgetPersistenceHelpers.ToLayoutDto(layout, inputLookup);
+        }
+
+        private async Task<string?> BuildStateContentSummaryAsync(
+            Widget widget,
+            Dictionary<int, Dictionary<string, object?>> inputLookup,
+            string boardId)
+        {
+            // For three-week-attendance widgets, include the people roster so the AI can
+            // match first names correctly and notice same-first-name collisions.
+            var rawType = widget.Type ?? string.Empty;
+            if (!rawType.StartsWith("three-week-attendance", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            if (!inputLookup.TryGetValue(widget.Id, out var inputs)
+                || !inputs.TryGetValue("widgetId", out var widgetIdRaw))
+            {
+                return null;
+            }
+
+            var widgetId = ParseInputString(widgetIdRaw);
+            if (string.IsNullOrWhiteSpace(widgetId)) return null;
+
+            var repo = _widgetStateRegistry.Get("three-week-attendance");
+            if (repo == null) return null;
+
+            try
+            {
+                var json = await repo.GetAsync(boardId, widgetId!);
+                if (string.IsNullOrWhiteSpace(json)) return "No attendance data yet.";
+
+                var root = JsonNode.Parse(json!) as JsonObject;
+                if (root?["people"] is not JsonArray people || people.Count == 0)
+                    return "No people configured yet.";
+
+                var names = people.OfType<JsonObject>()
+                    .Select(p => p["name"]?.GetValue<string>() ?? string.Empty)
+                    .Where(n => !string.IsNullOrWhiteSpace(n))
+                    .ToList();
+
+                if (names.Count == 0) return "No people configured yet.";
+
+                // Detect same-first-name collisions so the AI knows when it must use a last name.
+                var byFirst = names
+                    .GroupBy(n => n.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                    .Where(g => g.Count() > 1 && !string.IsNullOrWhiteSpace(g.Key))
+                    .Select(g => $"[ambiguous first name '{g.Key}': {string.Join(", ", g)}]")
+                    .ToList();
+
+                var roster = $"People: {string.Join(", ", names)}";
+                return byFirst.Count == 0 ? roster : $"{roster}; {string.Join("; ", byFirst)}";
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static string? BuildContentSummary(
@@ -1420,6 +1603,596 @@ namespace Api.Services.AI.Implementations
             }
         }
 
+        // ─── Calendar Action Helpers ──────────────────────────────────
+
+        private static bool TryParseCalendarAction(
+            Dictionary<string, object>? inputs,
+            out CalendarActionPayload? calendarAction)
+        {
+            calendarAction = null;
+            if (inputs == null
+                || !inputs.TryGetValue("calendarAction", out var rawAction)
+                || rawAction == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                calendarAction = JsonSerializer.Deserialize<CalendarActionPayload>(
+                    JsonSerializer.Serialize(rawAction),
+                    TodoJsonOptions);
+                return calendarAction != null && !string.IsNullOrWhiteSpace(calendarAction.Operation);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool TryResolveCalendarStateTarget(
+            Widget widget,
+            Dictionary<string, object?> mergedInputs,
+            CalendarActionPayload calendarAction,
+            out string stateRepoType,
+            out string widgetStateId,
+            out string failureReason)
+        {
+            stateRepoType = string.Empty;
+            widgetStateId = string.Empty;
+            failureReason = string.Empty;
+
+            string? baseWidgetId = null;
+            if (mergedInputs.TryGetValue("widgetId", out var widgetIdValue))
+            {
+                baseWidgetId = ParseInputString(widgetIdValue);
+            }
+
+            if (string.IsNullOrWhiteSpace(baseWidgetId))
+            {
+                failureReason = "Widget is missing a widgetId — cannot locate its state.";
+                return false;
+            }
+
+            var rawType = widget.Type ?? string.Empty;
+            if (string.Equals(rawType, "sqcdp", StringComparison.OrdinalIgnoreCase))
+            {
+                var pillar = NormalizeKey(calendarAction.Pillar);
+                switch (pillar)
+                {
+                    case "safety":
+                        stateRepoType = "green-cross";
+                        widgetStateId = baseWidgetId + "-safety";
+                        return true;
+                    case "quality":
+                        stateRepoType = "calendar";
+                        widgetStateId = baseWidgetId + "-quality";
+                        return true;
+                    case "cost":
+                        stateRepoType = "calendar";
+                        widgetStateId = baseWidgetId + "-cost";
+                        return true;
+                    case "delivery":
+                        stateRepoType = "calendar";
+                        widgetStateId = baseWidgetId + "-delivery";
+                        return true;
+                    case "people":
+                        stateRepoType = "calendar";
+                        widgetStateId = baseWidgetId + "-people";
+                        return true;
+                    default:
+                        failureReason = "SQCDP actions require pillar: safety, quality, cost, delivery, or people.";
+                        return false;
+                }
+            }
+
+            if (string.Equals(rawType, "green-cross", StringComparison.OrdinalIgnoreCase))
+            {
+                stateRepoType = "green-cross";
+                widgetStateId = baseWidgetId!;
+                return true;
+            }
+
+            stateRepoType = "calendar";
+            widgetStateId = baseWidgetId!;
+            return true;
+        }
+
+        private async Task<ActionResult> ApplyCalendarActionAsync(
+            Layout layout,
+            Widget widget,
+            Dictionary<string, object?> mergedInputs,
+            CalendarActionPayload calendarAction)
+        {
+            if (!TryResolveCalendarStateTarget(widget, mergedInputs, calendarAction, out var stateRepoType, out var stateWidgetId, out var resolveError))
+            {
+                return new ActionResult(false, resolveError);
+            }
+
+            // Standalone calendars honor useApi — API mode means the values come from Connectitude
+            // and saved values get overwritten on the next loadMonth(). Green-cross doesn't have
+            // an API-mode concept, and SQCDP sub-calendars default to useApi=false in the UI.
+            var rawType = widget.Type ?? string.Empty;
+            var isStandaloneCalendar = rawType.StartsWith("calendar-", StringComparison.OrdinalIgnoreCase)
+                                       || string.Equals(rawType, "calendar", StringComparison.OrdinalIgnoreCase);
+            if (isStandaloneCalendar && IsUseApiTrue(mergedInputs))
+            {
+                return new ActionResult(false,
+                    "This calendar is in API mode — its values come from Connectitude and cannot be edited by the assistant. Turn off API mode to let the assistant set day statuses.");
+            }
+
+            var normalizedOperation = NormalizeKey(calendarAction.Operation);
+            if (normalizedOperation != "setdaystatus"
+                && normalizedOperation != "setstatus"
+                && normalizedOperation != "cleardaystatus"
+                && normalizedOperation != "clearday"
+                && normalizedOperation != "clear")
+            {
+                return new ActionResult(false, $"Unsupported calendar operation '{calendarAction.Operation}'.");
+            }
+
+            var isClear = normalizedOperation is "cleardaystatus" or "clearday" or "clear";
+            var isGreenCross = string.Equals(stateRepoType, "green-cross", StringComparison.OrdinalIgnoreCase);
+
+            var targetDates = new List<string>();
+            if (calendarAction.Dates != null)
+            {
+                foreach (var candidate in calendarAction.Dates)
+                {
+                    if (TryParseDateKey(candidate, out var parsed) && !targetDates.Contains(parsed))
+                        targetDates.Add(parsed);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(calendarAction.Date)
+                && TryParseDateKey(calendarAction.Date, out var primary)
+                && !targetDates.Contains(primary))
+            {
+                targetDates.Add(primary);
+            }
+
+            if (targetDates.Count == 0)
+            {
+                targetDates.Add(DateTime.UtcNow.ToString("yyyy-MM-dd"));
+            }
+
+            double? valueToWrite = null;
+            if (!isClear)
+            {
+                var normalizedStatus = NormalizeKey(calendarAction.Status);
+                if (normalizedStatus != "good" && normalizedStatus != "ok" && normalizedStatus != "bad")
+                {
+                    return new ActionResult(false, "setDayStatus requires status: good, ok, or bad.");
+                }
+
+                if (isGreenCross)
+                {
+                    // Green cross encodes status as fixed ints (1=good, 2=ok, 3=bad) — see GreenCross.applyStatus.
+                    valueToWrite = normalizedStatus switch
+                    {
+                        "good" => 1,
+                        "ok" => 2,
+                        _ => 3
+                    };
+                }
+                else
+                {
+                    // Calendar derives status from thresholds — pick a value that falls in the right bucket.
+                    var thresholdGood = ReadNumericInput(mergedInputs, "thresholdGood", 100);
+                    var thresholdBad = ReadNumericInput(mergedInputs, "thresholdBad", 80);
+
+                    valueToWrite = normalizedStatus switch
+                    {
+                        "good" => thresholdGood,
+                        "bad" => thresholdBad,
+                        _ => (thresholdGood + thresholdBad) / 2.0
+                    };
+                }
+            }
+
+            var repo = _widgetStateRegistry.Get(stateRepoType);
+            if (repo == null)
+            {
+                return new ActionResult(false, $"State repository for '{stateRepoType}' is not registered.");
+            }
+
+            var boardId = layout.Id.ToString();
+            var existingJson = await repo.GetAsync(boardId, stateWidgetId);
+            var root = !string.IsNullOrWhiteSpace(existingJson)
+                ? JsonNode.Parse(existingJson!) as JsonObject ?? new JsonObject()
+                : new JsonObject();
+
+            foreach (var dateKey in targetDates)
+            {
+                var existingDay = root[dateKey] as JsonObject;
+                var dayNode = new JsonObject();
+
+                if (isClear)
+                {
+                    dayNode["value"] = string.Empty;
+                }
+                else
+                {
+                    dayNode["value"] = JsonValue.Create(valueToWrite!.Value);
+                }
+
+                // Preserve existing comments for the day being modified.
+                if (existingDay?["comments"] is JsonArray existingComments)
+                {
+                    dayNode["comments"] = JsonNode.Parse(existingComments.ToJsonString()) as JsonArray ?? new JsonArray();
+                }
+                else
+                {
+                    dayNode["comments"] = new JsonArray();
+                }
+
+                root[dateKey] = dayNode;
+            }
+
+            // CalendarStateRepository stores values as strings, so GetAsync returns "value":"2"
+            // for untouched days. The GreenCross component checks values with strict equality
+            // (entry.value === 2), which fails for strings — untouched days would render as
+            // 'no-data'. Normalize all numeric string values back to JSON numbers before save
+            // and broadcast so the live payload matches what components expect.
+            NormalizeCalendarStateValues(root);
+
+            await repo.SaveAsync(boardId, stateWidgetId, root.ToJsonString());
+
+            var payload = JsonSerializer.Deserialize<JsonElement>(root.ToJsonString());
+            await _hub.NotifyWidgetUpdated(boardId, stateRepoType, nodeId: stateWidgetId, data: payload, widgetId: stateWidgetId);
+
+            var label = isGreenCross ? "safety" : "day";
+            var summary = isClear
+                ? $"Cleared status for {targetDates.Count} {label}(s)."
+                : $"Set {targetDates.Count} {label}(s) to {NormalizeKey(calendarAction.Status)}.";
+            return new ActionResult(true, summary);
+        }
+
+        private static bool IsUseApiTrue(Dictionary<string, object?> inputs)
+        {
+            if (!inputs.TryGetValue("useApi", out var raw) || raw == null)
+                return false;
+
+            if (raw is bool b) return b;
+
+            var text = ParseInputString(raw);
+            return bool.TryParse(text, out var parsed) && parsed;
+        }
+
+        private static double ReadNumericInput(Dictionary<string, object?> inputs, string key, double fallback)
+        {
+            if (!inputs.TryGetValue(key, out var raw) || raw == null)
+                return fallback;
+
+            if (raw is double d) return d;
+            if (raw is float f) return f;
+            if (raw is int i) return i;
+            if (raw is long l) return l;
+
+            var text = ParseInputString(raw);
+            if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                return parsed;
+
+            return fallback;
+        }
+
+        private static void NormalizeCalendarStateValues(JsonObject root)
+        {
+            foreach (var (_, dayNodeRaw) in root.ToList())
+            {
+                if (dayNodeRaw is not JsonObject day) continue;
+
+                var valueNode = day["value"];
+                if (valueNode is not JsonValue v) continue;
+
+                if (!v.TryGetValue<string>(out var asString)) continue;
+
+                if (string.IsNullOrEmpty(asString))
+                {
+                    day["value"] = string.Empty;
+                    continue;
+                }
+
+                if (double.TryParse(asString,
+                    System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var asNumber))
+                {
+                    day["value"] = JsonValue.Create(asNumber);
+                }
+            }
+        }
+
+        private static bool TryParseDateKey(string? raw, out string dateKey)
+        {
+            dateKey = string.Empty;
+            if (string.IsNullOrWhiteSpace(raw))
+                return false;
+
+            var trimmed = raw.Trim();
+            if (string.Equals(trimmed, "today", StringComparison.OrdinalIgnoreCase))
+            {
+                dateKey = DateTime.UtcNow.ToString("yyyy-MM-dd");
+                return true;
+            }
+
+            if (string.Equals(trimmed, "yesterday", StringComparison.OrdinalIgnoreCase))
+            {
+                dateKey = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
+                return true;
+            }
+
+            if (DateTime.TryParseExact(trimmed, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var exact))
+            {
+                dateKey = exact.ToString("yyyy-MM-dd");
+                return true;
+            }
+
+            if (DateTime.TryParse(trimmed,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var loose))
+            {
+                dateKey = loose.ToString("yyyy-MM-dd");
+                return true;
+            }
+
+            return false;
+        }
+
+        // ─── Attendance Action Helpers ────────────────────────────────
+
+        private static bool TryParseAttendanceAction(
+            Dictionary<string, object>? inputs,
+            out AttendanceActionPayload? attendanceAction)
+        {
+            attendanceAction = null;
+            if (inputs == null
+                || !inputs.TryGetValue("attendanceAction", out var rawAction)
+                || rawAction == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                attendanceAction = JsonSerializer.Deserialize<AttendanceActionPayload>(
+                    JsonSerializer.Serialize(rawAction),
+                    TodoJsonOptions);
+                return attendanceAction != null
+                    && !string.IsNullOrWhiteSpace(attendanceAction.Person);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private async Task<ActionResult> ApplyAttendanceActionAsync(
+            Layout layout,
+            Widget widget,
+            Dictionary<string, object?> mergedInputs,
+            AttendanceActionPayload action)
+        {
+            if (string.IsNullOrWhiteSpace(action.Person))
+                return new ActionResult(false, "attendanceAction requires a person name.");
+
+            string? frontendWidgetId = null;
+            if (mergedInputs.TryGetValue("widgetId", out var widgetIdValue))
+                frontendWidgetId = ParseInputString(widgetIdValue);
+
+            if (string.IsNullOrWhiteSpace(frontendWidgetId))
+                return new ActionResult(false, "Attendance widget is missing a widgetId — cannot locate its state.");
+
+            var repo = _widgetStateRegistry.Get("three-week-attendance");
+            if (repo == null)
+                return new ActionResult(false, "Attendance state repository is not registered.");
+
+            var boardId = layout.Id.ToString();
+            var existingJson = await repo.GetAsync(boardId, frontendWidgetId);
+            if (string.IsNullOrWhiteSpace(existingJson))
+                return new ActionResult(false, "Attendance widget has no data yet — open it once so the schedule is initialized, then retry.");
+
+            var root = JsonNode.Parse(existingJson!) as JsonObject;
+            if (root?["people"] is not JsonArray peopleArray || peopleArray.Count == 0)
+                return new ActionResult(false, "Attendance widget has no people configured.");
+
+            if (!TryResolveAttendancePerson(peopleArray, action.Person!, out var personNode, out var resolvedName, out var resolveError))
+                return new ActionResult(false, resolveError);
+
+            var normalizedOperation = NormalizeKey(action.Operation);
+            var isClear = normalizedOperation is "clearattendance" or "clear";
+
+            string targetStatus;
+            if (isClear)
+            {
+                targetStatus = "present";
+            }
+            else
+            {
+                targetStatus = NormalizeKey(action.Status) switch
+                {
+                    "present" => "present",
+                    "absent" => "absent",
+                    "late" => "late",
+                    "holiday" or "vacation" or "leave" or "onleave" => "holiday",
+                    _ => string.Empty
+                };
+
+                if (string.IsNullOrEmpty(targetStatus))
+                    return new ActionResult(false, "attendanceAction status must be one of: present, absent, late, holiday.");
+            }
+
+            if (personNode!["days"] is not JsonArray daysArray)
+                return new ActionResult(false, $"Person '{resolvedName}' has no day cells to update.");
+
+            var targetIsoDates = new HashSet<string>(StringComparer.Ordinal);
+            var targetDayNumbers = new HashSet<int>();
+
+            if (!string.IsNullOrWhiteSpace(action.Date) && TryParseDateKey(action.Date, out var singleDate))
+                targetIsoDates.Add(singleDate);
+
+            if (action.Dates != null)
+            {
+                foreach (var candidate in action.Dates)
+                {
+                    if (TryParseDateKey(candidate, out var parsed))
+                        targetIsoDates.Add(parsed);
+                }
+            }
+
+            if (action.DateRange != null
+                && TryParseDateKey(action.DateRange.From, out var rangeFrom)
+                && TryParseDateKey(action.DateRange.To, out var rangeTo))
+            {
+                var from = DateTime.ParseExact(rangeFrom, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                var to = DateTime.ParseExact(rangeTo, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                if (to < from) (from, to) = (to, from);
+                // Cap the range to prevent a stuck loop on huge ranges.
+                var cursor = from;
+                for (var i = 0; i < 93 && cursor <= to; i++, cursor = cursor.AddDays(1))
+                    targetIsoDates.Add(cursor.ToString("yyyy-MM-dd"));
+            }
+
+            if (action.Day.HasValue) targetDayNumbers.Add(action.Day.Value);
+            if (action.Days != null)
+                foreach (var d in action.Days) targetDayNumbers.Add(d);
+            if (action.DayRange?.From is int rangeFromDay && action.DayRange.To is int rangeToDay)
+            {
+                var lo = Math.Min(rangeFromDay, rangeToDay);
+                var hi = Math.Max(rangeFromDay, rangeToDay);
+                for (var d = lo; d <= hi; d++) targetDayNumbers.Add(d);
+            }
+
+            if (targetIsoDates.Count == 0 && targetDayNumbers.Count == 0)
+                return new ActionResult(false, "attendanceAction requires at least one date, dates, dateRange, day, days, or dayRange.");
+
+            int updated = 0;
+            int skippedWeekend = 0;
+            foreach (var dayNode in daysArray.OfType<JsonObject>())
+            {
+                var rawDate = dayNode["date"]?.ToString();
+                if (string.IsNullOrWhiteSpace(rawDate)) continue;
+                if (!DateTime.TryParse(rawDate, out var cellDate)) continue;
+
+                var cellIso = cellDate.ToString("yyyy-MM-dd");
+                var cellDayOfMonth = cellDate.Day;
+
+                var matches = targetIsoDates.Contains(cellIso)
+                              || targetDayNumbers.Contains(cellDayOfMonth);
+                if (!matches) continue;
+
+                var currentStatus = dayNode["status"]?.GetValue<string>();
+                if (string.Equals(currentStatus, "weekend", StringComparison.OrdinalIgnoreCase))
+                {
+                    skippedWeekend++;
+                    continue;
+                }
+
+                dayNode["status"] = targetStatus;
+                updated++;
+            }
+
+            if (updated == 0)
+                return new ActionResult(false, $"No matching days found in the current 3-week window for '{resolvedName}'.");
+
+            await repo.SaveAsync(boardId, frontendWidgetId, root!.ToJsonString());
+
+            var payload = JsonSerializer.Deserialize<JsonElement>(root.ToJsonString());
+            await _hub.NotifyWidgetUpdated(boardId, "three-week-attendance", nodeId: frontendWidgetId, data: payload, widgetId: frontendWidgetId);
+
+            var suffix = skippedWeekend > 0 ? $" (skipped {skippedWeekend} weekend day(s))" : string.Empty;
+            return new ActionResult(true, $"Set {resolvedName} to {targetStatus} for {updated} day(s){suffix}.");
+        }
+
+        private static bool TryResolveAttendancePerson(
+            JsonArray peopleArray,
+            string requestedName,
+            out JsonObject? personNode,
+            out string resolvedName,
+            out string failureReason)
+        {
+            personNode = null;
+            resolvedName = string.Empty;
+            failureReason = string.Empty;
+
+            var target = requestedName.Trim();
+            if (string.IsNullOrWhiteSpace(target))
+            {
+                failureReason = "Person name is empty.";
+                return false;
+            }
+
+            var people = peopleArray.OfType<JsonObject>()
+                .Select(p => (Node: p, Name: p["name"]?.GetValue<string>()?.Trim() ?? string.Empty))
+                .Where(p => !string.IsNullOrEmpty(p.Name))
+                .ToList();
+
+            // 1. Exact match (case-insensitive).
+            var exact = people.FirstOrDefault(p => string.Equals(p.Name, target, StringComparison.OrdinalIgnoreCase));
+            if (exact.Node != null) { personNode = exact.Node; resolvedName = exact.Name; return true; }
+
+            var targetParts = target.Split(new[] { ' ', '.', ',' }, StringSplitOptions.RemoveEmptyEntries);
+
+            // 2. First-initial + last-name (e.g., "F. Cenusa", "F Cenusa").
+            if (targetParts.Length >= 2 && targetParts[0].Length >= 1)
+            {
+                var tFirstInitial = char.ToLowerInvariant(targetParts[0][0]);
+                var tLast = targetParts[^1].ToLowerInvariant();
+                var byInitialLast = people.Where(p =>
+                {
+                    var parts = p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length < 2) return false;
+                    return parts[^1].Equals(tLast, StringComparison.OrdinalIgnoreCase)
+                           && parts[0].Length >= 1
+                           && char.ToLowerInvariant(parts[0][0]) == tFirstInitial;
+                }).ToList();
+                if (byInitialLast.Count == 1) { personNode = byInitialLast[0].Node; resolvedName = byInitialLast[0].Name; return true; }
+                if (byInitialLast.Count > 1)
+                {
+                    failureReason = $"Ambiguous name '{requestedName}' — matches: {string.Join(", ", byInitialLast.Select(p => p.Name))}. Include the full last name.";
+                    return false;
+                }
+            }
+
+            // 3. Single-word input: try first-name-if-unique, then last-name-if-unique.
+            if (targetParts.Length == 1)
+            {
+                var token = targetParts[0];
+                var byFirst = people.Where(p =>
+                {
+                    var parts = p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    return parts.Length > 0 && parts[0].Equals(token, StringComparison.OrdinalIgnoreCase);
+                }).ToList();
+                if (byFirst.Count == 1) { personNode = byFirst[0].Node; resolvedName = byFirst[0].Name; return true; }
+                if (byFirst.Count > 1)
+                {
+                    failureReason = $"Multiple people share the first name '{token}': {string.Join(", ", byFirst.Select(p => p.Name))}. Please include the last name.";
+                    return false;
+                }
+
+                var byLast = people.Where(p =>
+                {
+                    var parts = p.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    return parts.Length > 0 && parts[^1].Equals(token, StringComparison.OrdinalIgnoreCase);
+                }).ToList();
+                if (byLast.Count == 1) { personNode = byLast[0].Node; resolvedName = byLast[0].Name; return true; }
+                if (byLast.Count > 1)
+                {
+                    failureReason = $"Multiple people share the last name '{token}': {string.Join(", ", byLast.Select(p => p.Name))}. Please include the first name.";
+                    return false;
+                }
+            }
+
+            // 4. Full-name partial (contains).
+            var partial = people.Where(p => p.Name.Contains(target, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (partial.Count == 1) { personNode = partial[0].Node; resolvedName = partial[0].Name; return true; }
+
+            failureReason = $"No person named '{requestedName}' on this attendance widget.";
+            return false;
+        }
+
         private static TodoMutationResult ApplyFiveSAction(
             Dictionary<string, object?> mergedInputs,
             FiveSActionPayload fiveSAction)
@@ -1816,6 +2589,38 @@ namespace Api.Services.AI.Implementations
             public int Order { get; set; }
             [JsonPropertyName("comment")]
             public string? Comment { get; set; }
+        }
+
+        // ─── Calendar Action Models ───────────────────────────────────
+
+        private sealed class CalendarActionPayload
+        {
+            public string? Operation { get; set; }
+            public string? Status { get; set; }
+            public string? Date { get; set; }
+            public List<string>? Dates { get; set; }
+            public string? Pillar { get; set; }
+        }
+
+        // ─── Attendance Action Models ─────────────────────────────────
+
+        private sealed class AttendanceActionPayload
+        {
+            public string? Operation { get; set; }
+            public string? Person { get; set; }
+            public string? Status { get; set; }
+            public string? Date { get; set; }
+            public List<string>? Dates { get; set; }
+            public AttendanceRangePayload<string>? DateRange { get; set; }
+            public int? Day { get; set; }
+            public List<int>? Days { get; set; }
+            public AttendanceRangePayload<int>? DayRange { get; set; }
+        }
+
+        private sealed class AttendanceRangePayload<T>
+        {
+            public T? From { get; set; }
+            public T? To { get; set; }
         }
 
         // ─────────────────────────────────────────────────────────────

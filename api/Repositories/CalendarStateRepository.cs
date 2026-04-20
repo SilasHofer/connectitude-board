@@ -78,6 +78,18 @@ public class CalendarStateRepository : IWidgetStateRepository
         await _db.SaveChangesAsync();
     }
 
+    public async Task DeleteAsync(string boardId, string widgetId)
+    {
+        var rows = await _db.WidgetCalendarData
+            .Where(r => r.BoardId == boardId && r.WidgetId == widgetId)
+            .ToListAsync();
+
+        if (rows.Count == 0) return;
+
+        _db.WidgetCalendarData.RemoveRange(rows);
+        await _db.SaveChangesAsync();
+    }
+
     private static object DeserializeComments(string? comment)
     {
         if (string.IsNullOrEmpty(comment)) return Array.Empty<object>();

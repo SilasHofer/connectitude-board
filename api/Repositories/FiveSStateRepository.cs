@@ -106,4 +106,16 @@ public class FiveSStateRepository : IWidgetStateRepository
 
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(string boardId, string widgetId)
+    {
+        var items = await _db.FiveSAuditItems
+            .Where(i => i.BoardId == boardId && i.WidgetId == widgetId)
+            .ToListAsync();
+
+        if (items.Count == 0) return;
+
+        _db.FiveSAuditItems.RemoveRange(items);
+        await _db.SaveChangesAsync();
+    }
 }

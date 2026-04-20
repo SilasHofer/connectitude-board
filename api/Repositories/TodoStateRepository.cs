@@ -169,4 +169,28 @@ public class TodoStateRepository : IWidgetStateRepository
 
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(string boardId, string widgetId)
+    {
+        var board = await _db.TodoBoards
+            .Include(b => b.Columns)
+                .ThenInclude(c => c.Tasks)
+                    .ThenInclude(t => t.Assignees)
+            .FirstOrDefaultAsync(b => b.BoardId == boardId && b.WidgetId == widgetId);
+
+        if (board == null) return;
+
+        foreach (var column in board.Columns)
+        {
+            foreach (var task in column.Tasks)
+            {
+                _db.TodoTaskAssignees.RemoveRange(task.Assignees);
+            }
+            _db.TodoTasks.RemoveRange(column.Tasks);
+        }
+        _db.TodoColumns.RemoveRange(board.Columns);
+        _db.TodoBoards.Remove(board);
+
+        await _db.SaveChangesAsync();
+    }
 }
