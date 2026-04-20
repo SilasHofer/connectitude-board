@@ -193,6 +193,19 @@ export class GreenCross implements OnInit, OnDestroy {
     this.cancelSelection();
   }
 
+  clearStatus() {
+    this.selected.forEach((key) => {
+      if (!this.productionData[key]) {
+        this.productionData[key] = { value: GreenCross.EMPTY_VALUE, comments: [] };
+      } else {
+        this.productionData[key].value = GreenCross.EMPTY_VALUE;
+      }
+    });
+
+    this.saveToApi();
+    this.cancelSelection();
+  }
+
   cancelSelection() {
     this.selected.clear();
     this.popupVisible = false;

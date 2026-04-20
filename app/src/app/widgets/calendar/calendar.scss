@@ -233,6 +233,7 @@ $People: #391675;
     &--good { background-color: $green; color: $black; }
     &--bad { background-color: $red; }
     &--ok { background-color: $yellow; color: $black; }
+    &--clear { background-color: $grey; color: $white; }
     &--cancel { background-color: $light-grey; color: $black; }
   }
 }

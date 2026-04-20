@@ -141,4 +141,26 @@ public class ThreeWeekAttendanceRepository : IWidgetStateRepository
 
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(string boardId, string widgetId)
+    {
+        var config = await _db.AttendanceConfigs
+            .FirstOrDefaultAsync(c => c.BoardId == boardId && c.WidgetId == widgetId);
+
+        var people = await _db.AttendancePeople
+            .Where(p => p.BoardId == boardId && p.WidgetId == widgetId)
+            .Include(p => p.Days)
+            .ToListAsync();
+
+        if (config == null && people.Count == 0) return;
+
+        foreach (var person in people)
+        {
+            _db.AttendanceDays.RemoveRange(person.Days);
+        }
+        _db.AttendancePeople.RemoveRange(people);
+        if (config != null) _db.AttendanceConfigs.Remove(config);
+
+        await _db.SaveChangesAsync();
+    }
 }
