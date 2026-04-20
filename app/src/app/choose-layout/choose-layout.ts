@@ -369,4 +369,11 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.hideNewForm();
     this.fetchNavigationTree();
   }
+
+  onItemRemovedFromBoard(event: { type: LayoutStep, name: string }): void {
+    this.layoutSelectionService.setSelectedLayout(null);
+    this.selectedLayout = null;
+    this.hideNewForm();
+    this.fetchNavigationTree();
+  }
 }

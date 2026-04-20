@@ -40,12 +40,16 @@ export class AddNavigationPoint implements OnInit, OnChanges {
   @Output() formClosed = new EventEmitter<void>();
   @Output() itemAdded = new EventEmitter<{ type: LayoutStep, name: string }>();
   @Output() itemDeleted = new EventEmitter<{ type: LayoutStep, name: string }>();
+  @Output() itemRemovedFromBoard = new EventEmitter<{ type: LayoutStep, name: string }>();
+
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
   private permissionService = inject(PermissionService);
 
   nameError = false;
   showDeleteConfirm = false;
+
+  showRemoveFromBoardConfirm = false;
 
   nameControl = new FormControl('', Validators.required);
 
@@ -69,6 +73,7 @@ export class AddNavigationPoint implements OnInit, OnChanges {
 
     this.selectedChildIds = [];
     this.showDeleteConfirm = false;
+    this.showRemoveFromBoardConfirm = false;
   }
 
 
@@ -137,9 +142,18 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     return this.type ? map[this.type] : 'children';
   }
 
+  get canRemoveFromBoard(): boolean {
+    return this.editMode && this.type === 'layout' && !!this.existingItem;
+  }
+
+  get canDeletePermanently(): boolean {
+    return this.editMode && this.type === 'layout' && !!this.existingItem
+      && this.permissionService.canDeleteLayouts();
+  }
+
   get canDelete(): boolean {
     if (!this.editMode || !this.existingItem) return false;
-    if (this.type === 'layout') return this.permissionService.canDeleteLayouts();
+    if (this.type === 'layout') return false;
     return this.showDelete;
   }
 
@@ -168,6 +182,14 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     this.showDeleteConfirm = false;
   }
 
+  requestRemoveFromBoard() {
+    this.showRemoveFromBoardConfirm = true;
+  }
+
+  cancelRemoveFromBoard() {
+    this.showRemoveFromBoardConfirm = false;
+  }
+
   deleteNavigationPoint() {
     if (!this.existingItem || !this.type) {
       this.showDeleteConfirm = false;
@@ -186,6 +208,41 @@ export class AddNavigationPoint implements OnInit, OnChanges {
       },
       error: err => {
         this.showDeleteConfirm = false;
+        console.error(err);
+      }
+    });
+  }
+
+  removeFromBoard() {
+    if (!this.existingItem) {
+      this.showRemoveFromBoardConfirm = false;
+      return;
+    }
+
+    const currentBoardId = Number(this.layoutSelection.getSelectedBoard()?.boardId);
+    if (!currentBoardId) {
+      this.showRemoveFromBoardConfirm = false;
+      return;
+    }
+
+    this.api.getLayout(this.existingItem.name).subscribe({
+      next: (layout) => {
+        const updatedBoardIds = (layout.boardIds ?? []).filter(id => id !== currentBoardId);
+        this.api.updateLayout(this.existingItem!.name, { ...layout, boardIds: updatedBoardIds })
+          .subscribe({
+            next: () => {
+              this.showRemoveFromBoardConfirm = false;
+              this.itemRemovedFromBoard.emit({ type: this.type as LayoutStep, name: this.existingItem!.name });
+              this.formClosed.emit();
+            },
+            error: err => {
+              this.showRemoveFromBoardConfirm = false;
+              console.error(err);
+            }
+          });
+      },
+      error: err => {
+        this.showRemoveFromBoardConfirm = false;
         console.error(err);
       }
     });
