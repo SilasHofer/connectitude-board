@@ -1,16 +1,25 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, input, OnDestroy, OnInit } from '@angular/core';
+import { Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil } from 'rxjs';
-import { FiveSService } from './service';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
-import { InputGroupModule } from 'primeng/inputgroup'
+import { InputGroupModule } from 'primeng/inputgroup';
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+import { FiveSService } from '../five-s-custom-tasks/service';
+import {
+  FiveSBoard,
+  AuditItem,
+  TaskDefinition,
+  FiveSCategory,
+  createDefaultFiveSCustomBoard,
+} from '../five-s-custom-tasks/five-s';
+
+// Re-export so existing imports don't break
+export type { FiveSBoard, AuditItem, TaskDefinition, FiveSCategory };
 
 enum DialogMode {
   None = 'none',
@@ -24,42 +33,32 @@ enum LoadingState {
   Error = 'error'
 }
 
-export interface FiveSBoard {
-  id: string;
-  name: string;
-  auditItems: AuditItem[];
-}
-
-export interface AuditItem {
-  id: string;
-  area: string;
-  scores: {
-    sort: number;
-    setInOrder: number;
-    shine: number;
-    standardize: number;
-    sustain: number;
-  };
-  notes?: string;
-  date: Date;
-}
-
 @Component({
   selector: 'app-five-s',
   standalone: true,
-  providers: [FiveSService, WidgetLiveUpdatesService],
+  providers: [FiveSService],
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
 })
 export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
-  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S');
-  readonly widgetId = input<string>('default-widget');
-  readonly boardId = input<string>('default');
+  readonly configuredWidgetId = input<string>('');
+  readonly boardData = input<FiveSBoard | null>(null);
+  readonly layoutId = input<string | null>(null);
+  readonly widgetInstanceId = input<string | null>(null);
+
+  private _widgetId: string = '';
+
+  get widgetId(): string {
+    if (!this._widgetId) {
+      this._widgetId = this.widgetInstanceId() || this.configuredWidgetId() || `widget-${ Date.now() }-${ Math.random().toString(36).substr(2, 9) }`;
+    }
+    return this._widgetId;
+  }
 
   board: FiveSBoard | null = null;
   loadingState = LoadingState.Loading;
@@ -69,13 +68,30 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
   newArea: string = '';
   newNotes: string = '';
-  newScores = {
-    sort: 1,
-    setInOrder: 1,
-    shine: 1,
-    standardize: 1,
-    sustain: 1
-  };
+  newScores: Record<string, number> = {};
+  newTaskDefinitions: TaskDefinition[] = [];
+
+  newTaskName: string = '';
+  selectedCategory: FiveSCategory = 'sort';
+  showAddTaskInline: boolean = false;
+
+  readonly categories: { key: FiveSCategory; label: string }[] = [
+    { key: 'sort', label: 'Sort (Seiri)' },
+    { key: 'setInOrder', label: 'Set In Order (Seiton)' },
+    { key: 'shine', label: 'Shine (Seiso)' },
+    { key: 'standardize', label: 'Standardize (Seiketsu)' },
+    { key: 'sustain', label: 'Sustain (Shitsuke)' }
+  ];
+
+  constructor() {
+    super();
+
+    effect(() => {
+      const widgetId = this.widgetId;
+      this.fiveSService.setPersistenceContext(widgetId, this.layoutId(), this.widgetInstanceId() ?? widgetId);
+      void this.fiveSService.loadBoard(widgetId, this.boardData());
+    });
+  }
 
   get loading(): boolean {
     return this.loadingState === LoadingState.Loading;
@@ -97,41 +113,29 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     this.dialogMode = value ? DialogMode.Edit : DialogMode.None;
   }
 
-
   async ngOnInit() {
-    this.fiveSService.init(this.boardId(), this.widgetId());
-
-    this.fiveSService.board$
+    this.fiveSService.getBoard$(this.widgetId)
       .pipe(takeUntil(this.destroy$))
       .subscribe(board => {
         this.board = board;
         this.loadingState = LoadingState.Idle;
+        if (board && Object.keys(this.newScores).length === 0) {
+          this.initializeScoresForNewItem();
+        }
       });
 
     this.loadData();
-
-    this.liveUpdates.connectForWidget({
-      boardId: this.boardId(),
-      widgetId: this.widgetId(),
-      widgetType: 'five-s',
-      onUpdate: (payload) => {
-        if (payload) {
-          this.fiveSService.setBoard(payload as FiveSBoard);
-        }
-      }
-    }).catch(err => console.warn('[FiveS] Realtime connection failed', err));
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
-    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.loadBoard();
+      await this.fiveSService.loadBoard(this.widgetId, this.boardData());
     } catch (error) {
       console.error('Failed to load 5S board:', error);
       this.loadingState = LoadingState.Error;
@@ -139,11 +143,11 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   }
 
   calculateTotal(item: AuditItem): number {
-    return item.scores.sort +
-      item.scores.setInOrder +
-      item.scores.shine +
-      item.scores.standardize +
-      item.scores.sustain;
+    if (!item.taskDefinitions) return 0;
+    const taskIds = new Set(item.taskDefinitions.map(t => t.id));
+    return Object.entries(item.scores)
+      .filter(([taskId]) => taskIds.has(taskId))
+      .reduce((sum, [, score]) => sum + score, 0);
   }
 
   getScoreColor(score: number): string {
@@ -152,18 +156,49 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     return 'score-poor';
   }
 
-  getTotalColor(total: number): string {
-    const maxScore = 25;
+  getTotalColor(total: number, item: AuditItem): string {
+    if (!item.taskDefinitions) return 'total-poor';
+    const maxScore = item.taskDefinitions.length * 5;
     const percentage = (total / maxScore) * 100;
     if (percentage >= 80) return 'total-good';
     if (percentage >= 60) return 'total-medium';
     return 'total-poor';
   }
 
+  getMaxScore(item?: AuditItem): number {
+    if (item) {
+      return item.taskDefinitions ? item.taskDefinitions.length * 5 : 0;
+    }
+    return this.newTaskDefinitions.length * 5;
+  }
+
+  initializeScoresForNewItem() {
+    this.newScores = {};
+    this.newTaskDefinitions.forEach(task => {
+      this.newScores[task.id] = 3;
+    });
+  }
+
+  getTasksByCategory(category: FiveSCategory, item?: AuditItem): TaskDefinition[] {
+    const tasks = item ? item.taskDefinitions : this.newTaskDefinitions;
+    if (!tasks) return [];
+    return tasks
+      .filter(task => task.category === category)
+      .sort((a, b) => a.order - b.order);
+  }
+
+  getCategoryLabel(category: FiveSCategory): string {
+    return this.categories.find(c => c.key === category)?.label || category;
+  }
+
+  hasTasksInCategory(category: FiveSCategory, item?: AuditItem): boolean {
+    return this.getTasksByCategory(category, item).length > 0;
+  }
+
   async addItem() {
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.addAuditItem(this.newArea, this.newScores, this.newNotes);
+      await this.fiveSService.addAuditItem(this.widgetId, this.newArea, this.newTaskDefinitions, this.newScores, this.newNotes);
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {
@@ -177,7 +212,8 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     this.selectedItemToEdit = item;
     this.newArea = item.area;
     this.newNotes = item.notes || '';
-    this.newScores = {...item.scores};
+    this.newTaskDefinitions = JSON.parse(JSON.stringify(item.taskDefinitions));
+    this.newScores = { ...item.scores };
     this.dialogMode = DialogMode.Edit;
   }
 
@@ -193,7 +229,14 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.editAuditItem(item.id, this.newArea, this.newScores, this.newNotes);
+      await this.fiveSService.editAuditItem(
+        this.widgetId,
+        item.id,
+        this.newArea,
+        this.newTaskDefinitions,
+        this.newScores,
+        this.newNotes
+      );
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {
@@ -209,7 +252,7 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
     try {
       this.loadingState = LoadingState.Loading;
-      await this.fiveSService.deleteAuditItem(item.id);
+      await this.fiveSService.deleteAuditItem(this.widgetId, item.id);
       this.resetForm();
       this.dialogMode = DialogMode.None;
     } catch (error) {
@@ -221,18 +264,46 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
   onEditDialogClose() {
     this.resetForm();
+    this.showAddTaskInline = false;
+    this.newTaskName = '';
   }
 
   private resetForm() {
     this.newArea = '';
     this.newNotes = '';
-    this.newScores = {
-      sort: 1,
-      setInOrder: 1,
-      shine: 1,
-      standardize: 1,
-      sustain: 1
-    };
+    this.newScores = {};
+    this.newTaskDefinitions = [];
     this.selectedItemToEdit = null;
+    this.showAddTaskInline = false;
+    this.newTaskName = '';
+  }
+
+  async addTask() {
+    if (!this.newTaskName.trim()) return;
+
+    const tasksInCategory = this.getTasksByCategory(this.selectedCategory);
+    const newTask: TaskDefinition = {
+      id: `task-${ Date.now() }`,
+      name: this.newTaskName.trim(),
+      category: this.selectedCategory,
+      order: tasksInCategory.length
+    };
+
+    this.newTaskDefinitions.push(newTask);
+    this.newScores[newTask.id] = 3;
+    this.newTaskName = '';
+  }
+
+  async deleteTask(taskId: string) {
+    const taskIndex = this.newTaskDefinitions.findIndex(t => t.id === taskId);
+    if (taskIndex >= 0) {
+      this.newTaskDefinitions.splice(taskIndex, 1);
+      delete this.newScores[taskId];
+    }
+  }
+
+  openAddDialog() {
+    this.resetForm();
+    this.showAddDialog = true;
   }
 }

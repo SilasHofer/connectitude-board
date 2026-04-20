@@ -18,8 +18,8 @@ import { InputGroupModule } from 'primeng/inputgroup'
 import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MultiSelectModule } from 'primeng/multiselect';
-import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 import { Task, TodoBoard, User } from './todo.models';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 
 enum DialogMode {
   None = 'none',
@@ -47,8 +47,6 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('TODO');
-  readonly widgetId = input<string>('default-widget');
-  readonly boardId = input<string>('default');
   readonly boardData = input<TodoBoard | null>(null);
   readonly availableUsersInput = input<User[] | null>(null);
   readonly layoutId = input<string | null>(null);
@@ -113,15 +111,6 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       });
 
     await this.loadData();
-
-    this.liveUpdates.connectForWidget({
-      boardId: this.boardId(),
-      widgetId: this.widgetId(),
-      widgetType: 'todo',
-      onUpdate: (payload) => {
-        if (payload) this.todoService.setBoard(payload as TodoBoard);
-      }
-    }).catch(err => console.warn('[Todo] Realtime connection failed', err));
   }
 
   ngOnDestroy() {

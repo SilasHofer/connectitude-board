@@ -20,6 +20,8 @@ import { OpenLayoutsService } from '../services/localstorage.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
+import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
+import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
 import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
@@ -181,6 +183,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: '5S with Custom Tasks',
       defaultW: 10,
       defaultH: 7,
+      defaultInputs: { boardData: createDefaultFiveSCustomBoard('') },
     },
 
     'label-text-input': {
@@ -755,7 +758,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           fromApi['aiComment'] = widget.comment;
         }
 
-        return this.augmentWidgetInputs(fromApi, effectiveLayoutId, `widget-${index + 1}`);
+        return this.augmentWidgetInputs(fromApi, layout.name, `widget-${index + 1}`);
       })(),
     }));
 
@@ -1081,7 +1084,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       inputs: this.augmentWidgetInputs(
         this.cloneInputs(this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}),
         this.currentLayoutId,
-        widgetId,
+        `widget-${this.widgetCounter - 1}`,
       )
     };
 
