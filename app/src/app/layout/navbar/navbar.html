@@ -17,7 +17,7 @@
                 (click)="removeLayout(layout.id)">×
         </button>
       </li>
-      <li class="layout-chip add-chip">
+      <li *ngIf="!isSelectRoute" class="layout-chip add-chip">
         <button type="button" class="layout-add" aria-label="New layout"
                 (click)="addLayout()">+
         </button>
