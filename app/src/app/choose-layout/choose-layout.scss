@@ -66,10 +66,11 @@
       // Selected State (Filled = Selected)
       // PrimeNG removes .p-button-outlined when [outlined]="false"
       &:not(.p-button-outlined) {
-        background: transparent !important;
-        border-color: $darkgrey !important;
-        border: 2px solid $darkgrey !important;
-        color: $darkgrey !important;
+        background: rgba($blue, 0.08) !important;
+        border-color: $blue !important;
+        border: 2px solid $blue !important;
+        color: $blue !important;
+        box-shadow: 0 0 0 3px rgba($blue, 0.1) !important;
       }
     }
 
