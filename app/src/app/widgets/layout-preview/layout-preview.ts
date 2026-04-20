@@ -86,6 +86,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     this.syncSelectionSets();
     this.loadCache();
     this.loadLayoutIds();
+    
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -321,9 +322,12 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         this.previewCache.set(cacheKey, dataUrl);
         this.saveCache();
 
+
         this.layoutRenderer.cleanupComponents(componentRefs);
         grid.destroy(true);
         document.body.removeChild(container);
+
+        
 
       } catch (error) {
         console.error(`[Layout ${ preview.id }] Error generating preview:`, error);

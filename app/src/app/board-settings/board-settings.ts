@@ -268,35 +268,41 @@ export class BoardSettings implements OnInit {
     });
   }
 
-  private fetchBoardSettings(boardId: number, preserveMessage = false): void {
-    this.isLoading = true;
-    this.loadError = false;
-    this.board = null;
-    this.availableLayouts = [];
-    this.selectedLayoutIds = [];
+private fetchBoardSettings(boardId: number, preserveMessage = false): void {
+  this.isLoading = true;
+  this.loadError = false;
+  this.board = null;
+  this.availableLayouts = [];
+  this.selectedLayoutIds = []; // Nollställ i början
 
-    if (!preserveMessage) {
-      this.saveError = '';
-      this.saveSuccess = '';
-    }
-
-    forkJoin({
-      board: this.api.getNodeByTypeAndId<BoardNode>('board', boardId),
-      layouts: this.api.getLayouts(),
-    }).subscribe({
-      next: ({board, layouts}) => {
-        this.board = board;
-        this.renameInput = board.name;
-        this.availableLayouts = layouts;
-        this.layoutSelection.setSelectedBoard({id: String(board.id), name: board.name});
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.loadError = true;
-      },
-    });
+  if (!preserveMessage) {
+    this.saveError = '';
+    this.saveSuccess = '';
   }
+  
+
+  forkJoin({
+    board: this.api.getNodeByTypeAndId<BoardNode>('board', boardId),
+    layouts: this.api.getLayouts(),
+  }).subscribe({
+    next: ({ board, layouts }) => {
+      this.board = board;
+      this.renameInput = board.name;
+      this.availableLayouts = layouts;
+      
+      // FIX: Initiera valda layouts direkt när datan har landat
+      this.selectedLayoutIds = board.layouts.map(l => l.id);
+      
+      this.layoutSelection.setSelectedBoard({ id: String(board.id), name: board.name });
+      this.isLoading = false;
+    },
+    error: () => {
+      this.isLoading = false;
+      this.loadError = true;
+    },
+  });
+  
+}
 
   private redirectToSelectedBoard(): void {
     const selectedBoard = this.layoutSelection.getSelectedBoard();
