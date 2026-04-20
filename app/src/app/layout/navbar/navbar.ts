@@ -178,4 +178,8 @@ export class Navbar implements OnInit, OnDestroy {
       this.currentLayoutName.set('');
     }
   }
+
+  get isSelectRoute(): boolean {
+    return this.router.url === '/select';
+  }
 }
