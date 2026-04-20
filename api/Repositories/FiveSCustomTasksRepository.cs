@@ -121,4 +121,21 @@ public class FiveSCustomTasksRepository : IWidgetStateRepository
 
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(string boardId, string widgetId)
+    {
+        var items = await _db.FiveSCustomAuditItems
+            .Where(i => i.BoardId == boardId && i.WidgetId == widgetId)
+            .Include(i => i.TaskDefs)
+            .ToListAsync();
+
+        if (items.Count == 0) return;
+
+        foreach (var item in items)
+        {
+            _db.FiveSCustomTaskDefs.RemoveRange(item.TaskDefs);
+        }
+        _db.FiveSCustomAuditItems.RemoveRange(items);
+        await _db.SaveChangesAsync();
+    }
 }

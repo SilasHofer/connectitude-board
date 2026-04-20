@@ -388,6 +388,18 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     this.cancelSelection();
   }
 
+  clearStatus() {
+    this.selected.forEach((key) => {
+      this.productionData[key] = {
+        value: CalendarComponent.EMPTY_VALUE,
+        comments: this.productionData[key]?.comments ?? [],
+      };
+    });
+
+    this.saveToApi();
+    this.cancelSelection();
+  }
+
 
   private getDateKey(day: number): string {
     const y = this.currentYear;

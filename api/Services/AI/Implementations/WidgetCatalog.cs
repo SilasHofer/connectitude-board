@@ -43,7 +43,7 @@ namespace Api.Services.AI.Implementations
                 Type: "green-cross",
                 Label: "Green Cross",
                 DefaultWidth: 4,
-                DefaultHeight: 11,
+                DefaultHeight: 14,
                 RequiredInputs: new(),
                 OptionalInputs: new()
                 {
@@ -57,7 +57,7 @@ namespace Api.Services.AI.Implementations
                 Type: "calendar-quality",
                 Label: "Quality Calendar",
                 DefaultWidth: 4,
-                DefaultHeight: 9,
+                DefaultHeight: 12,
                 RequiredInputs: new()
                 {
                     new("type", "string", "Must be 'Quality'", "Quality")
@@ -81,7 +81,7 @@ namespace Api.Services.AI.Implementations
                 Type: "calendar-cost",
                 Label: "Cost Calendar",
                 DefaultWidth: 4,
-                DefaultHeight: 10,
+                DefaultHeight: 12,
                 RequiredInputs: new()
                 {
                     new("type", "string", "Must be 'Cost'", "Cost")
@@ -104,7 +104,7 @@ namespace Api.Services.AI.Implementations
                 Type: "calendar-delivery",
                 Label: "Delivery Calendar",
                 DefaultWidth: 4,
-                DefaultHeight: 10,
+                DefaultHeight: 12,
                 RequiredInputs: new()
                 {
                     new("type", "string", "Must be 'Delivery'", "Delivery")
@@ -128,7 +128,7 @@ namespace Api.Services.AI.Implementations
                 Type: "calendar-people",
                 Label: "People Calendar",
                 DefaultWidth: 4,
-                DefaultHeight: 9,
+                DefaultHeight: 12,
                 RequiredInputs: new()
                 {
                     new("type", "string", "Must be 'People'", "People")

@@ -20,4 +20,10 @@ export class WidgetStateService {
       data
     );
   }
+
+  delete(widgetType: string, boardId: string, widgetId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/${encodeURIComponent(widgetType)}/${encodeURIComponent(boardId)}/${encodeURIComponent(widgetId)}`
+    );
+  }
 }
