@@ -5,8 +5,8 @@ import { CommentBoard, CommentBoardComponent, CommentTask } from '../../componen
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
 import { QualityService } from '../../services/quality.service';
-import { WidgetStateService } from '../../services/widget-state.service';
 import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+import { WidgetStateService } from '../../services/widget-state.service';
 
 @Component({
   selector: 'app-calendar',
@@ -102,6 +102,27 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     if (changes['widgetId']) {
       this.syncCommentBoardFromProductionData();
     }
+
+    if (changes['useApi'] && !changes['useApi'].firstChange) {
+      // Clear ALL loaded months when mode changes so they all reload with new data
+      this.loadedMonths.clear();
+
+      // Immediately clear current month values (but keep comments) for instant UI update
+      const daysInMonth = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${this.currentYear}-${String(this.currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const existingComments = this.productionData[dateKey]?.comments ?? [];
+        this.productionData[dateKey] = {
+          value: CalendarComponent.EMPTY_VALUE,
+          comments: existingComments,
+        };
+      }
+      this.syncCommentBoardFromProductionData();
+
+      // Update data source and reload
+      this.fetchData = this.resolveFetchData();
+      this.loadMonth(this.currentYear, this.currentMonth + 1);
+    }
   }
 
   ngOnDestroy(): void {
@@ -115,12 +136,55 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
       widgetId: this.widgetId,
       widgetType: 'calendar',
       onUpdate: (payload) => {
-        const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
-        if (!incoming) return;
-        this.productionData = { ...this.productionData, ...incoming };
-        this.syncCommentBoardFromProductionData();
+        // Check if payload contains settings updates
+        if (payload && typeof payload === 'object' && 'settings' in payload) {
+          const settings = payload.settings as Partial<{ useApi: boolean; thresholdBad: number; thresholdGood: number }>;
+          this.applySettingsChanges(settings);
+        } else {
+          // Handle data updates
+          const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
+          if (!incoming) return;
+          this.productionData = { ...this.productionData, ...incoming };
+          this.syncCommentBoardFromProductionData();
+        }
       }
     }).catch(err => console.warn('[Calendar] Realtime connection failed', err));
+  }
+
+  private applySettingsChanges(settings: Partial<{ useApi: boolean; thresholdBad: number; thresholdGood: number }>): void {
+    let settingsChanged = false;
+
+    if (settings.useApi !== undefined && settings.useApi !== this.useApi) {
+      this.useApi = settings.useApi;
+      settingsChanged = true;
+    }
+
+    if (settings.thresholdBad !== undefined && settings.thresholdBad !== this.thresholdBad) {
+      this.thresholdBad = settings.thresholdBad;
+      settingsChanged = true;
+    }
+
+    if (settings.thresholdGood !== undefined && settings.thresholdGood !== this.thresholdGood) {
+      this.thresholdGood = settings.thresholdGood;
+      settingsChanged = true;
+    }
+
+    if (settingsChanged) {
+      // Trigger the same actions as ngOnChanges
+      this.loadedMonths.clear();
+      const daysInMonth = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${this.currentYear}-${String(this.currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const existingComments = this.productionData[dateKey]?.comments ?? [];
+        this.productionData[dateKey] = {
+          value: CalendarComponent.EMPTY_VALUE,
+          comments: existingComments,
+        };
+      }
+      this.syncCommentBoardFromProductionData();
+      this.fetchData = this.resolveFetchData();
+      this.loadMonth(this.currentYear, this.currentMonth + 1);
+    }
   }
 
   private loadFromApi(): void {
@@ -171,11 +235,23 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
       next: (response) => {
         const nextProductionData: Record<string, { value: number | ''; comments: CommentTask[] }> = { ...this.productionData };
 
-        for (const [dateKey, value] of Object.entries(response)) {
-          // Only fill in from API if there's no manual override in productionData
-          if (!nextProductionData[dateKey] || nextProductionData[dateKey].value === CalendarComponent.EMPTY_VALUE) {
+        // Always clear all values for this month (but keep comments) when mode changes
+        const daysInMonth = new Date(year, month, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const existingComments = nextProductionData[dateKey]?.comments ?? [];
+          nextProductionData[dateKey] = {
+            value: CalendarComponent.EMPTY_VALUE,
+            comments: existingComments,
+          };
+        }
+
+        // Only fill with API data if in API mode
+        if (this.useApi) {
+          for (const [dateKey, value] of Object.entries(response)) {
             const existingComments = nextProductionData[dateKey]?.comments ?? [];
             const nextValue = Number(value);
+
             nextProductionData[dateKey] = {
               value: Number.isFinite(nextValue) ? nextValue : 0,
               comments: existingComments,
