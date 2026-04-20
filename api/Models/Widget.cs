@@ -16,6 +16,7 @@ namespace Api.Models
         public float PosY { get; set; }
         public float Width { get; set; }
         public float Height { get; set; }
+        public string? Comment { get; set; }
         [JsonIgnore]
         public Layout? Layout { get; set; }
     }
