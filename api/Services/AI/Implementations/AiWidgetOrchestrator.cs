@@ -1,11 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Api.Data;
+using Api.Extensions;
+using Api.Hubs;
 using Api.Models;
+using Api.Repositories;
 using Api.Services.AI.Abstractions;
 using Api.Services.AI.Models;
 using Api.Services.AI.Prompts;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -38,20 +43,28 @@ namespace Api.Services.AI.Implementations
         private readonly IAiKernelFactory _kernelFactory;
         private readonly IWidgetCatalog _catalog;
         private readonly IAiValidator _validator;
+        private readonly WidgetStateRepositoryRegistry _widgetStateRegistry;
+        private readonly IHubContext<RemoteControlHub> _hub;
         private readonly ILogger<AiWidgetOrchestrator> _logger;
+        private readonly IHubContext<RemoteControlHub> _hub;
 
         public AiWidgetOrchestrator(
             CBoardsContext context,
             IAiKernelFactory kernelFactory,
             IWidgetCatalog catalog,
             IAiValidator validator,
+            WidgetStateRepositoryRegistry widgetStateRegistry,
+            IHubContext<RemoteControlHub> hub,
             ILogger<AiWidgetOrchestrator> logger)
         {
             _context = context;
             _kernelFactory = kernelFactory;
             _catalog = catalog;
             _validator = validator;
+            _widgetStateRegistry = widgetStateRegistry;
+            _hub = hub;
             _logger = logger;
+            _hub = hub;
         }
 
         public async Task<AiCommandResponse> InterpretAndApplyAsync(
@@ -147,6 +160,12 @@ namespace Api.Services.AI.Implementations
 
                 // 10. Reload layout → build LayoutDto
                 var updatedLayout = await ReloadLayoutDtoAsync(layout.Id, ct);
+
+                // 11. Broadcast the updated layout so other connected clients refresh
+                if (updatedLayout != null)
+                {
+                    await _hub.NotifyLayoutUpdated(layout.Name, updatedLayout);
+                }
 
                 var finalMessage = messages.Count == 1
                     ? messages[0]
@@ -479,11 +498,22 @@ namespace Api.Services.AI.Implementations
                     return new ActionResult(false, todoResult.Message);
             }
 
+            if ((string.Equals(widget.Type, "five-s-custom-tasks", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(widget.Type, "five-s", StringComparison.OrdinalIgnoreCase))
+                && TryParseFiveSAction(action.Inputs, out var fiveSAction))
+            {
+                var fiveSResult = ApplyFiveSAction(mergedInputs, fiveSAction!);
+                if (!fiveSResult.Success)
+                    return new ActionResult(false, fiveSResult.Message);
+            }
+
             if (action.Inputs != null)
             {
                 foreach (var (key, value) in action.Inputs)
                 {
                     if (string.Equals(key, "todoAction", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (string.Equals(key, "fiveSAction", StringComparison.OrdinalIgnoreCase))
                         continue;
 
                     mergedInputs[key] = value;
@@ -491,7 +521,16 @@ namespace Api.Services.AI.Implementations
             }
 
             if (!string.IsNullOrWhiteSpace(action.Comment))
-                mergedInputs["aiComment"] = action.Comment;
+            {
+                if (TryGetWidgetStateCommentTarget(layout, widget, mergedInputs, out var stateType, out var stateWidgetId, out var stateBoardId))
+                {
+                    await AppendCommentToWidgetStateAsync(stateType, stateBoardId, stateWidgetId, action.Comment!);
+                }
+                else
+                {
+                    mergedInputs["aiComment"] = action.Comment;
+                }
+            }
 
             // Fill any still-missing keys with catalog defaults
             var entry = _catalog.Get(widget.Type ?? "");
@@ -650,6 +689,126 @@ namespace Api.Services.AI.Implementations
             return result;
         }
 
+        private static bool TryGetWidgetStateCommentTarget(
+            Layout layout,
+            Widget widget,
+            Dictionary<string, object?> mergedInputs,
+            out string widgetType,
+            out string widgetId,
+            out string boardId)
+        {
+            widgetType = string.Empty;
+            widgetId = string.Empty;
+            boardId = layout.Id.ToString();
+
+            var rawType = widget.Type ?? string.Empty;
+            if (string.Equals(rawType, "green-cross", StringComparison.OrdinalIgnoreCase))
+            {
+                widgetType = "green-cross";
+            }
+            else if (rawType.StartsWith("calendar-", StringComparison.OrdinalIgnoreCase)
+                     || string.Equals(rawType, "calendar", StringComparison.OrdinalIgnoreCase))
+            {
+                widgetType = "calendar";
+            }
+            else
+            {
+                return false;
+            }
+
+            if (mergedInputs.TryGetValue("widgetId", out var widgetIdValue))
+            {
+                var parsedId = ParseInputString(widgetIdValue);
+                if (!string.IsNullOrWhiteSpace(parsedId))
+                {
+                    widgetId = parsedId;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private async Task AppendCommentToWidgetStateAsync(
+            string widgetType,
+            string boardId,
+            string widgetId,
+            string comment)
+        {
+            var repo = _widgetStateRegistry.Get(widgetType);
+            if (repo == null)
+                return;
+
+            var existingJson = await repo.GetAsync(boardId, widgetId);
+            var root = !string.IsNullOrWhiteSpace(existingJson)
+                ? JsonNode.Parse(existingJson!) as JsonObject ?? new JsonObject()
+                : new JsonObject();
+
+            var dayKey = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            var dayNode = root[dayKey] as JsonObject ?? new JsonObject();
+            dayNode["value"] ??= string.Empty;
+
+            var commentsNode = dayNode["comments"] as JsonArray ?? new JsonArray();
+            var normalized = comment.Trim();
+            var exists = commentsNode.Any(node =>
+            {
+                var title = node?["title"]?.GetValue<string>();
+                return !string.IsNullOrWhiteSpace(title)
+                    && string.Equals(title.Trim(), normalized, StringComparison.OrdinalIgnoreCase);
+            });
+
+            if (!exists)
+            {
+                commentsNode.Add(new JsonObject
+                {
+                    ["id"] = $"ai-comment-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                    ["title"] = normalized,
+                    ["description"] = string.Empty,
+                    ["dayKey"] = dayKey,
+                    ["order"] = commentsNode.Count,
+                    ["createdAt"] = DateTime.UtcNow.ToString("O"),
+                });
+            }
+
+            dayNode["comments"] = commentsNode;
+            root[dayKey] = dayNode;
+
+            await repo.SaveAsync(boardId, widgetId, root.ToJsonString());
+
+            var payload = JsonSerializer.Deserialize<JsonElement>(root.ToJsonString());
+            await _hub.NotifyWidgetUpdated(boardId, widgetType, nodeId: widgetId, data: payload, widgetId: widgetId);
+        }
+
+        private async Task TryNotifyLayoutUpdatedAsync(string layoutName, LayoutDto updatedLayout)
+        {
+            try
+            {
+                await _hub.NotifyLayoutUpdated(layoutName, updatedLayout);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to broadcast layout update for layout '{LayoutName}'", layoutName);
+            }
+        }
+
+        private static string? ParseInputString(object? value)
+        {
+            if (value == null)
+                return null;
+
+            if (value is string text)
+                return text;
+
+            if (value is JsonElement element)
+            {
+                if (element.ValueKind == JsonValueKind.String)
+                    return element.GetString();
+                return element.ToString();
+            }
+
+            return value.ToString();
+        }
+
         private async Task<LayoutDto?> ReloadLayoutDtoAsync(int layoutId, CancellationToken ct)
         {
             var layout = await _context.Layouts
@@ -669,22 +828,42 @@ namespace Api.Services.AI.Implementations
             Widget widget,
             Dictionary<int, Dictionary<string, object?>> inputLookup)
         {
-            if (!string.Equals(widget.Type, "todo", StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            if (!inputLookup.TryGetValue(widget.Id, out var inputs)
-                || !inputs.TryGetValue("boardData", out var boardRaw))
+            if (string.Equals(widget.Type, "todo", StringComparison.OrdinalIgnoreCase))
             {
-                return "No tasks yet.";
+                if (!inputLookup.TryGetValue(widget.Id, out var inputs)
+                    || !inputs.TryGetValue("boardData", out var boardRaw))
+                {
+                    return "No tasks yet.";
+                }
+
+                var board = DeserializeTodoBoard(boardRaw);
+                var tasks = board.Columns
+                    .SelectMany(column => column.Tasks.Select(task => $"{column.Name}: {task.Title}"))
+                    .Take(6)
+                    .ToList();
+
+                return tasks.Count == 0 ? "No tasks yet." : string.Join("; ", tasks);
             }
 
-            var board = DeserializeTodoBoard(boardRaw);
-            var tasks = board.Columns
-                .SelectMany(column => column.Tasks.Select(task => $"{column.Name}: {task.Title}"))
-                .Take(6)
-                .ToList();
+            if (string.Equals(widget.Type, "five-s-custom-tasks", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(widget.Type, "five-s", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!inputLookup.TryGetValue(widget.Id, out var inputs)
+                    || !inputs.TryGetValue("boardData", out var boardRaw))
+                {
+                    return "No audit items yet.";
+                }
 
-            return tasks.Count == 0 ? "No tasks yet." : string.Join("; ", tasks);
+                var board = DeserializeFiveSBoard(boardRaw);
+                var summaryItems = board.AuditItems
+                    .SelectMany(item => item.TaskDefinitions.Select(task => $"{task.Category}/{item.Area}: {task.Name}"))
+                    .Take(6)
+                    .ToList();
+
+                return summaryItems.Count == 0 ? "No audit items yet." : string.Join("; ", summaryItems);
+            }
+
+            return null;
         }
 
         private static bool TryParseTodoAction(
@@ -1215,6 +1394,433 @@ namespace Api.Services.AI.Implementations
             [JsonPropertyName("name")]
             public string Name { get; set; } = string.Empty;
         }
+
+        // ─── 5S Action Helpers ────────────────────────────────────────
+
+        private static bool TryParseFiveSAction(
+            Dictionary<string, object>? inputs,
+            out FiveSActionPayload? fiveSAction)
+        {
+            fiveSAction = null;
+            if (inputs == null
+                || !inputs.TryGetValue("fiveSAction", out var rawAction)
+                || rawAction == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                fiveSAction = JsonSerializer.Deserialize<FiveSActionPayload>(
+                    JsonSerializer.Serialize(rawAction),
+                    TodoJsonOptions);
+                return fiveSAction != null && !string.IsNullOrWhiteSpace(fiveSAction.Operation);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static TodoMutationResult ApplyFiveSAction(
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            var board = DeserializeFiveSBoard(
+                mergedInputs.TryGetValue("boardData", out var boardRaw) ? boardRaw : null);
+
+            var normalizedOperation = NormalizeKey(fiveSAction.Operation);
+            return normalizedOperation switch
+            {
+                "createaudit" or "createitem" => CreateFiveSAuditItem(board, mergedInputs, fiveSAction),
+                "updateaudit" or "renameaudit" or "edititem" => UpdateFiveSAuditItem(board, mergedInputs, fiveSAction),
+                "deleteaudit" or "deleteitem" => DeleteFiveSAuditItem(board, mergedInputs, fiveSAction),
+                "create" => CreateFiveSTask(board, mergedInputs, fiveSAction),
+                "update" => UpdateFiveSTask(board, mergedInputs, fiveSAction),
+                "delete" or "deletetask" => DeleteFiveSTask(board, mergedInputs, fiveSAction),
+                "score" or "updatescore" or "setscore" => UpdateFiveSTaskScore(board, mergedInputs, fiveSAction),
+                _ => new TodoMutationResult(false, $"Unsupported 5S operation '{fiveSAction.Operation}'.")
+            };
+        }
+
+        private static TodoMutationResult CreateFiveSAuditItem(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            if (string.IsNullOrWhiteSpace(fiveSAction.Area))
+                return new TodoMutationResult(false, "5S audit creation requires an area/station name.");
+
+            var auditItemId = $"item-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+            var taskDefinitions = new List<TaskDefinitionState>();
+            var scores = new Dictionary<string, object>();
+            var categoryOrderMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var taskEntry in fiveSAction.Tasks ?? new List<FiveSTaskEntry>())
+            {
+                if (string.IsNullOrWhiteSpace(taskEntry.Name))
+                    continue;
+
+                var category = string.IsNullOrWhiteSpace(taskEntry.Category) ? "sort" : taskEntry.Category;
+                categoryOrderMap.TryGetValue(category, out var order);
+                categoryOrderMap[category] = order + 1;
+
+                var taskId = $"task-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{taskDefinitions.Count}";
+                taskDefinitions.Add(new TaskDefinitionState
+                {
+                    Id = taskId,
+                    Name = taskEntry.Name,
+                    Category = category,
+                    Order = order,
+                    Comment = taskEntry.Comment
+                });
+                scores[taskId] = Math.Clamp(taskEntry.Score, 1, 5);
+            }
+
+            board.AuditItems.Add(new AuditItemState
+            {
+                Id = auditItemId,
+                Area = fiveSAction.Area!,
+                TaskDefinitions = taskDefinitions,
+                Scores = scores,
+                Notes = fiveSAction.Notes,
+                Date = DateTime.UtcNow.ToString("O")
+            });
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true,
+                $"Created 5S audit '{fiveSAction.Area}' with {taskDefinitions.Count} tasks.");
+        }
+
+        private static TodoMutationResult CreateFiveSTask(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            if (string.IsNullOrWhiteSpace(fiveSAction.Title))
+                return new TodoMutationResult(false, "5S task creation requires a title.");
+
+            // Resolve target audit item: by id, by area name, or fall back to the latest
+            var targetItem = FindAuditItem(board, fiveSAction);
+            if (targetItem == null)
+            {
+                // Create a default audit item when none exists
+                targetItem = new AuditItemState
+                {
+                    Id = $"item-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                    Area = string.IsNullOrWhiteSpace(fiveSAction.Area) ? "General" : fiveSAction.Area,
+                    TaskDefinitions = new List<TaskDefinitionState>(),
+                    Scores = new Dictionary<string, object>(),
+                    Date = DateTime.UtcNow.ToString("O")
+                };
+                board.AuditItems.Add(targetItem);
+            }
+
+            // Check for duplicates within this audit item
+            var normalizedTitle = NormalizeKey(fiveSAction.Title);
+            var duplicate = targetItem.TaskDefinitions.FirstOrDefault(t =>
+                NormalizeKey(t.Name) == normalizedTitle);
+            if (duplicate != null)
+                return new TodoMutationResult(true, $"5S task '{duplicate.Name}' already exists.");
+
+            var category = string.IsNullOrWhiteSpace(fiveSAction.Category) ? "sort" : fiveSAction.Category;
+            var tasksInCategory = targetItem.TaskDefinitions.Count(t =>
+                string.Equals(t.Category, category, StringComparison.OrdinalIgnoreCase));
+
+            var newTask = new TaskDefinitionState
+            {
+                Id = $"task-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}",
+                Name = fiveSAction.Title!,
+                Category = category,
+                Order = tasksInCategory,
+                Comment = fiveSAction.Comment
+            };
+
+            targetItem.TaskDefinitions.Add(newTask);
+            targetItem.Scores[newTask.Id] = 3; // default score
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true, $"Created 5S task '{newTask.Name}' in category '{category}'.");
+        }
+
+        private static TodoMutationResult UpdateFiveSTask(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            var located = FindFiveSTask(board, fiveSAction);
+            if (located == null)
+                return new TodoMutationResult(false, "Could not find the 5S task to update.");
+
+            var (item, task) = located.Value;
+
+            if (!string.IsNullOrWhiteSpace(fiveSAction.Title))
+                task.Name = fiveSAction.Title!;
+
+            if (fiveSAction.Comment != null)
+                task.Comment = fiveSAction.Comment;
+
+            if (!string.IsNullOrWhiteSpace(fiveSAction.Category))
+                task.Category = fiveSAction.Category;
+
+            if (fiveSAction.Score.HasValue)
+                item.Scores[task.Id] = Math.Clamp(fiveSAction.Score.Value, 1, 5);
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true, $"Updated 5S task '{task.Name}'.");
+        }
+
+        private static TodoMutationResult UpdateFiveSAuditItem(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            var target = FindAuditItemStrict(board, fiveSAction);
+            if (target == null)
+                return new TodoMutationResult(false, "Could not find the 5S audit to update.");
+
+            var previousArea = target.Area;
+
+            // NewArea takes priority; fall back to Title for renames
+            var renameTo = !string.IsNullOrWhiteSpace(fiveSAction.NewArea)
+                ? fiveSAction.NewArea
+                : fiveSAction.Title;
+
+            if (!string.IsNullOrWhiteSpace(renameTo))
+                target.Area = renameTo!;
+
+            if (fiveSAction.Notes != null)
+                target.Notes = fiveSAction.Notes;
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true,
+                target.Area != previousArea
+                    ? $"Renamed 5S audit '{previousArea}' to '{target.Area}'."
+                    : $"Updated 5S audit '{target.Area}'.");
+        }
+
+        private static TodoMutationResult DeleteFiveSAuditItem(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            var target = FindAuditItemStrict(board, fiveSAction);
+            if (target == null)
+                return new TodoMutationResult(false, "Could not find the 5S audit to delete.");
+
+            var area = target.Area;
+            board.AuditItems.Remove(target);
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true, $"Deleted 5S audit '{area}'.");
+        }
+
+        private static TodoMutationResult DeleteFiveSTask(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            var located = FindFiveSTask(board, fiveSAction);
+            if (located == null)
+                return new TodoMutationResult(false, "Could not find the 5S task to delete.");
+
+            var (item, task) = located.Value;
+            item.TaskDefinitions.Remove(task);
+            item.Scores.Remove(task.Id);
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true, $"Deleted 5S task '{task.Name}'.");
+        }
+
+        private static TodoMutationResult UpdateFiveSTaskScore(
+            FiveSBoardState board,
+            Dictionary<string, object?> mergedInputs,
+            FiveSActionPayload fiveSAction)
+        {
+            if (!fiveSAction.Score.HasValue)
+                return new TodoMutationResult(false, "5S score update requires a 'score' value (1-5).");
+
+            var located = FindFiveSTask(board, fiveSAction);
+            if (located == null)
+                return new TodoMutationResult(false, "Could not find the 5S task to score.");
+
+            var (item, task) = located.Value;
+            var clamped = Math.Clamp(fiveSAction.Score.Value, 1, 5);
+            item.Scores[task.Id] = clamped;
+
+            mergedInputs["boardData"] = board;
+            return new TodoMutationResult(true, $"Set 5S task '{task.Name}' score to {clamped}.");
+        }
+
+        private static AuditItemState? FindAuditItemStrict(FiveSBoardState board, FiveSActionPayload fiveSAction)
+        {
+            if (board.AuditItems.Count == 0)
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(fiveSAction.AuditItemId))
+            {
+                var byId = board.AuditItems.FirstOrDefault(item =>
+                    string.Equals(item.Id, fiveSAction.AuditItemId, StringComparison.OrdinalIgnoreCase));
+                if (byId != null)
+                    return byId;
+            }
+
+            // For audit-level operations (rename/delete), require an explicit match —
+            // fall through silently rather than guessing a fallback target.
+            var search = !string.IsNullOrWhiteSpace(fiveSAction.MatchText)
+                ? fiveSAction.MatchText
+                : fiveSAction.Area;
+            if (string.IsNullOrWhiteSpace(search))
+                return null;
+
+            var normalized = NormalizeKey(search);
+            return board.AuditItems.FirstOrDefault(item =>
+                NormalizeKey(item.Area).Contains(normalized, StringComparison.Ordinal));
+        }
+
+        private static (AuditItemState Item, TaskDefinitionState Task)? FindFiveSTask(
+            FiveSBoardState board,
+            FiveSActionPayload fiveSAction)
+        {
+            foreach (var item in board.AuditItems)
+            {
+                var task = item.TaskDefinitions.FirstOrDefault(t =>
+                    (!string.IsNullOrWhiteSpace(fiveSAction.TaskId)
+                        && string.Equals(t.Id, fiveSAction.TaskId, StringComparison.OrdinalIgnoreCase))
+                    || (!string.IsNullOrWhiteSpace(fiveSAction.MatchText)
+                        && NormalizeKey(t.Name).Contains(NormalizeKey(fiveSAction.MatchText), StringComparison.Ordinal))
+                    || (!string.IsNullOrWhiteSpace(fiveSAction.Title)
+                        && NormalizeKey(t.Name).Contains(NormalizeKey(fiveSAction.Title), StringComparison.Ordinal)));
+
+                if (task != null)
+                    return (item, task);
+            }
+
+            return null;
+        }
+
+        private static AuditItemState? FindAuditItem(FiveSBoardState board, FiveSActionPayload fiveSAction)
+        {
+            if (board.AuditItems.Count == 0)
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(fiveSAction.AuditItemId))
+            {
+                var byId = board.AuditItems.FirstOrDefault(item =>
+                    string.Equals(item.Id, fiveSAction.AuditItemId, StringComparison.OrdinalIgnoreCase));
+                if (byId != null)
+                    return byId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(fiveSAction.Area))
+            {
+                var byArea = board.AuditItems.FirstOrDefault(item =>
+                    NormalizeKey(item.Area).Contains(NormalizeKey(fiveSAction.Area!), StringComparison.Ordinal));
+                if (byArea != null)
+                    return byArea;
+            }
+
+            // Fall back to latest audit item
+            return board.AuditItems[^1];
+        }
+
+        private static FiveSBoardState DeserializeFiveSBoard(object? rawBoard)
+        {
+            if (rawBoard == null)
+                return CreateDefaultFiveSBoard();
+
+            try
+            {
+                var board = JsonSerializer.Deserialize<FiveSBoardState>(
+                    JsonSerializer.Serialize(rawBoard),
+                    TodoJsonOptions);
+                return board ?? CreateDefaultFiveSBoard();
+            }
+            catch
+            {
+                return CreateDefaultFiveSBoard();
+            }
+        }
+
+        private static FiveSBoardState CreateDefaultFiveSBoard() =>
+            new()
+            {
+                Id = string.Empty,
+                Name = "5S Audit Board",
+                AuditItems = new List<AuditItemState>()
+            };
+
+        // ─── 5S Data Models ───────────────────────────────────────────
+
+        private sealed class FiveSActionPayload
+        {
+            public string? Operation { get; set; }
+            public string? AuditItemId { get; set; }
+            public string? Area { get; set; }
+            public string? NewArea { get; set; }
+            public string? MatchText { get; set; }
+            public string? TaskId { get; set; }
+            public string? Title { get; set; }
+            public string? Category { get; set; }
+            public string? Comment { get; set; }
+            public string? Notes { get; set; }
+            public int? Score { get; set; }
+            public List<FiveSTaskEntry>? Tasks { get; set; }
+        }
+
+        private sealed class FiveSTaskEntry
+        {
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = string.Empty;
+            [JsonPropertyName("category")]
+            public string Category { get; set; } = "sort";
+            [JsonPropertyName("score")]
+            public int Score { get; set; } = 3;
+            [JsonPropertyName("comment")]
+            public string? Comment { get; set; }
+        }
+
+        private sealed class FiveSBoardState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = string.Empty;
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = "5S Audit Board";
+            [JsonPropertyName("auditItems")]
+            public List<AuditItemState> AuditItems { get; set; } = new();
+        }
+
+        private sealed class AuditItemState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = string.Empty;
+            [JsonPropertyName("area")]
+            public string Area { get; set; } = string.Empty;
+            [JsonPropertyName("taskDefinitions")]
+            public List<TaskDefinitionState> TaskDefinitions { get; set; } = new();
+            [JsonPropertyName("scores")]
+            public Dictionary<string, object> Scores { get; set; } = new();
+            [JsonPropertyName("notes")]
+            public string? Notes { get; set; }
+            [JsonPropertyName("date")]
+            public string? Date { get; set; }
+        }
+
+        private sealed class TaskDefinitionState
+        {
+            [JsonPropertyName("id")]
+            public string Id { get; set; } = string.Empty;
+            [JsonPropertyName("name")]
+            public string Name { get; set; } = string.Empty;
+            [JsonPropertyName("category")]
+            public string Category { get; set; } = "sort";
+            [JsonPropertyName("order")]
+            public int Order { get; set; }
+            [JsonPropertyName("comment")]
+            public string? Comment { get; set; }
+        }
+
+        // ─────────────────────────────────────────────────────────────
 
         private static AiCommandResponse Error(string message) =>
             new(Message: message,

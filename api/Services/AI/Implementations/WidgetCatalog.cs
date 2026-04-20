@@ -64,7 +64,14 @@ namespace Api.Services.AI.Implementations
                 },
                 OptionalInputs: new()
                 {
-                    new("commentToggle", "boolean", "Show comment field", true)
+                    new("commentToggle", "boolean", "Show comment field", true),
+                    new("useApi", "boolean", "Enable API-backed data loading", true),
+                    new("nodeId", "number", "Machine node ID from Connectitude", 18555),
+                    new("thresholdBad", "number", "Threshold for red/bad state", 80),
+                    new("thresholdGood", "number", "Threshold for green/good state", 100),
+                    new("colorGood", "string", "Color for good/green state", "#82C341"),
+                    new("colorOk", "string", "Color for ok/yellow state", "#FFEE00"),
+                    new("colorBad", "string", "Color for bad/red state", "#EF5350")
                 },
                 Description: "Monthly calendar view of quality performance metrics.",
                 Aliases: new() { "quality", "quality calendar", "quality widget" }
@@ -74,14 +81,20 @@ namespace Api.Services.AI.Implementations
                 Type: "calendar-cost",
                 Label: "Cost Calendar",
                 DefaultWidth: 4,
-                DefaultHeight: 9,
+                DefaultHeight: 10,
                 RequiredInputs: new()
                 {
                     new("type", "string", "Must be 'Cost'", "Cost")
                 },
                 OptionalInputs: new()
                 {
-                    new("commentToggle", "boolean", "Show comment field", true)
+                    new("commentToggle", "boolean", "Show comment field", true),
+                    new("useApi", "boolean", "Enable API-backed data loading", true),
+                    new("thresholdBad", "number", "Threshold for red/bad state", 80),
+                    new("thresholdGood", "number", "Threshold for green/good state", 100),
+                    new("colorGood", "string", "Color for good/green state", "#82C341"),
+                    new("colorOk", "string", "Color for ok/yellow state", "#FFEE00"),
+                    new("colorBad", "string", "Color for bad/red state", "#EF5350")
                 },
                 Description: "Monthly calendar view of cost performance against budget.",
                 Aliases: new() { "cost", "cost calendar", "cost widget", "budget" }
@@ -91,14 +104,21 @@ namespace Api.Services.AI.Implementations
                 Type: "calendar-delivery",
                 Label: "Delivery Calendar",
                 DefaultWidth: 4,
-                DefaultHeight: 9,
+                DefaultHeight: 10,
                 RequiredInputs: new()
                 {
                     new("type", "string", "Must be 'Delivery'", "Delivery")
                 },
                 OptionalInputs: new()
                 {
-                    new("commentToggle", "boolean", "Show comment field", true)
+                    new("commentToggle", "boolean", "Show comment field", true),
+                    new("useApi", "boolean", "Enable API-backed data loading", true),
+                    new("nodeId", "number", "Machine node ID from Connectitude", 18555),
+                    new("thresholdBad", "number", "Threshold for red/bad state", 80),
+                    new("thresholdGood", "number", "Threshold for green/good state", 100),
+                    new("colorGood", "string", "Color for good/green state", "#82C341"),
+                    new("colorOk", "string", "Color for ok/yellow state", "#FFEE00"),
+                    new("colorBad", "string", "Color for bad/red state", "#EF5350")
                 },
                 Description: "Monthly calendar view of delivery performance and fulfillment.",
                 Aliases: new() { "delivery", "delivery calendar", "delivery widget", "shipment" }
@@ -115,7 +135,14 @@ namespace Api.Services.AI.Implementations
                 },
                 OptionalInputs: new()
                 {
-                    new("commentToggle", "boolean", "Show comment field", true)
+                    new("commentToggle", "boolean", "Show comment field", true),
+                    new("useApi", "boolean", "Enable API-backed data loading", true),
+                    new("nodeId", "number", "Machine node ID from Connectitude", 18555),
+                    new("thresholdBad", "number", "Threshold for red/bad state", 80),
+                    new("thresholdGood", "number", "Threshold for green/good state", 100),
+                    new("colorGood", "string", "Color for good/green state", "#82C341"),
+                    new("colorOk", "string", "Color for ok/yellow state", "#FFEE00"),
+                    new("colorBad", "string", "Color for bad/red state", "#EF5350")
                 },
                 Description: "Monthly calendar view of people/attendance KPIs.",
                 Aliases: new() { "people", "people calendar", "people widget", "staffing" }
@@ -127,7 +154,17 @@ namespace Api.Services.AI.Implementations
                 DefaultWidth: 20,
                 DefaultHeight: 14,
                 RequiredInputs: new(),
-                OptionalInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("nodeId", "number", "Machine node ID from Connectitude", 18555),
+                    new("thresholdBad", "number", "Threshold for red/bad state", 80),
+                    new("thresholdGood", "number", "Threshold for green/good state", 100),
+                    new("colorOverrideEnabled", "boolean", "Enable custom SQCDP color overrides", false),
+                    new("colorGood", "string", "Color for good/green state", "#82C341"),
+                    new("colorOk", "string", "Color for ok/yellow state", "#FFEE00"),
+                    new("colorBad", "string", "Color for bad/red state", "#EF5350"),
+                    new("commentToggle", "boolean", "Show comment field", true)
+                },
                 Description: "Unified view of all five SQCDP pillars (Safety, Quality, Cost, Delivery, People).",
                 Aliases: new() { "sqcdp", "sqcdp overview", "overview", "all pillars" }
             ),
@@ -140,8 +177,8 @@ namespace Api.Services.AI.Implementations
                 RequiredInputs: new(),
                 OptionalInputs: new()
                 {
-                    new("showTasks", "boolean", "Show tasks column", false),
-                    new("showRoles", "boolean", "Show roles column", false),
+                    new("showTasks", "boolean", "Show tasks column", true),
+                    new("showRoles", "boolean", "Show roles column", true),
                     new("attendanceUpdates", "array", "Attendance change requests. Example: [{\"person\":\"A. Larsson\",\"day\":4,\"status\":\"holiday\"}]", new List<object>())
                 },
                 Description: "Rolling three-week view of employee attendance.",
@@ -191,7 +228,15 @@ namespace Api.Services.AI.Implementations
                 DefaultWidth: 10,
                 DefaultHeight: 7,
                 RequiredInputs: new(),
-                OptionalInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("boardData", "object", "Structured 5S board data with audit items and task definitions.", new Dictionary<string, object?>
+                    {
+                        ["id"] = "",
+                        ["name"] = "5S Audit Board",
+                        ["auditItems"] = new List<object>()
+                    }),
+                },
                 Description: "5S audit scores (Sort, Set in Order, Shine, Standardize, Sustain).",
                 Aliases: new() { "5s", "five s", "5s audit", "workplace organization" }
             ),
@@ -202,9 +247,33 @@ namespace Api.Services.AI.Implementations
                 DefaultWidth: 10,
                 DefaultHeight: 7,
                 RequiredInputs: new(),
-                OptionalInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("boardData", "object", "Structured 5S custom-task board data with audit items and task definitions.", new Dictionary<string, object?>
+                    {
+                        ["id"] = "",
+                        ["name"] = "5S Audit Board",
+                        ["auditItems"] = new List<object>()
+                    }),
+                },
                 Description: "5S audit with custom task management.",
                 Aliases: new() { "5s custom", "five s custom", "5s with tasks", "5s custom tasks" }
+            ),
+
+            new(
+                Type: "label-text-input",
+                Label: "Label + Text Input",
+                DefaultWidth: 6,
+                DefaultHeight: 3,
+                RequiredInputs: new(),
+                OptionalInputs: new()
+                {
+                    new("label", "string", "Label text shown above the input", "Label"),
+                    new("value", "string", "Current input value", string.Empty),
+                    new("fontSize", "number", "Input font size in pixels", 14)
+                },
+                Description: "A simple editable label with a text input field.",
+                Aliases: new() { "label", "text input", "label input", "note input" }
             ),
         };
 

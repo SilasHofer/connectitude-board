@@ -1,96 +1,200 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, firstValueFrom, Observable } from "rxjs";
-import { AuditItem, FiveSBoard, TaskDefinition } from "./five-s";
-import { WidgetStateService } from "../../services/widget-state.service";
+import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
+import { AuditItem, FiveSBoard, TaskDefinition, createDefaultFiveSCustomBoard } from "./five-s";
 
 @Injectable()
 export class FiveSService {
-  private readonly widgetType = 'five-s-custom-tasks';
-  private boardId = '';
-  private widgetId = '';
+  private readonly layoutStorageKey = 'dashboard-layouts';
+  private readonly boardSubjects = new Map<string, BehaviorSubject<FiveSBoard | null>>();
+  private readonly persistenceContexts = new Map<string, { layoutId: string | null; widgetInstanceId: string | null }>();
 
-  private boardSubject = new BehaviorSubject<FiveSBoard | null>(null);
+  constructor(private api: ApiService) {}
 
-  constructor(private widgetStateService: WidgetStateService) {}
-
-  init(boardId: string, widgetId: string): void {
-    this.boardId = boardId;
-    this.widgetId = widgetId;
+  getBoard$(boardId: string): Observable<FiveSBoard | null> {
+    return this.getBoardSubject(boardId).asObservable();
   }
 
-  getBoard$(): Observable<FiveSBoard | null> {
-    return this.boardSubject.asObservable();
+  setPersistenceContext(boardId: string, layoutId?: string | null, widgetInstanceId?: string | null): void {
+    this.persistenceContexts.set(boardId, {
+      layoutId: layoutId ?? null,
+      widgetInstanceId: widgetInstanceId ?? null,
+    });
   }
 
-  setBoard(board: FiveSBoard): void {
-    const withDates = {
-      ...board,
-      auditItems: board.auditItems.map(i => ({ ...i, date: new Date(i.date) }))
-    };
-    this.boardSubject.next(withDates);
-  }
-
-  async loadBoard(): Promise<FiveSBoard> {
-    const saved = await firstValueFrom(
-      this.widgetStateService.get<FiveSBoard>(this.widgetType, this.boardId, this.widgetId)
-    );
-
-    const board: FiveSBoard = saved?.auditItems
-      ? saved
-      : { id: this.widgetId, name: '5S Audit Board', auditItems: [] };
-
-    board.auditItems.forEach(item => { item.date = new Date(item.date); });
-    this.boardSubject.next(board);
+  async loadBoard(boardId: string, boardData?: FiveSBoard | null): Promise<FiveSBoard> {
+    const board = this.normalizeBoard(boardId, boardData ?? createDefaultFiveSCustomBoard(boardId));
+    this.getBoardSubject(boardId).next(board);
     return board;
   }
 
-  private async saveBoard(board: FiveSBoard): Promise<void> {
-    await firstValueFrom(
-      this.widgetStateService.save<FiveSBoard>(this.widgetType, this.boardId, this.widgetId, board)
-    );
-    this.boardSubject.next({ ...board });
-  }
-
-  async addAuditItem(area: string, taskDefinitions: TaskDefinition[], scores: Record<string, number>, notes?: string): Promise<void> {
-    const board = this.boardSubject.value;
+  async addAuditItem(
+    boardId: string,
+    area: string,
+    taskDefinitions: TaskDefinition[],
+    scores: Record<string, number>,
+    notes?: string
+  ): Promise<void> {
+    const board = this.getBoardSubject(boardId).value;
     if (!board) return;
 
-    const newItem: AuditItem = {
+    board.auditItems.push({
       id: `item-${Date.now()}`,
       area,
-      taskDefinitions: JSON.parse(JSON.stringify(taskDefinitions)),
-      scores,
+      taskDefinitions: this.clone(taskDefinitions),
+      scores: this.clone(scores),
       notes,
       date: new Date()
-    };
+    });
 
-    board.auditItems.push(newItem);
-    await this.saveBoard(board);
+    await this.saveBoard(boardId, board);
   }
 
-  async editAuditItem(itemId: string, area: string, taskDefinitions: TaskDefinition[], scores: Record<string, number>, notes?: string): Promise<void> {
-    const board = this.boardSubject.value;
+  async editAuditItem(
+    boardId: string,
+    itemId: string,
+    area: string,
+    taskDefinitions: TaskDefinition[],
+    scores: Record<string, number>,
+    notes?: string
+  ): Promise<void> {
+    const board = this.getBoardSubject(boardId).value;
     if (!board) return;
 
-    const item = board.auditItems.find(i => i.id === itemId);
+    const item = board.auditItems.find(entry => entry.id === itemId);
     if (item) {
       item.area = area;
-      item.taskDefinitions = JSON.parse(JSON.stringify(taskDefinitions));
-      item.scores = scores;
+      item.taskDefinitions = this.clone(taskDefinitions);
+      item.scores = this.clone(scores);
       item.notes = notes;
       item.date = new Date();
     }
 
-    await this.saveBoard(board);
+    await this.saveBoard(boardId, board);
   }
 
-  async deleteAuditItem(itemId: string): Promise<void> {
-    const board = this.boardSubject.value;
+  async deleteAuditItem(boardId: string, itemId: string): Promise<void> {
+    const board = this.getBoardSubject(boardId).value;
     if (!board) return;
 
-    const itemIndex = board.auditItems.findIndex(i => i.id === itemId);
-    if (itemIndex >= 0) board.auditItems.splice(itemIndex, 1);
+    const itemIndex = board.auditItems.findIndex(entry => entry.id === itemId);
+    if (itemIndex >= 0) {
+      board.auditItems.splice(itemIndex, 1);
+    }
 
-    await this.saveBoard(board);
+    await this.saveBoard(boardId, board);
+  }
+
+  private async saveBoard(boardId: string, board: FiveSBoard): Promise<void> {
+    this.getBoardSubject(boardId).next(board);
+    await this.persistBoard(boardId, this.clone(board));
+  }
+
+  private async persistBoard(boardId: string, board: FiveSBoard): Promise<void> {
+    const context = this.persistenceContexts.get(boardId);
+    if (!context?.layoutId || !context.widgetInstanceId) {
+      return;
+    }
+
+    const store = this.readStore();
+    const layout = store[context.layoutId];
+    const widget = layout?.widgets?.find((entry: any) => entry.id === context.widgetInstanceId);
+    if (!layout || !widget) {
+      return;
+    }
+
+    widget.inputs = {
+      ...(widget.inputs ?? {}),
+      boardData: this.clone(board),
+      layoutId: context.layoutId,
+      widgetInstanceId: context.widgetInstanceId,
+    };
+
+    this.writeStore(store);
+
+    const payload = this.toLayoutDto(context.layoutId, layout);
+    try {
+      await firstValueFrom(this.api.updateLayout(payload.name, payload, true));
+    } catch (error: any) {
+      if (error?.status === 404) {
+        await firstValueFrom(this.api.createLayout(payload, true));
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  private getBoardSubject(boardId: string): BehaviorSubject<FiveSBoard | null> {
+    if (!this.boardSubjects.has(boardId)) {
+      this.boardSubjects.set(boardId, new BehaviorSubject<FiveSBoard | null>(null));
+    }
+
+    return this.boardSubjects.get(boardId)!;
+  }
+
+  private normalizeBoard(boardId: string, board: FiveSBoard): FiveSBoard {
+    const normalized = this.clone(board);
+    normalized.id = normalized.id || boardId;
+    normalized.name = normalized.name || '5S Audit Board';
+    normalized.auditItems = (normalized.auditItems ?? []).map(item => ({
+      ...item,
+      taskDefinitions: (item.taskDefinitions ?? []).map(task => ({ ...task })),
+      scores: { ...(item.scores ?? {}) },
+      date: item.date ? new Date(item.date) : new Date(),
+    }));
+
+    return normalized;
+  }
+
+  private toLayoutDto(layoutId: string, layout: any): LayoutDto {
+    const layoutName = layout?.name || `Layout ${layoutId}`;
+    return {
+      name: layoutName,
+      displayName: layoutName,
+      widgets: (layout?.widgets ?? []).map((widget: any) => this.toLayoutWidgetDto(widget)),
+    };
+  }
+
+  private toLayoutWidgetDto(widget: any): LayoutWidgetDto {
+    const sanitizedInputs = this.sanitizeInputs(widget?.inputs ?? {});
+    const aiComment = sanitizedInputs['aiComment'];
+
+    return {
+      type: widget?.componentType ?? null,
+      posX: widget?.x ?? 0,
+      posY: widget?.y ?? 0,
+      width: widget?.w ?? 1,
+      height: widget?.h ?? 1,
+      comment: typeof aiComment === 'string' ? aiComment : null,
+      inputs: sanitizedInputs,
+    };
+  }
+
+  private sanitizeInputs(inputs: Record<string, unknown>): Record<string, unknown> {
+    return Object.entries(inputs).reduce<Record<string, unknown>>((acc, [key, value]) => {
+      if (key === 'layoutId' || key === 'widgetInstanceId' || value === undefined) {
+        return acc;
+      }
+
+      acc[key] = value;
+      return acc;
+    }, {});
+  }
+
+  private readStore(): Record<string, any> {
+    try {
+      return JSON.parse(localStorage.getItem(this.layoutStorageKey) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  private writeStore(store: Record<string, any>): void {
+    localStorage.setItem(this.layoutStorageKey, JSON.stringify(store));
+  }
+
+  private clone<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value)) as T;
   }
 }
