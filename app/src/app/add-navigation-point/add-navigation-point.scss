@@ -79,3 +79,31 @@ button {
   cursor: pointer;
   background-color: $white;
 }
+
+.delete-permanently-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+
+.delete-permanently-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--p-red-400);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  opacity: 0.75;
+
+  &:hover {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  .pi {
+    font-size: 0.75rem;
+  }
+}

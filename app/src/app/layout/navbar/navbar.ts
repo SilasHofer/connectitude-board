@@ -180,6 +180,7 @@ export class Navbar implements OnInit, OnDestroy {
   }
 
   get isSelectRoute(): boolean {
-    return this.router.url === '/select';
+    return this.router.url.startsWith('/select') ||
+      this.router.url.startsWith('/board-settings');
   }
 }
