@@ -1,0 +1,583 @@
+@use '../../../variables' as *;
+@use 'sass:color';
+
+.ai-floating-widget {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9998; // just below QR (z 9999) so QR wins if they touch
+  transition: right 0.25s ease, bottom 0.25s ease;
+
+  &.qr-visible {
+    right: 200px; // leaves ~180px for the QR panel (150px canvas + padding + gap)
+
+    @media (max-width: 640px) {
+      right: 20px;
+      bottom: 220px;
+    }
+  }
+}
+
+// ── Resting: circle ──────────────────────────────────────
+.widget-circle {
+  position: relative;
+  isolation: isolate; // local stacking context so the halo sits behind the button
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: $dark-blue;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), 0 2px 4px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  // Blue + violet conic gradient inside the button. Rotation is driven
+  // from TS via the --spin-angle custom property so it only spins while
+  // the AI is thinking and smoothly decelerates to a stop when done.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0deg,
+      $dark-blue,
+      #8b5cf6,
+      $dark-blue,
+      color.adjust($dark-blue, $lightness: -10%),
+      $dark-blue
+    );
+    z-index: -1;
+    pointer-events: none;
+    transform: rotate(var(--spin-angle, 0deg));
+    will-change: transform;
+  }
+
+  .widget-circle-label {
+    font-family: 'Arial Black', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 900;
+    font-size: 21px;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  .widget-circle-sparkle {
+    position: absolute;
+    fill: #fff;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+
+    &--small {
+      top: 13px;
+      left: 8px;
+      width: 6px;
+      height: 6px;
+      opacity: 0.95;
+    }
+
+    &--big {
+      top: 19px;
+      left: 9px;
+      width: 10px;
+      height: 10px;
+    }
+  }
+
+  &:hover:not(:disabled) {
+    transform: scale(1.08);
+    box-shadow: 0 6px 20px rgba($dark-blue, 0.45);
+  }
+
+  &:active { transform: scale(0.95); }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// ── Floating toast (shown when modal is closed + there's a response) ─
+.widget-toast {
+  position: absolute;
+  bottom: 0;
+  right: 72px;        // 56px circle + 16px gap
+  width: 280px;       // explicit so shrink-to-fit can't collapse it vertically
+  padding: 12px 14px;
+  background: #fff;
+  color: #333;
+  border: 1px solid #e2e6eb;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+  transform-origin: right center; // pivot from circle-facing edge so scale reads as "emerging"
+  animation: toast-pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  &.leaving {
+    animation: toast-pop-out 0.28s ease-in forwards;
+    pointer-events: none;
+  }
+
+  .toast-text {
+    display: block;
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  // little arrow pointing right toward the AI circle
+  &::after {
+    content: '';
+    position: absolute;
+    right: -6px;
+    bottom: 22px;
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    transform: rotate(45deg);
+    border-radius: 2px;
+  }
+
+  &:hover { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08); }
+
+  &.success {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+    color: #2e7d32;
+  }
+  &.clarify {
+    background: #fff8e1;
+    border-color: #ffe082;
+    color: #7a5100;
+  }
+  &.error {
+    background: #fce4ec;
+    border-color: #ef9a9a;
+    color: #c62828;
+  }
+}
+
+@keyframes toast-pop-in {
+  from { opacity: 0; transform: translateX(16px) scale(0.9); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes toast-pop-out {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(10px) scale(0.95); }
+}
+
+@keyframes response-fade-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 480px) {
+  .widget-toast {
+    width: 220px;
+    font-size: 12px;
+  }
+}
+
+// ── Expanded card ────────────────────────────────────────
+.widget-card {
+  width: 260px;
+  max-width: calc(100vw - 40px);
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cardIn 0.15s ease-out;
+}
+
+.mode-text .widget-card { width: 320px; }
+.mode-examples .widget-card { width: 360px; }
+.mode-voice .widget-card { width: 260px; }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+// Tabs
+.widget-tabs {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 6px;
+}
+
+.widget-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  i.pi {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  &:hover:not(:disabled) {
+    background: #f2f8fc;
+    color: $dark-blue;
+  }
+
+  &.active {
+    background: $lighter-blue;
+    color: $dark-blue;
+    border-color: $light-blue;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.widget-close {
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  transition: background 0.15s, color 0.15s;
+
+  i.pi { font-size: 15px; }
+
+  &:hover {
+    background: #f5f5f5;
+    color: #333;
+  }
+}
+
+.widget-body {
+  display: flex;
+  flex-direction: column;
+}
+
+// Only the picker mode matches QR height; other modes size naturally to their content.
+.ai-floating-widget:not(.mode-text):not(.mode-examples):not(.mode-voice) .widget-body {
+  min-height: 96px;
+}
+
+// Picker hint
+.widget-hint {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #888;
+  font-size: 12.5px;
+  text-align: center;
+  padding: 10px 16px;
+  line-height: 1.4;
+
+  i.pi {
+    font-size: 22px;
+    color: $dark-blue;
+    opacity: 0.55;
+    animation: hint-arrow 2s ease-in-out infinite;
+  }
+}
+
+@keyframes hint-arrow {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+// ── Voice mode ────────────────────────────────────────────
+.widget-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 4px;
+}
+
+.record-btn {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  border: none;
+  background: #fce4ec;
+  color: #c62828;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  transition: transform 0.12s, box-shadow 0.15s, background 0.2s;
+
+  i.pi {
+    font-size: 34px;
+    line-height: 1;
+  }
+
+  span {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.2;
+    margin-top: 4px;
+    max-width: 92px;
+  }
+
+  &:hover:not(:disabled) {
+    transform: scale(1.05);
+    box-shadow: 0 4px 14px rgba(239, 83, 80, 0.45);
+  }
+
+  &.recording {
+    background: #ef5350;
+    color: #fff;
+    animation: pulse-ring 1.3s ease-in-out infinite;
+  }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 83, 80, 0.55); }
+  50% { box-shadow: 0 0 0 14px rgba(239, 83, 80, 0); }
+}
+
+.transcribe-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 10px;
+  color: $dark-blue;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.transcript {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  font-size: 12px;
+  color: #444;
+  padding: 8px 10px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  line-height: 1.35;
+
+  i.pi {
+    font-size: 11px;
+    color: $dark-blue;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  span {
+    font-style: italic;
+    word-break: break-word;
+  }
+}
+
+// ── Text mode ─────────────────────────────────────────────
+.widget-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.widget-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 80px;
+  max-height: 200px;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 10px 12px;
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.2s;
+
+  &:focus { border-color: $dark-blue; }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.widget-text-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.widget-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: $dark-blue;
+  color: #fff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+
+  i.pi { font-size: 14px; }
+
+  &:hover:not(:disabled) {
+    background: color.adjust($dark-blue, $lightness: -8%);
+    box-shadow: 0 4px 12px rgba($dark-blue, 0.35);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// ── Examples mode ─────────────────────────────────────────
+.widget-examples {
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 4px 2px 0;
+
+  // subtle scrollbar
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+  &::-webkit-scrollbar-thumb:hover { background: #aaa; }
+}
+
+.ex-cat-name {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #888;
+  margin-bottom: 5px;
+}
+
+.ex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ex-chip {
+  padding: 4px 10px;
+  background: $lighter-blue;
+  border: 1px solid $light-blue;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 500;
+  color: color.adjust($dark-blue, $lightness: -15%);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+
+  &:hover:not(:disabled) {
+    background: $light-blue;
+    border-color: $dark-blue;
+  }
+
+  &:active:not(:disabled) { transform: scale(0.96); }
+
+  &:disabled {
+    background: #f5f5f5;
+    border-color: #e0e0e0;
+    color: #aaa;
+    cursor: not-allowed;
+  }
+}
+
+// ── Spinner ───────────────────────────────────────────────
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba($dark-blue, 0.28);
+  border-top-color: $dark-blue;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+
+  &.on-dark {
+    border-color: rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+  }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+// ── Response banner ───────────────────────────────────────
+.widget-response {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid transparent;
+  animation: response-fade-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  .response-text {
+    flex: 1;
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  .dismiss {
+    background: none;
+    border: none;
+    color: currentColor;
+    cursor: pointer;
+    opacity: 0.6;
+    padding: 0 2px;
+    display: flex;
+    align-items: center;
+
+    i.pi { font-size: 11px; }
+
+    &:hover { opacity: 1; }
+  }
+
+  &.success { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+  &.clarify { background: #fff8e1; color: #f57f17; border-color: #ffe082; }
+  &.error { background: #fce4ec; color: #c62828; border-color: #ef9a9a; }
+}
