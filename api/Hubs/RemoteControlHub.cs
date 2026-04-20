@@ -112,6 +112,12 @@ public class RemoteControlHub : Hub
 
         await Groups.AddToGroupAsync(Context.ConnectionId, SessionGroupName(sessionId));
         await Clients.Caller.SendAsync("Joined", new { role = "board", sessionId });
+
+        var session = _sessions.GetSession(sessionId);
+        if (session?.ControllerConnectionId != null)
+        {
+            await Clients.Caller.SendAsync("ControllerConnected");
+        }
     }
 
     /// <summary>Mobile controller joins a session.</summary>
@@ -195,4 +201,3 @@ public class RemoteControlHub : Hub
         await base.OnDisconnectedAsync(exception);
     }
 }
-

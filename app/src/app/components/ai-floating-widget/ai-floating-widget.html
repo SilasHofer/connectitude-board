@@ -1,0 +1,134 @@
+<div class="ai-floating-widget" [class.qr-visible]="qrOverlay.visible()" [class.mode-text]="mode()==='text'"
+     [class.mode-examples]="mode()==='examples'" [class.mode-voice]="mode()==='voice'">
+
+  @if (mode() === 'resting') {
+    <button class="widget-circle" (click)="expand()" [disabled]="!enabled"
+            [title]="enabled ? 'AI assistant' : 'AI disabled — load a layout first'">
+      <svg class="widget-circle-sparkle widget-circle-sparkle--small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+        <path d="M4 0.5 Q4.3 3.7 7.5 4 Q4.3 4.3 4 7.5 Q3.7 4.3 0.5 4 Q3.7 3.7 4 0.5 Z"/>
+      </svg>
+      <svg class="widget-circle-sparkle widget-circle-sparkle--big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+        <path d="M7 1 Q7.6 6.4 13 7 Q7.6 7.6 7 13 Q6.4 7.6 1 7 Q6.4 6.4 7 1 Z"/>
+      </svg>
+      <span class="widget-circle-label">AI</span>
+    </button>
+    @if (lastResponse && toastVisible()) {
+      <div class="widget-toast"
+           [class.success]="lastResponse.success"
+           [class.clarify]="lastResponse.requiresClarification"
+           [class.error]="!lastResponse.success && !lastResponse.requiresClarification"
+           [class.leaving]="toastLeaving()"
+           (click)="dismissToast($event)" title="Click to dismiss">
+        <span class="toast-text">{{ lastResponse.message }}</span>
+      </div>
+    }
+  } @else {
+    <div class="widget-card">
+      <div class="widget-tabs">
+        <button class="widget-tab" [class.active]="mode()==='voice'" (click)="chooseMode('voice')"
+                [disabled]="loading || voice.transcribing()" title="Voice input">
+          <i class="pi pi-microphone"></i><span>Voice</span>
+        </button>
+        <button class="widget-tab" [class.active]="mode()==='text'" (click)="chooseMode('text')"
+                [disabled]="loading" title="Type a command">
+          <i class="pi pi-pencil"></i><span>Text</span>
+        </button>
+        <button class="widget-tab" [class.active]="mode()==='examples'" (click)="chooseMode('examples')"
+                [disabled]="loading" title="Example commands">
+          <i class="pi pi-list"></i><span>Examples</span>
+        </button>
+        <button class="widget-close" (click)="collapse()" title="Close">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <div class="widget-body">
+        @switch (mode()) {
+
+          @case ('picker') {
+            <div class="widget-hint">
+              <i class="pi pi-arrow-up"></i>
+              <span>Pick how you'd like to talk to the AI</span>
+            </div>
+          }
+
+          @case ('voice') {
+            <div class="widget-voice">
+              @if (voice.transcribing()) {
+                <div class="transcribe-status">
+                  <span class="spinner"></span>
+                  <span>Transcribing…</span>
+                </div>
+              } @else {
+                <button class="record-btn" [class.recording]="voice.recording()"
+                        (click)="toggleVoice()" [disabled]="loading"
+                        [title]="voice.recording() ? 'Stop & send' : 'Start recording'">
+                  <i class="pi" [class.pi-stop]="voice.recording()"
+                                [class.pi-microphone]="!voice.recording()"></i>
+                  <span>{{ voice.recording() ? 'Tap to stop & send' : 'Tap to record' }}</span>
+                </button>
+              }
+              @if (lastTranscript()) {
+                <div class="transcript" title="What we heard">
+                  <i class="pi pi-comment"></i>
+                  <span>{{ lastTranscript() }}</span>
+                </div>
+              }
+            </div>
+          }
+
+          @case ('text') {
+            <div class="widget-text">
+              <textarea class="widget-textarea"
+                        [(ngModel)]="commandModel"
+                        (keydown.enter)="$event.preventDefault(); submit()"
+                        [disabled]="loading"
+                        rows="3"
+                        placeholder="Type a command for this board…"></textarea>
+              <div class="widget-text-actions">
+                <button class="widget-send" (click)="submit()"
+                        [disabled]="loading || !commandModel.trim()">
+                  @if (loading) {
+                    <span class="spinner on-dark"></span><span>Sending…</span>
+                  } @else {
+                    <i class="pi pi-send"></i><span>Send</span>
+                  }
+                </button>
+              </div>
+            </div>
+          }
+
+          @case ('examples') {
+            <div class="widget-examples">
+              @for (cat of categories; track cat.name) {
+                <div class="ex-cat">
+                  <div class="ex-cat-name">{{ cat.name }}</div>
+                  <div class="ex-chips">
+                    @for (preset of cat.presets; track preset.label) {
+                      <button class="ex-chip" [disabled]="!preset.ready || loading"
+                              (click)="usePreset(preset)" [title]="preset.command">
+                        {{ preset.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      @if (lastResponse) {
+        <div class="widget-response"
+             [class.success]="lastResponse.success"
+             [class.clarify]="lastResponse.requiresClarification"
+             [class.error]="!lastResponse.success && !lastResponse.requiresClarification">
+          <span class="response-text">{{ lastResponse.message }}</span>
+          <button class="dismiss" (click)="onDismiss()" title="Dismiss">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>

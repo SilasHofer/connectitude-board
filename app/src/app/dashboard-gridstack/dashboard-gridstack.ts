@@ -5,10 +5,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { forkJoin, of, Subscription, throwError } from 'rxjs';
+import { forkJoin, Observable, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
-import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
+import { AiFloatingWidgetComponent } from '../components/ai-floating-widget/ai-floating-widget';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
+import { RemoteAiCommandService } from '../features/remote-control/services/remote-ai-command.service';
 import { AiCommandResponse, ApiService, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
 import { GridReferenceService } from '../services/grid-reference.service';
 import { LayoutActionsService } from '../services/layout-actions.service';
@@ -20,14 +21,12 @@ import { OpenLayoutsService } from '../services/localstorage.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
-import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
-import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 import { WidgetDeleteService } from '../services/widget-delete.service';
 import { WidgetSettingsModalService } from '../services/widget-settings-modal';
-import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
+import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
+import { LayoutPreviewComponent } from '../widgets/layout-preview/layout-preview';
 import { createDefaultTodoBoard, DEFAULT_TODO_USERS } from '../widgets/todo/todo.models';
 import { WrapperComponent } from '../widgets/wrapper/wrapper';
-
 
 interface WidgetConfig {
   id: string;
@@ -59,7 +58,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiFloatingWidgetComponent],
   providers: [LayoutLiveUpdatesService],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
@@ -78,6 +77,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
+  private readonly remoteAiExecutor = (command: string) => this.executeAiCommand(command);
 
   constructor(
     private cdr: ChangeDetectorRef,
@@ -95,6 +95,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private layoutSelection: LayoutSelectionService,
     private openLayoutsService: OpenLayoutsService,
     private layoutLiveUpdates: LayoutLiveUpdatesService,
+    private remoteAiCommands: RemoteAiCommandService,
   ) {}
 
 
@@ -214,6 +215,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
+    this.remoteAiCommands.registerExecutor(this.remoteAiExecutor);
     const store = this.readStore();
     const layoutIds = Object.keys(store);
     if (layoutIds.length > 0) {
@@ -353,6 +355,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.remoteAiCommands.unregisterExecutor(this.remoteAiExecutor);
     this.gridRef.setGrid(null);
     if (this.grid) {
       this.grid.off('change');
@@ -1103,17 +1106,44 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   onAiCommand(command: string) {
-    if (!this.currentLayoutId) return;
-
     this.aiLoading = true;
     this.aiLastResponse = null;
-    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
+    this.executeAiCommand(command).subscribe({
+      next: (response) => {
+        this.aiLoading = false;
+        this.aiLastResponse = response;
+        if (response.success && response.updatedLayout) {
+          this.suppressNextLayoutUpdate = true;
+          this.applyRemoteLayout(response.updatedLayout);
+        }
+      },
+      error: (err) => {
+        this.aiLoading = false;
+        this.aiLastResponse = {
+          message: err?.error?.message || err?.message || 'Request failed.',
+          success: false,
+          requiresClarification: false,
+          actions: [],
+        };
+      },
+    });
+  }
 
+  private executeAiCommand(command: string): Observable<AiCommandResponse> {
+    if (!this.currentLayoutId) {
+      return of({
+        message: 'You need to be in an active layout.',
+        success: false,
+        requiresClarification: false,
+        actions: [],
+      });
+    }
+
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
     const payload = this.toLayoutDtoWithCalendarData(this.currentLayoutId);
     const layoutName = payload.name;
 
-    // Ensure layout exists in DB (upsert), then send AI command
-    this.api.updateLayout(layoutName, payload).pipe(
+    return this.api.updateLayout(layoutName, payload).pipe(
       catchError(err => {
         if (err?.status === 404) {
           return this.api.createLayout(payload);
@@ -1130,26 +1160,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           },
         });
       })
-    ).subscribe({
-      next: (response) => {
-        this.aiLoading = false;
-        this.aiLastResponse = response;
-        if (response.success && response.updatedLayout) {
-          // Suppress the next SignalR LayoutUpdated event since we are applying the direct response.
-          this.suppressNextLayoutUpdate = true;
-          this.applyRemoteLayout(response.updatedLayout);
-        }
-      },
-      error: (err) => {
-        this.aiLoading = false;
-        this.aiLastResponse = {
-          message: err?.error?.message || err?.message || 'Request failed.',
-          success: false,
-          requiresClarification: false,
-          actions: [],
-        };
-      },
-    });
+    );
   }
 
   private enrichAiCommandWithAttendanceContext(command: string): string {

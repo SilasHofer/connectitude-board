@@ -19,31 +19,96 @@
 
     <!-- Compact toolbar -->
     <div class="rc-toolbar">
-      <button class="tool-btn" (click)="triggerAction('save')" title="Save">
-        <i class="pi pi-save"></i><small>Save</small>
-      </button>
-      <button class="tool-btn" (click)="triggerAction('lock')" title="Edit / Production">
-        <i class="pi pi-lock"></i><small>Mode</small>
-      </button>
-      <button class="tool-btn" (click)="triggerAction('refresh')" title="Refresh">
-        <i class="pi pi-refresh"></i><small>Refresh</small>
-      </button>
+      <div class="tool-group tool-group--primary">
+        <button class="tool-btn" (click)="triggerAction('save')" title="Save">
+          <i class="pi pi-save"></i><small>Save</small>
+        </button>
+        <button class="tool-btn" (click)="triggerAction('lock')" title="Edit / Production">
+          <i class="pi pi-lock"></i><small>Mode</small>
+        </button>
+        <button class="tool-btn" (click)="triggerAction('refresh')" title="Refresh">
+          <i class="pi pi-refresh"></i><small>Refresh</small>
+        </button>
+        <button class="tool-btn tool-btn--ai" [class.tool-btn--active]="aiVisible()" (click)="toggleAi()" title="AI">
+          <i class="pi pi-star"></i><small>AI</small>
+        </button>
+      </div>
 
-      <div class="toolbar-sep"></div>
-
-      <button class="tool-btn" (click)="scrollBoard('up')" title="Scroll Up">
-        <i class="pi pi-chevron-up"></i><small>Up</small>
-      </button>
-      <button class="tool-btn" (click)="scrollBoard('down')" title="Scroll Down">
-        <i class="pi pi-chevron-down"></i><small>Down</small>
-      </button>
-
-      <div class="toolbar-sep"></div>
-
-      <button class="tool-btn" [class.tool-btn--active]="keyboardVisible()" (click)="toggleKeyboard()" title="Keyboard">
-        <i class="pi pi-pen-to-square"></i><small>Keys</small>
-      </button>
+      <div class="tool-group tool-group--secondary">
+        <button class="tool-btn" (click)="scrollBoard('up')" title="Scroll Up">
+          <i class="pi pi-chevron-up"></i><small>Up</small>
+        </button>
+        <button class="tool-btn" (click)="scrollBoard('down')" title="Scroll Down">
+          <i class="pi pi-chevron-down"></i><small>Down</small>
+        </button>
+        <button class="tool-btn" [class.tool-btn--active]="keyboardVisible()" (click)="toggleKeyboard()" title="Keyboard">
+          <i class="pi pi-pen-to-square"></i><small>Keys</small>
+        </button>
+      </div>
     </div>
+
+    @if (aiVisible()) {
+      <div class="ai-bar">
+        <input
+          type="text"
+          class="ai-input"
+          [(ngModel)]="aiCommand"
+          [disabled]="aiLoading() || voice.transcribing()"
+          (keyup.enter)="submitAiCommand()"
+          [placeholder]="voice.transcribing() ? 'Transcribing…' : 'Type an AI command for this board…'" />
+        <div class="ai-action-row">
+          <button class="ai-icon-btn" type="button"
+                  [class.ai-icon-btn--recording]="voice.recording()"
+                  [disabled]="aiLoading() || voice.transcribing()"
+                  (click)="toggleAiVoice()"
+                  [title]="voice.recording() ? 'Stop & transcribe' : 'Voice input'">
+            @if (voice.transcribing()) {
+              <i class="pi pi-spinner pi-spin"></i>
+            } @else if (voice.recording()) {
+              <i class="pi pi-stop"></i>
+            } @else {
+              <i class="pi pi-microphone"></i>
+            }
+          </button>
+          <button class="ai-icon-btn" type="button"
+                  [class.ai-icon-btn--active]="aiExamplesOpen()"
+                  [disabled]="aiLoading()"
+                  (click)="toggleAiExamples()"
+                  title="Example commands">
+            <i class="pi pi-list"></i>
+          </button>
+          <button class="ai-send-btn" (click)="submitAiCommand()"
+                  [disabled]="aiLoading() || !aiCommand.trim() || voice.transcribing()">
+            {{ aiLoading() ? 'Working…' : 'Send' }}
+          </button>
+        </div>
+      </div>
+
+      @if (aiExamplesOpen()) {
+        <div class="ai-examples">
+          @for (cat of aiCategories; track cat.name) {
+            <div class="ai-ex-cat">
+              <div class="ai-ex-cat-name">{{ cat.name }}</div>
+              <div class="ai-ex-chips">
+                @for (preset of cat.presets; track preset.label) {
+                  <button class="ai-ex-chip" type="button"
+                          [disabled]="!preset.ready || aiLoading()"
+                          (click)="useAiPreset(preset)" [title]="preset.command">
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (aiResult()) {
+        <div class="ai-result" [class.ai-result--success]="aiResult()!.success" [class.ai-result--error]="!aiResult()!.success">
+          {{ aiResult()!.message }}
+        </div>
+      }
+    }
 
     <!-- Trackpad -->
     <div class="trackpad-wrap">

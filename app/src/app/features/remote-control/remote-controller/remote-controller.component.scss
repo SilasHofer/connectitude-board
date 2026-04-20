@@ -39,19 +39,30 @@
 /* ── Compact toolbar ──────────────────────────────────────── */
 .rc-toolbar {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
   padding: 10px 12px;
   background: #fff;
   border-bottom: 1px solid #e0e8ef;
-  /* Let this area scroll horizontally if too many buttons */
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+}
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
+.tool-group {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.tool-group--primary {
+  flex-basis: auto;
+}
+
+.tool-group--secondary {
+  flex-basis: auto;
 }
 
 .tool-btn {
@@ -70,6 +81,7 @@
   flex-shrink: 0;
   transition: background 0.15s, transform 0.1s;
   -webkit-tap-highlight-color: transparent;
+  justify-content: center;
 
   i.pi {
     font-size: 1.2rem;
@@ -102,12 +114,206 @@
   }
 }
 
-.toolbar-sep {
-  width: 1px;
-  height: 36px;
-  background: #e0e8ef;
-  margin: 0 2px;
+.tool-btn--ai {
+  border-color: #cfe7f6;
+}
+
+.ai-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.ai-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 2px solid #c8d8e4;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  background: #fff;
+  color: #333;
+  outline: none;
+
+  &:focus {
+    border-color: #4BAEE2;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    background: #f5f7fa;
+  }
+}
+
+.ai-action-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ai-icon-btn {
+  width: 48px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1.5px solid #cfe0ee;
+  background: #fff;
+  color: #4BAEE2;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
   flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+
+  i.pi {
+    font-size: 1.15rem;
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &--active {
+    background: #e6f3fb;
+    border-color: #4BAEE2;
+  }
+
+  &--recording {
+    background: #ef5350;
+    border-color: #ef5350;
+    color: #fff;
+    animation: rc-pulse 1.3s ease-in-out infinite;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@keyframes rc-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 83, 80, 0.55); }
+  50% { box-shadow: 0 0 0 10px rgba(239, 83, 80, 0); }
+}
+
+.ai-examples {
+  margin: 10px 12px 0;
+  padding: 12px;
+  background: #fff;
+  border: 1.5px solid #e0e8ef;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+
+.ai-ex-cat-name {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+.ai-ex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-ex-chip {
+  padding: 8px 14px;
+  background: #e6f3fb;
+  border: 1.5px solid #c8e4f5;
+  border-radius: 16px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #1a6a9b;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s, transform 0.1s;
+  min-height: 36px;
+
+  &:active {
+    transform: scale(0.96);
+    background: #cfe7f6;
+  }
+
+  &:disabled {
+    background: #f5f5f5;
+    border-color: #e0e0e0;
+    color: #aaa;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 640px) {
+  .rc-toolbar {
+    position: sticky;
+    top: 57px;
+    z-index: 95;
+  }
+
+  .tool-group {
+    width: 100%;
+  }
+
+  .tool-btn {
+    flex: 1 1 calc(25% - 6px);
+    min-width: 0;
+  }
+
+  .tool-group--secondary .tool-btn {
+    flex-basis: calc(33.333% - 6px);
+  }
+
+  .ai-send-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 16px;
+  }
+}
+
+.ai-send-btn {
+  border: none;
+  border-radius: 12px;
+  background: #4BAEE2;
+  color: #fff;
+  padding: 0 16px;
+  font-weight: 600;
+  min-height: 48px;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.ai-result {
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+
+  &--success {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+
+  &--error {
+    background: #ffebee;
+    color: #c62828;
+  }
 }
 
 /* ── Trackpad section ─────────────────────────────────────── */
