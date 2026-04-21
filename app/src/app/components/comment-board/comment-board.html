@@ -20,7 +20,16 @@
         <div class="card" *ngFor="let task of commentsForCurrentMonth(column)">
           <div class="card-header">
             <div class="card-meta">
-              <span class="comment-day" [ngClass]="getStatusForDayKey(task.dayKey)">{{ task.dayKey | slice:8:10 }}</span>
+              <span class="comment-day"
+                    [ngClass]="getStatusForDayKey(task.dayKey)"
+                    [style.background-color]="getStatusForDayKey(task.dayKey) === 'good' ? colorGood :
+                     getStatusForDayKey(task.dayKey) === 'ok'   ? colorOk   :
+                     getStatusForDayKey(task.dayKey) === 'bad'  ? colorBad  : null"
+                    [style.color]="getStatusForDayKey(task.dayKey) === 'good' ? getTextColor(colorGood) :
+                     getStatusForDayKey(task.dayKey) === 'ok'   ? getTextColor(colorOk)   :
+                     getStatusForDayKey(task.dayKey) === 'bad'  ? getTextColor(colorBad)  : null">
+                    {{ task.dayKey | slice:8:10 }}
+              </span>
               <div class="comment-title">{{ task.title }}</div>
             </div>
             <button
