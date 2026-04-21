@@ -19,7 +19,10 @@
         </div>
         <div class="card" *ngFor="let task of commentsForCurrentMonth(column)">
           <div class="card-header">
-            <div class="comment-title">{{ task.title }}</div>
+            <div class="card-meta">
+              <span class="comment-day" [ngClass]="getStatusForDayKey(task.dayKey)">{{ task.dayKey | slice:8:10 }}</span>
+              <div class="comment-title">{{ task.title }}</div>
+            </div>
             <button
               type="button"
               class="remove-btn"
@@ -28,12 +31,6 @@
               ✕
             </button>
           </div>
-          <small class="comment-day">{{ task.dayKey }}</small>
-          <small
-            class="comment-status"
-            [ngClass]="getStatusForDayKey(task.dayKey)">
-            {{ getStatusLabel(getStatusForDayKey(task.dayKey)) }}
-          </small>
           <p>{{ task.description }}</p>
         </div>
       </div>
