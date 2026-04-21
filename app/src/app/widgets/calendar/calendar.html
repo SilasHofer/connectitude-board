@@ -50,15 +50,15 @@
   <div class="legend">
     <div class="legend-item">
       <div class="legend-dot legend-dot--good"></div>
-      <span>>={{ thresholdGood }}</span>
+      <span>{{ useApi ? '>=' + thresholdGood : 'Good' }}</span>
     </div>
     <div class="legend-item">
       <div class="legend-dot legend-dot--ok"></div>
-      <span>{{ thresholdGood - 1 }} - {{ thresholdBad + 1 }}</span>
+      <span>{{ useApi ? (thresholdGood - 1) + ' - ' + (thresholdBad + 1) : 'Ok' }}</span>
     </div>
     <div class="legend-item">
       <div class="legend-dot legend-dot--bad"></div>
-      <span><={{ thresholdBad }}</span>
+      <span>{{ useApi ? '<=' + thresholdBad : 'Bad' }}</span>
     </div>
   </div>
 

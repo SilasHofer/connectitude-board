@@ -94,11 +94,36 @@
     margin-bottom: 8px;
     background-color: $light-white;
 
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
     .comment-day {
-      display: block;
-      margin-top: 4px;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 600;
       color: $grey;
-      font-size: 12px;
+      min-width: 18px;
+      background: $lighter-blue;
+      padding: 6px;
+      border-radius: 50%;
+
+      &.good    { background-color: $stop-green2; color: $black; }
+      &.ok      { background-color: $stop-yellow; color: $black; }
+      &.bad     { background-color: $stop-red;    color: $white; }
+      &.no-data { background-color: $stop-grey3;  color: $black; }
     }
 
     .comment-title {
@@ -109,31 +134,15 @@
 
     .comment-status {
       display: inline-block;
-      margin-top: 4px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 500;
-    }
 
-    .comment-status.good {
-      background-color: $stop-green2;
-      color: $black;
-    }
-
-    .comment-status.ok {
-      background-color: $stop-yellow;
-      color: $black;
-    }
-
-    .comment-status.bad {
-      background-color: $stop-red;
-      color: $white;
-    }
-
-    .comment-status.no-data {
-      background-color: $stop-grey3;
-      color: $black;
+      &.good    { background-color: $stop-green2; color: $black; }
+      &.ok      { background-color: $stop-yellow; color: $black; }
+      &.bad     { background-color: $stop-red;    color: $white; }
+      &.no-data { background-color: $stop-grey3;  color: $black; }
     }
 
     p {
@@ -142,12 +151,6 @@
       overflow-wrap: anywhere;
       word-break: break-word;
       white-space: pre-wrap;
-    }
-
-    .card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
     }
 
     .remove-btn {
@@ -175,7 +178,6 @@
   }
 }
 
-
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -191,7 +193,7 @@
     transition: background-color 0.15s ease, transform 0.05s ease;
 
     &:hover:not(:disabled) {
-      background-color: $dark-blue
+      background-color: $dark-blue;
     }
 
     &:active:not(:disabled) {
