@@ -47,16 +47,6 @@
     </div>
   </div>
 
-  <div class="status-popup" *ngIf="popupVisible"
-       [style.left.px]="popupPosition.x"
-       [style.top.px]="popupPosition.y">
-    <button class="status-btn status-btn--good" (click)="applyStatus('good')">Good</button>
-    <button class="status-btn status-btn--ok" (click)="applyStatus('ok')">Ok</button>
-    <button class="status-btn status-btn--bad" (click)="applyStatus('bad')">Bad</button>
-    <button class="status-btn status-btn--clear" (click)="clearStatus()">Clear</button>
-    <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕ Cancel</button>
-  </div>
-
   <div class="legend">
     <div class="legend-item">
       <div class="legend-dot legend-dot--good"></div>
@@ -81,4 +71,27 @@
     [commentBoard]="commentBoard"
     (commentBoardChange)="onCommentBoardChange($event)">
   </app-comment-board>
+</div>
+
+<div class="status-popup" *ngIf="popupVisible"
+     [style.left.px]="popupPosition.x"
+     [style.top.px]="popupPosition.y">
+  <div class="popup-inner">
+    <div class="popup-status-row">
+      <button class="status-btn status-btn--good" (click)="applyStatus('good')">Good</button>
+      <button class="status-btn status-btn--bad" (click)="applyStatus('bad')">Bad</button>
+      <button class="status-btn status-btn--ok" (click)="applyStatus('ok')">Ok</button>
+      <button class="status-btn status-btn--clear" (click)="clearStatus()">Clear</button>
+      <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕</button>
+    </div>
+    <div class="popup-comment-row">
+      <input
+        type="text"
+        class="popup-comment-input"
+        [(ngModel)]="popupComment"
+        placeholder="Add a comment (optional)"
+        (keydown.enter)="$event.preventDefault()"
+      />
+    </div>
+  </div>
 </div>
