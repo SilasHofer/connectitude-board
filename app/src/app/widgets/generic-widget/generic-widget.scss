@@ -20,29 +20,31 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
   overflow: hidden;
-  background: $light-white;
-  border-radius: 12px;
+  background: #eaf6fc;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
 
   p {
     margin: 0;
     line-height: 1.2;
   }
 
-  .widget-header, .widget-body {
+  .widget-header {
     width: 100%;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px;
+    padding: 18px 18px 12px;
   }
 
-
   .widget-body {
+    width: 100%;
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    padding-bottom: 6px;
+    align-items: center;
+    padding: 0 18px 18px;
+    gap: 16px;
   }
 
   .widget-title,
@@ -55,7 +57,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: clamp(16px, 10%, 36px);
+    width: clamp(28px, 10%, 42px);
     line-height: 1;
     flex-shrink: 0;
   }
@@ -68,33 +70,51 @@
   }
 
   .widget-title {
-    align-items: flex-start;
-    text-transform: capitalize;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #101828;
+    text-transform: none;
   }
 
-  .widget-text {
+  .widget-value-wrapper {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .widget-value.large {
+    font-size: clamp(3.5rem, 6vw, 5.25rem);
+    line-height: 0.95;
+    font-weight: 800;
+  }
+
+  .unit-label.large {
+    font-size: 1.55rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .widget-target-row {
+    width: 100%;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    padding: 0;
-    margin: 0;
+    justify-content: center;
+    gap: 0.75rem;
+    font-size: 1rem;
+    color: #334155;
   }
 
-  .widget-text.produced {
-    margin-bottom: 0;
-    align-items: baseline;
-    font-size: 20px;
-
-    .produced-value {
-      font-weight: 500;
-    }
+  .target-label {
+    font-weight: 600;
+    opacity: 0.8;
   }
 
-  .widget-text.target {
-    margin-top: 20px;
-    margin-bottom: 8px;
-    justify-content: space-between;
-    align-items: baseline;
+  .target-value {
+    font-size: 1.45rem;
+    font-weight: 700;
   }
 
   .widget-value {
@@ -145,31 +165,34 @@
 
   .produced-units-progress {
     width: 100%;
-    height: 1rem;
+    min-height: 1.1rem;
   }
 
   .widget-bottom {
     width: 100%;
-    align-self: center;
     text-align: center;
-    margin-top: 4px;
+    margin-top: 8px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
   }
 
 }
 
 :host ::ng-deep .produced-units-progress {
-  height: 0.75rem;
+  height: 1.1rem;
   border-radius: 999px;
-  background: $greyprogessbar;
+  background: rgba(15, 23, 42, 0.08);
   overflow: hidden;
 }
 
 :host ::ng-deep .produced-units-progress .p-progressbar-value {
-  background: $blue;
+  background: #2563eb;
   border-radius: 20px;
 }
 
 .unit-label {
-  font-size: 18px;
+  font-size: 1rem;
+  color: #334155;
 }
 

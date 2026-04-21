@@ -25,15 +25,27 @@ export const WIDGET_METADATA: Record<string, {
   inputs?: Record<string, InputMeta>
 
 }> = {
-  'produced-units': {
+  'produced-units-today': {
     inputs: {
       metricKey: {value: 'produced-units', editable: false},
       nodeId: 18555,
       day: {value: 'today', editable: false},
+      daysAgo: 0,
       target: 90000
     }, defaultW: 7, defaultH: 7
 
-  }, 'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
+  },
+  'produced-units-yesterday': {
+    inputs: {
+      metricKey: {value: 'produced-units', editable: false},
+      nodeId: 18555,
+      day: {value: 'yesterday', editable: false},
+      daysAgo: 1,
+      target: 90000
+    }, defaultW: 7, defaultH: 7
+
+  },
+  'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},
   'calendar-quality': {
     inputs: {
       commentToggle: true,

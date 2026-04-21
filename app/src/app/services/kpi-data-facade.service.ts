@@ -7,8 +7,8 @@ type KpiTrend = 'up' | 'down' | 'neutral';
 export class KpiDataFacadeService {
   constructor(private producedUnitsService: ProducedUnitsService) {}
 
-  getKpiData(metricKey: Signal<string>, nodeId: Signal<number | undefined>) {
-    const producedUnitsData = this.producedUnitsService.producedUnitsData(nodeId);
+  getKpiData(metricKey: Signal<string>, nodeId: Signal<number | undefined>, daysAgo: Signal<number> = computed(() => 0)) {
+    const producedUnitsData = this.producedUnitsService.producedUnitsData(nodeId, daysAgo);
 
     const current = computed<number | null>(() => {
       switch (metricKey()) {
