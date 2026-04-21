@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { WidgetStateService } from '../../services/widget-state.service';
 import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-greenCross',
   standalone: true,
   providers: [WidgetLiveUpdatesService],
-  imports: [CommonModule, CommentBoardComponent],
+  imports: [CommonModule, CommentBoardComponent, FormsModule],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
   styles: [`:host {
@@ -46,6 +47,8 @@ export class GreenCross implements OnInit, OnDestroy {
   selected: Set<string> = new Set();
   popupVisible = false;
   popupPosition = {x: 0, y: 0};
+  popupComment = '';
+  popupDay: string | null = null;
 
   constructor(
     private widgetState: WidgetStateService,
@@ -159,27 +162,16 @@ export class GreenCross implements OnInit, OnDestroy {
 
   onDayClick(day: number, event: MouseEvent) {
     const key = this.formatDateKey(day);
-
-    if (this.selected.has(key)) {
-      this.selected.delete(key);
-    } else {
-      this.selected.add(key);
-    }
-
-    if (this.selected.size > 0) {
-      this.popupPosition = {x: event.clientX, y: event.clientY};
-      this.popupVisible = true;
-    } else {
-      this.popupVisible = false;
-    }
+    this.popupDay = key;
+    this.selected.clear();
+    this.selected.add(key);
+    this.popupPosition = { x: event.clientX, y: event.clientY };
+    this.popupVisible = true;
+    this.popupComment = '';
   }
 
   applyStatus(status: 'good' | 'bad' | 'ok') {
-    const valueMap = {
-      good: 1,
-      ok: 2,
-      bad: 3
-    };
+    const valueMap = { good: 1, ok: 2, bad: 3 };
 
     this.selected.forEach((key) => {
       if (!this.productionData[key]) {
@@ -187,8 +179,21 @@ export class GreenCross implements OnInit, OnDestroy {
       } else {
         this.productionData[key].value = valueMap[status];
       }
+
+      if (this.popupComment.trim()) {
+        const comment: CommentTask = {
+          id: `comment-${Date.now()}`,
+          title: this.popupComment.trim(),
+          description: '',
+          dayKey: key,
+          order: this.productionData[key].comments.length,
+          createdAt: new Date(),
+        };
+        this.productionData[key].comments.push(comment);
+      }
     });
 
+    this.syncCommentBoardFromProductionData();
     this.saveToApi();
     this.cancelSelection();
   }
@@ -209,6 +214,8 @@ export class GreenCross implements OnInit, OnDestroy {
   cancelSelection() {
     this.selected.clear();
     this.popupVisible = false;
+    this.popupComment = '';
+    this.popupDay = null;
   }
 
 
@@ -276,7 +283,9 @@ export class GreenCross implements OnInit, OnDestroy {
   }
 
   private syncCommentBoardFromProductionData(): void {
-    const tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    const tasks = Object.values(this.productionData)
+      .flatMap(entry => entry.comments || [])
+      .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
     this.commentBoard.columns[0].tasks = tasks;
   }
 

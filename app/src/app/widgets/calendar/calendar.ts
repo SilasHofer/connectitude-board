@@ -7,12 +7,13 @@ import { DeliveryService } from '../../services/delivery.service';
 import { QualityService } from '../../services/quality.service';
 import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 import { WidgetStateService } from '../../services/widget-state.service';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-calendar',
   standalone: true,
   providers: [WidgetLiveUpdatesService],
-  imports: [CommonModule, CommentBoardComponent],
+  imports: [CommonModule, CommentBoardComponent, ReactiveFormsModule, FormsModule],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
   styles: [`:host {
@@ -63,8 +64,8 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   selected: Set<string> = new Set();
   popupVisible = false;
   popupPosition = { x: 0, y: 0 };
-  typeFirstLetter = this.type[0]
-
+  popupComment = '';
+  popupDay: string | null = null;
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -346,19 +347,12 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     if (this.useApi) return;
 
     const key = this.getDateKey(day);
-
-    if (this.selected.has(key)) {
-      this.selected.delete(key);
-    } else {
-      this.selected.add(key);
-    }
-
-    if (this.selected.size > 0) {
-      this.popupPosition = { x: event.clientX, y: event.clientY };
-      this.popupVisible = true;
-    } else {
-      this.popupVisible = false;
-    }
+    this.popupDay = key;
+    this.selected.clear();
+    this.selected.add(key);
+    this.popupPosition = { x: event.clientX, y: event.clientY };
+    this.popupVisible = true;
+    this.popupComment = '';
   }
 
   isSelected(day: number): boolean {
@@ -368,9 +362,11 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   cancelSelection() {
     this.selected.clear();
     this.popupVisible = false;
+    this.popupComment = '';
+    this.popupDay = null;
   }
 
-  applyStatus(status: 'good' | 'ok' | 'bad') {
+  applyStatus(status: 'good' | 'bad' | 'ok') {
     const valueMap = {
       good: this.thresholdGood,
       ok: (this.thresholdGood + this.thresholdBad) / 2,
@@ -378,12 +374,26 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     };
 
     this.selected.forEach((key) => {
-      this.productionData[key] = {
-        value: valueMap[status],
-        comments: this.productionData[key]?.comments ?? [],
-      };
+      if (!this.productionData[key]) {
+        this.productionData[key] = { value: valueMap[status], comments: [] };
+      } else {
+        this.productionData[key].value = valueMap[status];
+      }
+
+      if (this.popupComment.trim()) {
+        const comment: CommentTask = {
+          id: `comment-${Date.now()}`,
+          title: this.popupComment.trim(),
+          description: '',
+          dayKey: key,
+          order: this.productionData[key].comments.length,
+          createdAt: new Date(),
+        };
+        this.productionData[key].comments.push(comment);
+      }
     });
 
+    this.syncCommentBoardFromProductionData();
     this.saveToApi();
     this.cancelSelection();
   }
@@ -487,7 +497,9 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private syncCommentBoardFromProductionData(): void {
-    const tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    const tasks = Object.values(this.productionData)
+      .flatMap(entry => entry.comments || [])
+      .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
     this.commentBoard.columns[0].tasks = tasks;
   }
 
