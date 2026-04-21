@@ -10,7 +10,8 @@
       </li>
       <li *ngFor="let layout of openLayouts" class="layout-chip">
         <span class="layout-viewing-badge">Viewing</span>
-        <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+        <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active"
+           (click)="onLayoutChipClick(layout)">
           {{ layout.name || ('Layout ' + layout.id) }}
         </a>
         <button class="layout-remove" type="button" aria-label="Remove {{ layout.name || ('Layout ' + layout.id) }}"

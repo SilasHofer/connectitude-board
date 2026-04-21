@@ -139,6 +139,13 @@ export class Navbar implements OnInit, OnDestroy {
     this.router.navigate(['/add-widget']);
   }
 
+  onLayoutChipClick(layout: { id: string; name: string }): void {
+    this.layoutSelectionService.setSelectedLayout({
+      id: String(layout.id),
+      name: layout.name || ('Layout ' + layout.id),
+    });
+  }
+
   addLayout() {
     if (this.router.url.startsWith('/dashboard')) {
       this.actions.triggerNewLayout();
