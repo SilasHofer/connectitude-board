@@ -49,7 +49,7 @@ export class FiveSService {
     const newItem: AuditItem = {
       id: `item-${ Date.now() }`,
       area,
-      scores,
+      scores: { ...scores },
       notes,
       date: new Date()
     };
@@ -65,7 +65,7 @@ export class FiveSService {
     const item = board.auditItems.find(i => i.id === itemId);
     if (item) {
       item.area = area;
-      item.scores = scores;
+      item.scores = { ...scores };
       item.notes = notes;
       item.date = new Date();
     }

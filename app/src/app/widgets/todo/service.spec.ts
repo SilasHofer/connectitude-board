@@ -9,6 +9,7 @@ describe('Service', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
+        TodoService,
         { provide: ApiService, useValue: { updateLayout: () => ({ subscribe() {} }), createLayout: () => ({ subscribe() {} }) } }
       ]
     });

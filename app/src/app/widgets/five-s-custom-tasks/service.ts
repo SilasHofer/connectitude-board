@@ -59,7 +59,7 @@ export class FiveSService {
       id: `item-${Date.now()}`,
       area,
       taskDefinitions: JSON.parse(JSON.stringify(taskDefinitions)),
-      scores,
+      scores: { ...scores },
       notes,
       date: new Date()
     };
@@ -76,7 +76,7 @@ export class FiveSService {
     if (item) {
       item.area = area;
       item.taskDefinitions = JSON.parse(JSON.stringify(taskDefinitions));
-      item.scores = scores;
+      item.scores = { ...scores };
       item.notes = notes;
       item.date = new Date();
     }

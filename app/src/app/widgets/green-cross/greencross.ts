@@ -211,6 +211,7 @@ export class GreenCross implements OnInit, OnDestroy {
       if (this.productionData[key]) this.productionData[key].comments = [];
     });
     tasks.forEach(task => {
+      if (!task.dayKey) return;
       if (!this.productionData[task.dayKey]) {
         this.productionData[task.dayKey] = { value: GreenCross.EMPTY_VALUE, comments: [] };
       }
