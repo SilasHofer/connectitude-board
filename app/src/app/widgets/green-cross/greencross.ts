@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import {Component, HostListener, Input, OnDestroy, OnInit} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { WidgetStateService } from '../../services/widget-state.service';
@@ -49,6 +49,10 @@ export class GreenCross implements OnInit, OnDestroy {
   popupPosition = {x: 0, y: 0};
   popupComment = '';
   popupDay: string | null = null;
+
+  commentPopupVisible = false;
+  commentPopupPosition = { x: 0, y: 0 };
+  commentPopupItems: CommentTask[] = [];
 
   constructor(
     private widgetState: WidgetStateService,
@@ -312,4 +316,20 @@ export class GreenCross implements OnInit, OnDestroy {
     this.onCommentBoardChange(this.commentBoard);
   }
 
+  getCommentCount(day: number): number {
+    return this.productionData[this.formatDateKey(day)]?.comments?.length ?? 0;
+  }
+
+  onCommentBadgeClick(day: number, event: MouseEvent) {
+    event.stopPropagation();
+    const key = this.formatDateKey(day);
+    this.commentPopupItems = this.productionData[key]?.comments ?? [];
+    this.commentPopupPosition = { x: event.clientX, y: event.clientY };
+    this.commentPopupVisible = true;
+  }
+
+  @HostListener('document:click')
+  onDocumentClick() {
+    this.commentPopupVisible = false;
+  }
 }
