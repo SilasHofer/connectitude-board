@@ -27,6 +27,11 @@
         }"
       >
         {{ day }}
+        <span class="comment-badge"
+              *ngIf="getCommentCount(day) > 0"
+              (click)="onCommentBadgeClick(day, $event)">
+            {{ getCommentCount(day) }}
+        </span>
       </div>
     </div>
 
@@ -77,5 +82,14 @@
         (keydown.enter)="$event.preventDefault()"
       />
     </div>
+  </div>
+</div>
+
+<div class="comment-preview-popup"
+     *ngIf="commentPopupVisible"
+     [style.left.px]="commentPopupPosition.x"
+     [style.top.px]="commentPopupPosition.y">
+  <div class="comment-preview-item" *ngFor="let c of commentPopupItems">
+    {{ c.title }}
   </div>
 </div>
