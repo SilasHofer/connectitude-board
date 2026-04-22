@@ -22,6 +22,7 @@ export class SqcdpOverviewComponent {
   @Input() nodeId = 0;
   @Input() thresholdBad = 80;
   @Input() thresholdGood = 100;
+  @Input() useApi = true;
 
   @Input() colorOverrideEnabled = false;
   @Input() colorGood = '#82C341';
