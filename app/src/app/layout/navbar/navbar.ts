@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -13,6 +13,7 @@ import { QrOverlayComponent } from '../../features/remote-control/qr-overlay/qr-
 import { BoardRemoteHandlerService } from '../../features/remote-control/services/board-remote-handler.service';
 import { RemoteSessionService } from '../../features/remote-control/services/remote-session.service';
 import { OpenLayoutsService } from '../../services/localstorage.service';
+import { QrOverlayStateService } from '../../services/qr-overlay-state.service';
 import { filter } from 'rxjs/operators';
 
 @Component({
@@ -30,11 +31,13 @@ export class Navbar implements OnInit, OnDestroy {
   private sessionService = inject(RemoteSessionService);
   private openLayoutsService = inject(OpenLayoutsService);
   private layoutSelectionService = inject(LayoutSelectionService);
+  private qrOverlayState = inject(QrOverlayStateService);
   openLayouts: { id: string; name: string }[] = [];
   permissions = inject(PermissionService);
   protected readonly appPermissions = APP_PERMISSIONS;
 
   showQrOverlay = signal(true);
+  private syncQrState = effect(() => this.qrOverlayState.visible.set(this.showQrOverlay()));
   remoteActive = signal(false);
   cursorX = signal(0.5);
   cursorY = signal(0.5);
@@ -101,17 +104,6 @@ export class Navbar implements OnInit, OnDestroy {
       })
     );
 
-    // Auto-restore session after page refresh (e.g. remote "Refresh" action).
-    // If a saved session exists, reconnect the board silently and start the handler.
-    const savedSession = this.sessionService.getSavedSessionId();
-    if (savedSession) {
-      this.boardHandler.start();
-      this.sessionService.connectAsBoard(savedSession).catch(() => {
-        // Session expired — clear it and let the QR overlay create a new one
-        this.sessionService.disconnect();
-      });
-    }
-
     // Always start the handler when the QR overlay is shown by default
     this.boardHandler.start();
 
@@ -145,6 +137,13 @@ export class Navbar implements OnInit, OnDestroy {
 
   addWidgetFromNav() {
     this.router.navigate(['/add-widget']);
+  }
+
+  onLayoutChipClick(layout: { id: string; name: string }): void {
+    this.layoutSelectionService.setSelectedLayout({
+      id: String(layout.id),
+      name: layout.name || ('Layout ' + layout.id),
+    });
   }
 
   addLayout() {
@@ -185,5 +184,10 @@ export class Navbar implements OnInit, OnDestroy {
     } else {
       this.currentLayoutName.set('');
     }
+  }
+
+  get isSelectRoute(): boolean {
+    return this.router.url.startsWith('/select') ||
+      this.router.url.startsWith('/board-settings');
   }
 }

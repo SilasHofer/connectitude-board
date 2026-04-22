@@ -5,14 +5,15 @@ import { CommentBoard, CommentBoardComponent, CommentTask } from '../../componen
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
 import { QualityService } from '../../services/quality.service';
-import { WidgetStateService } from '../../services/widget-state.service';
 import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+import { WidgetStateService } from '../../services/widget-state.service';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-calendar',
   standalone: true,
   providers: [WidgetLiveUpdatesService],
-  imports: [CommonModule, CommentBoardComponent],
+  imports: [CommonModule, CommentBoardComponent, ReactiveFormsModule, FormsModule],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
   styles: [`:host {
@@ -63,8 +64,8 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   selected: Set<string> = new Set();
   popupVisible = false;
   popupPosition = { x: 0, y: 0 };
-  typeFirstLetter = this.type[0]
-
+  popupComment = '';
+  popupDay: string | null = null;
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -102,6 +103,27 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     if (changes['widgetId']) {
       this.syncCommentBoardFromProductionData();
     }
+
+    if (changes['useApi'] && !changes['useApi'].firstChange) {
+      // Clear ALL loaded months when mode changes so they all reload with new data
+      this.loadedMonths.clear();
+
+      // Immediately clear current month values (but keep comments) for instant UI update
+      const daysInMonth = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${this.currentYear}-${String(this.currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const existingComments = this.productionData[dateKey]?.comments ?? [];
+        this.productionData[dateKey] = {
+          value: CalendarComponent.EMPTY_VALUE,
+          comments: existingComments,
+        };
+      }
+      this.syncCommentBoardFromProductionData();
+
+      // Update data source and reload
+      this.fetchData = this.resolveFetchData();
+      this.loadMonth(this.currentYear, this.currentMonth + 1);
+    }
   }
 
   ngOnDestroy(): void {
@@ -115,12 +137,55 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
       widgetId: this.widgetId,
       widgetType: 'calendar',
       onUpdate: (payload) => {
-        const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
-        if (!incoming) return;
-        this.productionData = { ...this.productionData, ...incoming };
-        this.syncCommentBoardFromProductionData();
+        // Check if payload contains settings updates
+        if (payload && typeof payload === 'object' && 'settings' in payload) {
+          const settings = payload.settings as Partial<{ useApi: boolean; thresholdBad: number; thresholdGood: number }>;
+          this.applySettingsChanges(settings);
+        } else {
+          // Handle data updates
+          const incoming = payload as Record<string, { value: number | ''; comments: CommentTask[] }>;
+          if (!incoming) return;
+          this.productionData = { ...this.productionData, ...incoming };
+          this.syncCommentBoardFromProductionData();
+        }
       }
     }).catch(err => console.warn('[Calendar] Realtime connection failed', err));
+  }
+
+  private applySettingsChanges(settings: Partial<{ useApi: boolean; thresholdBad: number; thresholdGood: number }>): void {
+    let settingsChanged = false;
+
+    if (settings.useApi !== undefined && settings.useApi !== this.useApi) {
+      this.useApi = settings.useApi;
+      settingsChanged = true;
+    }
+
+    if (settings.thresholdBad !== undefined && settings.thresholdBad !== this.thresholdBad) {
+      this.thresholdBad = settings.thresholdBad;
+      settingsChanged = true;
+    }
+
+    if (settings.thresholdGood !== undefined && settings.thresholdGood !== this.thresholdGood) {
+      this.thresholdGood = settings.thresholdGood;
+      settingsChanged = true;
+    }
+
+    if (settingsChanged) {
+      // Trigger the same actions as ngOnChanges
+      this.loadedMonths.clear();
+      const daysInMonth = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${this.currentYear}-${String(this.currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const existingComments = this.productionData[dateKey]?.comments ?? [];
+        this.productionData[dateKey] = {
+          value: CalendarComponent.EMPTY_VALUE,
+          comments: existingComments,
+        };
+      }
+      this.syncCommentBoardFromProductionData();
+      this.fetchData = this.resolveFetchData();
+      this.loadMonth(this.currentYear, this.currentMonth + 1);
+    }
   }
 
   private loadFromApi(): void {
@@ -171,11 +236,23 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
       next: (response) => {
         const nextProductionData: Record<string, { value: number | ''; comments: CommentTask[] }> = { ...this.productionData };
 
-        for (const [dateKey, value] of Object.entries(response)) {
-          // Only fill in from API if there's no manual override in productionData
-          if (!nextProductionData[dateKey] || nextProductionData[dateKey].value === CalendarComponent.EMPTY_VALUE) {
+        // Always clear all values for this month (but keep comments) when mode changes
+        const daysInMonth = new Date(year, month, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const existingComments = nextProductionData[dateKey]?.comments ?? [];
+          nextProductionData[dateKey] = {
+            value: CalendarComponent.EMPTY_VALUE,
+            comments: existingComments,
+          };
+        }
+
+        // Only fill with API data if in API mode
+        if (this.useApi) {
+          for (const [dateKey, value] of Object.entries(response)) {
             const existingComments = nextProductionData[dateKey]?.comments ?? [];
             const nextValue = Number(value);
+
             nextProductionData[dateKey] = {
               value: Number.isFinite(nextValue) ? nextValue : 0,
               comments: existingComments,
@@ -270,19 +347,12 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     if (this.useApi) return;
 
     const key = this.getDateKey(day);
-
-    if (this.selected.has(key)) {
-      this.selected.delete(key);
-    } else {
-      this.selected.add(key);
-    }
-
-    if (this.selected.size > 0) {
-      this.popupPosition = { x: event.clientX, y: event.clientY };
-      this.popupVisible = true;
-    } else {
-      this.popupVisible = false;
-    }
+    this.popupDay = key;
+    this.selected.clear();
+    this.selected.add(key);
+    this.popupPosition = { x: event.clientX, y: event.clientY };
+    this.popupVisible = true;
+    this.popupComment = '';
   }
 
   isSelected(day: number): boolean {
@@ -292,9 +362,11 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   cancelSelection() {
     this.selected.clear();
     this.popupVisible = false;
+    this.popupComment = '';
+    this.popupDay = null;
   }
 
-  applyStatus(status: 'good' | 'ok' | 'bad') {
+  applyStatus(status: 'good' | 'bad' | 'ok') {
     const valueMap = {
       good: this.thresholdGood,
       ok: (this.thresholdGood + this.thresholdBad) / 2,
@@ -302,8 +374,34 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     };
 
     this.selected.forEach((key) => {
+      if (!this.productionData[key]) {
+        this.productionData[key] = { value: valueMap[status], comments: [] };
+      } else {
+        this.productionData[key].value = valueMap[status];
+      }
+
+      if (this.popupComment.trim()) {
+        const comment: CommentTask = {
+          id: `comment-${Date.now()}`,
+          title: this.popupComment.trim(),
+          description: '',
+          dayKey: key,
+          order: this.productionData[key].comments.length,
+          createdAt: new Date(),
+        };
+        this.productionData[key].comments.push(comment);
+      }
+    });
+
+    this.syncCommentBoardFromProductionData();
+    this.saveToApi();
+    this.cancelSelection();
+  }
+
+  clearStatus() {
+    this.selected.forEach((key) => {
       this.productionData[key] = {
-        value: valueMap[status],
+        value: CalendarComponent.EMPTY_VALUE,
         comments: this.productionData[key]?.comments ?? [],
       };
     });
@@ -399,7 +497,9 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private syncCommentBoardFromProductionData(): void {
-    const tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
+    const tasks = Object.values(this.productionData)
+      .flatMap(entry => entry.comments || [])
+      .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
     this.commentBoard.columns[0].tasks = tasks;
   }
 

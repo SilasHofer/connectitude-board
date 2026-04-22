@@ -1,36 +1,31 @@
 <nav class="navbar">
   <div class="container">
-    <div class="logo"><h2>Connectitude Boards</h2></div>
     <img class="logo-img" src="/icons/connectitude-logo.png" alt="Connectitude Logo">
+    <div class="logo"><h2>Connectitude Boards</h2></div>
+    @if (currentBoardName()) {
+      <a class="rc-trigger-btn current-board-chip"
+         [routerLink]="['/board-settings', 'board', currentBoardId()]"
+         title="Board settings">
+        <img src="/icons/board.png" style="width: 20px; height: 20px;" alt="Board"/>
+        <span class="current-board">{{ currentBoardName() }}</span>
+      </a>
+    }
     <ul class="layout-list">
-      <li>
-        <a class="body-large" routerLink="/dashboard"
-           routerLinkActive="active"
-           ariaCurrentWhenActive="page"></a>
-      </li>
       <li *ngFor="let layout of openLayouts" class="layout-chip">
-        <span class="layout-viewing-badge">Viewing</span>
-        <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active">
+        <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active"
+           (click)="onLayoutChipClick(layout)">
           {{ layout.name || ('Layout ' + layout.id) }}
         </a>
         <button class="layout-remove" type="button" aria-label="Remove {{ layout.name || ('Layout ' + layout.id) }}"
                 (click)="removeLayout(layout.id)">×
         </button>
       </li>
-      <li class="layout-chip add-chip">
+      <li *ngIf="!isSelectRoute" class="layout-chip add-chip">
         <button type="button" class="layout-add" aria-label="New layout"
                 (click)="addLayout()">+
         </button>
       </li>
     </ul>
-
-    @if (currentBoardName()) {
-      <a class="rc-trigger-btn current-board-chip"
-         [routerLink]="['/board-settings', 'board', currentBoardId()]"
-         title="Board settings">
-        <span class="current-board">BOARD: {{ currentBoardName() }}</span>
-      </a>
-    }
 
     <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
 
@@ -55,22 +50,10 @@
         <path d="M3 3v5h5"/>
       </svg>
     </button>
-    <div class="mode-container">
-      <p-selectButton
-        [options]="stateOptions"
-        [(ngModel)]="value"
-        optionLabel="label"
-        optionValue="value"
-        optionDisabled="constant"
-        styleClass="mode-select-btn"
-        (onChange)="onLockClick($event.value)"
-      >
-        <ng-template let-item pTemplate="item">
-          <img [src]="item.icon" style="width: 20px; height: 20px;" alt=""/>
-          <span style="margin-left: 6px;">{{ item.label }}</span>
-        </ng-template>
-      </p-selectButton>
-    </div>
+    <button class="rc-trigger-btn" (click)="onLockClick(value === 'edit' ? 'production' : 'edit')"
+            [title]="value === 'edit' ? 'Switch to Production' : 'Switch to Edit'">
+      <img [src]="value === 'edit' ? '/icons/play.png' : '/icons/edit.png'" style="width: 20px; height: 20px;" alt=""/>
+    </button>
   </div>
 
   @if (showQrOverlay()) {

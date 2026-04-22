@@ -43,19 +43,25 @@ export class FiveSService {
   }
 
   async addAuditItem(area: string, scores: AuditItem['scores'], notes?: string): Promise<void> {
-    const board = this.boardSubject.value;
-    if (!board) return;
+    try {
+      const board = this.boardSubject.value;
+      if (!board) return;
 
-    const newItem: AuditItem = {
-      id: `item-${ Date.now() }`,
-      area,
-      scores,
-      notes,
-      date: new Date()
-    };
+      const newItem: AuditItem = {
+        id: `item-${ Date.now() }`,
+        area,
+        taskDefinitions: [],
+        scores,
+        notes,
+        date: new Date()
+      };
 
-    board.auditItems.push(newItem);
-    await this.saveBoard(board);
+      board.auditItems.push(newItem);
+      await this.saveBoard(board);
+    } catch (error) {
+      console.error('Failed to add audit item:', error);
+      throw error;
+    }
   }
 
   async editAuditItem(itemId: string, area: string, scores: AuditItem['scores'], notes?: string): Promise<void> {

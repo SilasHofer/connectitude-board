@@ -19,73 +19,65 @@
       <p-button
         label="Add Audit"
         icon="pi pi-plus"
-        (click)="showAddDialog = true"
+        (click)="openAddDialog()"
         [style]="{'margin-left': 'auto'}"/>
     </div>
 
-    <div class="audit-items">
-      @for (item of board.auditItems; track item.id) {
-        <div class="audit-card" (click)="editItemDialog(item)">
-          <div class="card-header">
-            <h4>{{ item.area }}</h4>
-            <span class="date">{{ item.date | date:'short' }}</span>
-          </div>
+    @if (board.auditItems.length === 0) {
+      <div class="empty-state">
+        <i class="pi pi-inbox"></i>
+        <p>No audits yet. Click "Add Audit" to create your first audit with custom tasks.</p>
+      </div>
+    } @else {
+      <div class="audit-items">
+        @for (item of board.auditItems; track item.id) {
+          <div class="audit-card" (click)="editItemDialog(item)">
+            <div class="card-header">
+              <h4>{{ item.area }}</h4>
+              <span class="date">{{ item.date | date:'short' }}</span>
+            </div>
 
-          <div class="scores-grid">
-            <div class="score-item">
-              <label>Sort</label>
-              <span class="score-value" [ngClass]="getScoreColor(item.scores.sort)">
-                {{ item.scores.sort }}
-              </span>
+            <div class="categories-container">
+              @for (category of categories; track category.key) {
+                @if (hasTasksInCategory(category.key, item)) {
+                  <div class="category-section">
+                    <h5 class="category-title">{{ category.label }}</h5>
+                    <div class="scores-grid">
+                      @for (task of getTasksByCategory(category.key, item); track task.id) {
+                        <div class="score-item">
+                          <label>
+                            <span>{{ task.name }}</span>
+                            @if (task.comment) {
+                              <small class="task-comment">{{ task.comment }}</small>
+                            }
+                          </label>
+                          <span class="score-value" [ngClass]="getScoreColor(item.scores[task.id])">
+                            {{ item.scores[task.id] }}
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              }
             </div>
-            <div class="score-item">
-              <label>Set In Order</label>
-              <span class="score-value" [ngClass]="getScoreColor(item.scores.setInOrder)">
-                {{ item.scores.setInOrder }}
-              </span>
-            </div>
-            <div class="score-item">
-              <label>Shine</label>
-              <span class="score-value" [ngClass]="getScoreColor(item.scores.shine)">
-                {{ item.scores.shine }}
-              </span>
-            </div>
-            <div class="score-item">
-              <label>Standardize</label>
-              <span class="score-value" [ngClass]="getScoreColor(item.scores.standardize)">
-                {{ item.scores.standardize }}
-              </span>
-            </div>
-            <div class="score-item">
-              <label>Sustain</label>
-              <span class="score-value" [ngClass]="getScoreColor(item.scores.sustain)">
-                {{ item.scores.sustain }}
-              </span>
-            </div>
-          </div>
 
-          <div class="card-footer">
-            @if (item.notes) {
-              <div class="notes">
-                <i class="pi pi-comment"></i>
-                {{ item.notes }}
+            <div class="card-footer">
+              @if (item.notes) {
+                <div class="notes">
+                  <i class="pi pi-comment"></i>
+                  {{ item.notes }}
+                </div>
+              }
+              <div class="total-score" [ngClass]="getTotalColor(calculateTotal(item), item)">
+                <strong>Total:</strong>
+                <span>{{ calculateTotal(item) }}/{{ getMaxScore(item) }}</span>
               </div>
-            }
-            <div class="total-score" [ngClass]="getTotalColor(calculateTotal(item))">
-              <strong>Total:</strong>
-              <span>{{ calculateTotal(item) }}/25</span>
             </div>
           </div>
-        </div>
-      }
-
-      @if (board.auditItems.length === 0) {
-        <div class="empty-state">
-          <i class="pi pi-inbox"></i>
-          <p>No audit items yet. Click "Add Audit" to create your first one.</p>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    }
   </div>
 }
 
@@ -97,7 +89,7 @@
   [closable]="true"
   appendTo="body"
   [baseZIndex]="10000"
-  [style]="{ maxWidth: '600px' }"
+  [style]="{ maxWidth: '700px', width: '90vw' }"
   (onHide)="onEditDialogClose()">
   <div class="p-fluid">
     <div class="p-field">
@@ -105,89 +97,157 @@
       <input id="area" type="text" pInputText [(ngModel)]="newArea" placeholder="e.g., Production Line 1"/>
     </div>
 
-    <div class="scores-section">
-      <h4>Scores (1-5)</h4>
+    @if (newTaskDefinitions.length > 0) {
+      <div class="scores-section">
+        <h4>Rate Tasks (1-5)</h4>
 
-      <div class="p-field score-field">
-        <label for="sort">Sort (Seiri)</label>
-        <p-inputNumber
-          id="sort"
-          [(ngModel)]="newScores.sort"
-          [min]="1"
-          [max]="5"
-          [showButtons]="true"
-          buttonLayout="horizontal"
-          decrementButtonClass="p-button-secondary"
-          incrementButtonClass="p-button-secondary"
-          incrementButtonIcon="pi pi-plus"
-          decrementButtonIcon="pi pi-minus">
-        </p-inputNumber>
+        @for (category of categories; track category.key) {
+          @if (hasTasksInCategory(category.key)) {
+            <div class="category-section-dialog">
+              <div class="category-header-with-add">
+                <h5 class="category-title">{{ category.label }}</h5>
+                <button
+                  type="button"
+                  class="add-task-inline-btn"
+                  (click)="selectedCategory = category.key; showAddTaskInline = true"
+                  title="Add task to this category">
+                  <i class="pi pi-plus"></i>
+                </button>
+              </div>
+              @for (task of getTasksByCategory(category.key); track task.id) {
+                <div class="score-field-with-delete">
+                  <div class="score-field">
+                    <label [for]="'task-' + task.id">
+                      <span>{{ task.name }}</span>
+                      @if (task.comment) {
+                        <small class="task-comment">{{ task.comment }}</small>
+                      }
+                    </label>
+                    <p-inputNumber
+                      [id]="'task-' + task.id"
+                      [(ngModel)]="newScores[task.id]"
+                      [min]="1"
+                      [max]="5"
+                      [showButtons]="true"
+                      buttonLayout="horizontal"
+                      decrementButtonClass="p-button-secondary"
+                      incrementButtonClass="p-button-secondary"
+                      incrementButtonIcon="pi pi-plus"
+                      decrementButtonIcon="pi pi-minus"
+                    >
+                    </p-inputNumber>
+                  </div>
+                  <button
+                    type="button"
+                    class="delete-task-btn"
+                    (click)="deleteTask(task.id)"
+                    title="Delete this task">
+                    <i class="pi pi-trash"></i>
+                  </button>
+                </div>
+              }
+              @if (showAddTaskInline && selectedCategory === category.key) {
+                <div class="inline-task-add">
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="newTaskName"
+                    placeholder="New task name..."
+                    (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                    class="inline-task-input"/>
+                  <p-button
+                    icon="pi pi-check"
+                    (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                    [disabled]="!newTaskName || newTaskName.trim() === ''"
+                    size="small"/>
+                  <p-button
+                    icon="pi pi-times"
+                    (click)="showAddTaskInline = false; newTaskName = ''"
+                    severity="secondary"
+                    size="small"/>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="category-section-dialog empty-category">
+              <div class="category-header-with-add">
+                <h5 class="category-title">{{ category.label }}</h5>
+                <button
+                  type="button"
+                  class="add-task-inline-btn"
+                  (click)="selectedCategory = category.key; showAddTaskInline = true"
+                  title="Add task to this category">
+                  <i class="pi pi-plus"></i>
+                </button>
+              </div>
+              @if (showAddTaskInline && selectedCategory === category.key) {
+                <div class="inline-task-add">
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="newTaskName"
+                    placeholder="New task name..."
+                    (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                    class="inline-task-input"/>
+                  <p-button
+                    icon="pi pi-check"
+                    (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                    [disabled]="!newTaskName || newTaskName.trim() === ''"
+                    size="small"/>
+                  <p-button
+                    icon="pi pi-times"
+                    (click)="showAddTaskInline = false; newTaskName = ''"
+                    severity="secondary"
+                    size="small"/>
+                </div>
+              } @else {
+                <p class="empty-category-text">No tasks yet. Click + to add one.</p>
+              }
+            </div>
+          }
+        }
       </div>
-
-      <div class="p-field score-field">
-        <label for="setInOrder">Set In Order (Seiton)</label>
-        <p-inputNumber
-          id="setInOrder"
-          [(ngModel)]="newScores.setInOrder"
-          [min]="1"
-          [max]="5"
-          [showButtons]="true"
-          buttonLayout="horizontal"
-          decrementButtonClass="p-button-secondary"
-          incrementButtonClass="p-button-secondary"
-          incrementButtonIcon="pi pi-plus"
-          decrementButtonIcon="pi pi-minus">
-        </p-inputNumber>
+    } @else {
+      <div class="scores-section">
+        @for (category of categories; track category.key) {
+          <div class="category-section-dialog empty-category">
+            <div class="category-header-with-add">
+              <h5 class="category-title">{{ category.label }}</h5>
+              <button
+                type="button"
+                class="add-task-inline-btn"
+                (click)="selectedCategory = category.key; showAddTaskInline = true"
+                title="Add task to this category">
+                <i class="pi pi-plus"></i>
+              </button>
+            </div>
+            @if (showAddTaskInline && selectedCategory === category.key) {
+              <div class="inline-task-add">
+                <input
+                  type="text"
+                  pInputText
+                  [(ngModel)]="newTaskName"
+                  placeholder="New task name..."
+                  (keyup.enter)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                  class="inline-task-input"/>
+                <p-button
+                  icon="pi pi-check"
+                  (click)="addTask(); showAddTaskInline = false; newTaskName = ''"
+                  [disabled]="!newTaskName || newTaskName.trim() === ''"
+                  size="small"/>
+                <p-button
+                  icon="pi pi-times"
+                  (click)="showAddTaskInline = false; newTaskName = ''"
+                  severity="secondary"
+                  size="small"/>
+              </div>
+            } @else {
+              <p class="empty-category-text">Click + to add a task</p>
+            }
+          </div>
+        }
       </div>
-
-      <div class="p-field score-field">
-        <label for="shine">Shine (Seiso)</label>
-        <p-inputNumber
-          id="shine"
-          [(ngModel)]="newScores.shine"
-          [min]="1"
-          [max]="5"
-          [showButtons]="true"
-          buttonLayout="horizontal"
-          decrementButtonClass="p-button-secondary"
-          incrementButtonClass="p-button-secondary"
-          incrementButtonIcon="pi pi-plus"
-          decrementButtonIcon="pi pi-minus">
-        </p-inputNumber>
-      </div>
-
-      <div class="p-field score-field">
-        <label for="standardize">Standardize (Seiketsu)</label>
-        <p-inputNumber
-          id="standardize"
-          [(ngModel)]="newScores.standardize"
-          [min]="1"
-          [max]="5"
-          [showButtons]="true"
-          buttonLayout="horizontal"
-          decrementButtonClass="p-button-secondary"
-          incrementButtonClass="p-button-secondary"
-          incrementButtonIcon="pi pi-plus"
-          decrementButtonIcon="pi pi-minus">
-        </p-inputNumber>
-      </div>
-
-      <div class="p-field score-field">
-        <label for="sustain">Sustain (Shitsuke)</label>
-        <p-inputNumber
-          id="sustain"
-          [(ngModel)]="newScores.sustain"
-          [min]="1"
-          [max]="5"
-          [showButtons]="true"
-          buttonLayout="horizontal"
-          decrementButtonClass="p-button-secondary"
-          incrementButtonClass="p-button-secondary"
-          incrementButtonIcon="pi pi-plus"
-          decrementButtonIcon="pi pi-minus">
-        </p-inputNumber>
-      </div>
-    </div>
+    }
 
     <div class="p-field">
       <label for="notes">Notes (Optional)</label>

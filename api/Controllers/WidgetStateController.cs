@@ -43,4 +43,14 @@ public class WidgetStateController : ControllerBase
 
         return Ok(body);
     }
+
+    [HttpDelete("{widgetType}/{boardId}/{widgetId}")]
+    public async Task<IActionResult> Delete(string widgetType, string boardId, string widgetId)
+    {
+        var repo = _registry.Get(widgetType);
+        if (repo == null) return BadRequest($"Unknown widget type '{widgetType}'.");
+
+        await repo.DeleteAsync(boardId, widgetId);
+        return NoContent();
+    }
 }

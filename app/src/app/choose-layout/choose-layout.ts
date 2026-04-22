@@ -276,6 +276,8 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.layoutSelectionService.setSelectedBoard(null);
     this.layoutSelectionService.setSelectedLayout(null);
 
+    this.openLayoutsService.remove();
+
     this.stepperValue = 2;
     activateCallback(2);
   }
@@ -288,6 +290,8 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.layoutSelectionService.setSelectedRoom(room);
     this.layoutSelectionService.setSelectedBoard(null);
     this.layoutSelectionService.setSelectedLayout(null);
+
+    this.openLayoutsService.remove();
 
     this.stepperValue = 3;
     activateCallback(3);
@@ -332,10 +336,44 @@ export class ChooseLayout implements OnInit, OnDestroy {
   }
 
   onItemDeleted(event: { type: LayoutStep, name: string }): void {
-    if (event.type === 'layout') {
-      this.layoutSelectionService.setSelectedLayout(null);
-      this.selectedLayout = null;
+    switch (event.type) {
+      case 'facility':
+        this.layoutSelectionService.setSelectedFacility(null);
+        this.layoutSelectionService.setSelectedRoom(null);
+        this.layoutSelectionService.setSelectedBoard(null);
+        this.layoutSelectionService.setSelectedLayout(null);
+        this.selectedFacility = null;
+        this.selectedRoom = null;
+        this.selectedBoard = null;
+        this.selectedLayout = null;
+        break;
+      case 'room':
+        this.layoutSelectionService.setSelectedRoom(null);
+        this.layoutSelectionService.setSelectedBoard(null);
+        this.layoutSelectionService.setSelectedLayout(null);
+        this.selectedRoom = null;
+        this.selectedBoard = null;
+        this.selectedLayout = null;
+        break;
+      case 'board':
+        this.layoutSelectionService.setSelectedBoard(null);
+        this.layoutSelectionService.setSelectedLayout(null);
+        this.selectedBoard = null;
+        this.selectedLayout = null;
+        break;
+      case 'layout':
+        this.layoutSelectionService.setSelectedLayout(null);
+        this.selectedLayout = null;
+        break;
     }
+    this.hideNewForm();
+    this.fetchNavigationTree();
+  }
+
+  onItemRemovedFromBoard(event: { type: LayoutStep, name: string }): void {
+    this.layoutSelectionService.setSelectedLayout(null);
+    this.selectedLayout = null;
+    this.hideNewForm();
     this.fetchNavigationTree();
   }
 }

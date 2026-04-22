@@ -27,6 +27,7 @@ namespace api.Controllers
             public float PosY { get; set; }
             public float Width { get; set; }
             public float Height { get; set; }
+            public string? Comment { get; set; }
             public Dictionary<string, object?> Inputs { get; set; } = new();
             public List<WidgetCalendarDataDto>? CalendarData { get; set; } = null;
             public JsonElement? ProductionData { get; set; } = null;
@@ -387,6 +388,7 @@ namespace api.Controllers
                     PosY = widget.PosY,
                     Width = widget.Width,
                     Height = widget.Height,
+                    Comment = widget.Comment,
                     Inputs = inputLookup.TryGetValue(widget.Id, out var inputs)
                         ? inputs
                         : new Dictionary<string, object?>(),

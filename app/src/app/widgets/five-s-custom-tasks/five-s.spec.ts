@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FiveSCustomTasks } from './five-s';
+import { ApiService } from '../../services/api.service';
 
 describe('FiveSCustomTasks', () => {
   let component: FiveSCustomTasks;
@@ -8,7 +9,10 @@ describe('FiveSCustomTasks', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FiveSCustomTasks]
+      imports: [FiveSCustomTasks],
+      providers: [
+        { provide: ApiService, useValue: { updateLayout: () => ({ subscribe() {} }), createLayout: () => ({ subscribe() {} }) } }
+      ]
     })
       .compileComponents();
 

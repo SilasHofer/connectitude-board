@@ -45,10 +45,6 @@ export class TodoService {
     return board;
   }
 
-  setBoard(board: TodoBoard): void {
-    this.boardSubject.next(board);
-  }
-
   async moveTask(taskId: string, fromColumnId: string, toColumnId: string, newIndex: number): Promise<void> {
     const board = this.boardSubject.value;
     if (!board) return;
@@ -134,13 +130,13 @@ export class TodoService {
     await this.saveBoard(board);
   }
 
-  private updateTaskOrders(column: Column): void {
-    column.tasks.forEach((task: Task, index: number) => { task.order = index; });
-  }
-
   private async saveBoard(board: TodoBoard): Promise<void> {
     this.boardSubject.next(board);
     await this.persistBoard(this.clone(board));
+  }
+
+  private updateTaskOrders(column: Column): void {
+    column.tasks.forEach((task: Task, index: number) => { task.order = index; });
   }
 
   private async persistBoard(board: TodoBoard): Promise<void> {
@@ -168,10 +164,10 @@ export class TodoService {
 
     const payload = this.toLayoutDto(layoutId, layout);
     try {
-      await firstValueFrom(this.api.updateLayout(payload.name, payload, true));
+      await firstValueFrom(this.api.updateLayout(payload.name, payload));
     } catch (error: any) {
       if (error?.status === 404) {
-        await firstValueFrom(this.api.createLayout(payload, true));
+        await firstValueFrom(this.api.createLayout(payload));
         return;
       }
 

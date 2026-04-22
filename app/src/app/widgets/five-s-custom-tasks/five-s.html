@@ -45,7 +45,12 @@
                     <div class="scores-grid">
                       @for (task of getTasksByCategory(category.key, item); track task.id) {
                         <div class="score-item">
-                          <label>{{ task.name }}</label>
+                          <label>
+                            <span>{{ task.name }}</span>
+                            @if (task.comment) {
+                              <small class="task-comment">{{ task.comment }}</small>
+                            }
+                          </label>
                           <span class="score-value" [ngClass]="getScoreColor(item.scores[task.id])">
                             {{ item.scores[task.id] }}
                           </span>
@@ -119,7 +124,12 @@
               @for (task of getTasksByCategory(category.key); track task.id) {
                 <div class="score-field-with-delete">
                   <div class="score-field">
-                    <label [for]="'task-' + task.id">{{ task.name }}</label>
+                    <label [for]="'task-' + task.id">
+                      <span>{{ task.name }}</span>
+                      @if (task.comment) {
+                        <small class="task-comment">{{ task.comment }}</small>
+                      }
+                    </label>
                     <p-inputNumber
                       [id]="'task-' + task.id"
                       [(ngModel)]="newScores[task.id]"

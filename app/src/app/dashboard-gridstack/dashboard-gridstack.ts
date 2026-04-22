@@ -1,32 +1,33 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { forkJoin, of, Subscription, throwError } from 'rxjs';
+import { forkJoin, Observable, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
-import { Router } from '@angular/router';
-import { LayoutActionsService } from '../services/layout-actions.service';
-import { LayoutRendererService } from '../services/layout-renderer.service';
-import { WidgetDeleteService } from '../services/widget-delete.service';
-import { WidgetSettingsModalService } from '../services/widget-settings-modal';
-import { WrapperComponent } from '../widgets/wrapper/wrapper';
-import { OpenLayoutsService } from '../services/localstorage.service';
-import { ActivatedRoute } from '@angular/router';
+import { AiFloatingWidgetComponent } from '../components/ai-floating-widget/ai-floating-widget';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
-import { ApiService, AiCommandResponse, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
-import { AiCommandBarComponent } from '../components/ai-command-bar/ai-command-bar';
+import { RemoteAiCommandService } from '../features/remote-control/services/remote-ai-command.service';
+import { AiCommandResponse, ApiService, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
 import { GridReferenceService } from '../services/grid-reference.service';
+import { LayoutActionsService } from '../services/layout-actions.service';
+import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
 import { LayoutRegistryService } from '../services/layout-registry.service';
+import { LayoutRendererService } from '../services/layout-renderer.service';
 import { LayoutSelectionService } from '../services/layout-selection.service';
+import { OpenLayoutsService } from '../services/localstorage.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
-import { LayoutPreviewComponent } from "../widgets/layout-preview/layout-preview";
 import { PermissionService } from '../services/permission.service';
 import { APP_PERMISSIONS } from '../services/permissions';
-import { LayoutLiveUpdatesService } from '../services/layout-live-updates.service';
-import { DEFAULT_TODO_USERS, createDefaultTodoBoard } from '../widgets/todo/todo.models';
-
+import { WidgetDeleteService } from '../services/widget-delete.service';
+import { WidgetStateService } from '../services/widget-state.service';
+import { WidgetSettingsModalService } from '../services/widget-settings-modal';
+import { createDefaultFiveSCustomBoard } from '../widgets/five-s-custom-tasks/five-s';
+import { LayoutPreviewComponent } from '../widgets/layout-preview/layout-preview';
+import { createDefaultTodoBoard, DEFAULT_TODO_USERS } from '../widgets/todo/todo.models';
+import { WrapperComponent } from '../widgets/wrapper/wrapper';
 
 interface WidgetConfig {
   id: string;
@@ -58,7 +59,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiCommandBarComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiFloatingWidgetComponent],
   providers: [LayoutLiveUpdatesService],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
@@ -77,6 +78,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
+  private readonly remoteAiExecutor = (command: string) => this.executeAiCommand(command);
 
   constructor(
     private cdr: ChangeDetectorRef,
@@ -94,6 +96,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private layoutSelection: LayoutSelectionService,
     private openLayoutsService: OpenLayoutsService,
     private layoutLiveUpdates: LayoutLiveUpdatesService,
+    private remoteAiCommands: RemoteAiCommandService,
+    private widgetState: WidgetStateService,
   ) {}
 
 
@@ -188,6 +192,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       label: '5S with Custom Tasks',
       defaultW: 10,
       defaultH: 7,
+      defaultInputs: { boardData: createDefaultFiveSCustomBoard('') },
     },
 
     'label-text-input': {
@@ -218,6 +223,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   @ViewChild(LayoutPreviewComponent) layoutPreview?: LayoutPreviewComponent;
 
   ngAfterViewInit() {
+    this.remoteAiCommands.registerExecutor(this.remoteAiExecutor);
     const store = this.readStore();
     const layoutIds = Object.keys(store);
     if (layoutIds.length > 0) {
@@ -357,6 +363,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.remoteAiCommands.unregisterExecutor(this.remoteAiExecutor);
     this.gridRef.setGrid(null);
     if (this.grid) {
       this.grid.off('change');
@@ -762,7 +769,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           fromApi['aiComment'] = widget.comment;
         }
 
-        return this.augmentWidgetInputs(fromApi, effectiveLayoutId, `widget-${index + 1}`);
+        return this.augmentWidgetInputs(fromApi, layout.name, `widget-${index + 1}`);
       })(),
     }));
 
@@ -1088,7 +1095,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       inputs: this.augmentWidgetInputs(
         this.cloneInputs(this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}),
         this.currentLayoutId,
-        widgetId,
+        `widget-${this.widgetCounter - 1}`,
       )
     };
 
@@ -1107,17 +1114,44 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   onAiCommand(command: string) {
-    if (!this.currentLayoutId) return;
-
     this.aiLoading = true;
     this.aiLastResponse = null;
-    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
+    this.executeAiCommand(command).subscribe({
+      next: (response) => {
+        this.aiLoading = false;
+        this.aiLastResponse = response;
+        if (response.success && response.updatedLayout) {
+          this.suppressNextLayoutUpdate = true;
+          this.applyRemoteLayout(response.updatedLayout);
+        }
+      },
+      error: (err) => {
+        this.aiLoading = false;
+        this.aiLastResponse = {
+          message: err?.error?.message || err?.message || 'Request failed.',
+          success: false,
+          requiresClarification: false,
+          actions: [],
+        };
+      },
+    });
+  }
 
+  private executeAiCommand(command: string): Observable<AiCommandResponse> {
+    if (!this.currentLayoutId) {
+      return of({
+        message: 'You need to be in an active layout.',
+        success: false,
+        requiresClarification: false,
+        actions: [],
+      });
+    }
+
+    const commandWithRuntimeContext = this.enrichAiCommandWithAttendanceContext(command);
     const payload = this.toLayoutDtoWithCalendarData(this.currentLayoutId);
     const layoutName = payload.name;
 
-    // Ensure layout exists in DB (upsert), then send AI command
-    this.api.updateLayout(layoutName, payload).pipe(
+    return this.api.updateLayout(layoutName, payload).pipe(
       catchError(err => {
         if (err?.status === 404) {
           return this.api.createLayout(payload);
@@ -1134,24 +1168,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           },
         });
       })
-    ).subscribe({
-      next: (response) => {
-        this.aiLoading = false;
-        this.aiLastResponse = response;
-        if (response.success && response.updatedLayout) {
-          this.applyRemoteLayout(response.updatedLayout);
-        }
-      },
-      error: (err) => {
-        this.aiLoading = false;
-        this.aiLastResponse = {
-          message: err?.error?.message || err?.message || 'Request failed.',
-          success: false,
-          requiresClarification: false,
-          actions: [],
-        };
-      },
-    });
+    );
   }
 
   private enrichAiCommandWithAttendanceContext(command: string): string {
@@ -1222,6 +1239,12 @@ ATTENDANCE_CONTEXT:
     if (widget?.isLocked) {
       return;
     }
+
+    // Purge per-widget state (comments, calendar days, tasks, attendance, etc.) before
+    // removing the widget, so re-creating a widget with the same id doesn't rehydrate
+    // the deleted widget's data.
+    this.purgeWidgetState(widget);
+
     const el = document.getElementById(id);
     if (el && this.grid) {
       this.grid.removeWidget(el, true);
@@ -1231,6 +1254,47 @@ ATTENDANCE_CONTEXT:
     this.selectedWidgetId = null;
 
     this.saveLayout(undefined, true);
+  }
+
+  private purgeWidgetState(widget: WidgetConfig | undefined): void {
+    if (!widget) return;
+
+    const boardId = this.currentLayoutId ?? 'default';
+    const widgetId = (widget.inputs?.['widgetId'] as string | undefined) ?? widget.id;
+    if (!widgetId) return;
+
+    const type = widget.componentType ?? '';
+
+    // SQCDP embeds five sub-widgets, each with its own state row keyed by a suffixed id.
+    if (type === 'sqcdp') {
+      const subs: Array<{ repoKey: string; suffix: string }> = [
+        { repoKey: 'green-cross', suffix: '-safety' },
+        { repoKey: 'calendar', suffix: '-quality' },
+        { repoKey: 'calendar', suffix: '-cost' },
+        { repoKey: 'calendar', suffix: '-delivery' },
+        { repoKey: 'calendar', suffix: '-people' },
+      ];
+      for (const sub of subs) {
+        this.widgetState.delete(sub.repoKey, boardId, widgetId + sub.suffix).subscribe({
+          error: (err) => console.warn(`[dashboard] Failed to purge ${sub.repoKey} state for ${widgetId + sub.suffix}`, err),
+        });
+      }
+      return;
+    }
+
+    let repoKey: string | null = null;
+    if (type.startsWith('calendar-') || type === 'calendar') repoKey = 'calendar';
+    else if (type === 'green-cross') repoKey = 'green-cross';
+    else if (type === 'todo') repoKey = 'todo';
+    else if (type === 'five-s') repoKey = 'five-s';
+    else if (type === 'five-s-custom-tasks') repoKey = 'five-s-custom-tasks';
+    else if (type.startsWith('three-week-attendance')) repoKey = 'three-week-attendance';
+
+    if (!repoKey) return;
+
+    this.widgetState.delete(repoKey, boardId, widgetId).subscribe({
+      error: (err) => console.warn(`[dashboard] Failed to purge ${repoKey} state for ${widgetId}`, err),
+    });
   }
 
   private isPointerOverTrash(event: Event): boolean {
@@ -1326,6 +1390,6 @@ ATTENDANCE_CONTEXT:
   onWidgetSettingsChanged(widget: any, inputs: Record<string, any>): void {
     widget.inputs = inputs;
     this.cdr.detectChanges();
-    this.saveLayout();
+    this.saveLayout(undefined, true);  // broadcast=true to notify other clients
   }
 }

@@ -66,12 +66,28 @@ else
 builder.Services.AddScoped<IAiValidator, AiValidator>();
 builder.Services.AddScoped<IAiWidgetOrchestrator, AiWidgetOrchestrator>();
 
-// Speech-to-Text (Whisper.net)
+// Speech-to-Text: OpenAI Whisper API (cloud, fast) or local Whisper.net (CPU, slow).
 var sttOptions = builder.Configuration.GetSection("SttOptions").Get<SttOptions>() ?? new SttOptions();
+sttOptions.Provider = Environment.GetEnvironmentVariable("STT_PROVIDER") ?? sttOptions.Provider;
 sttOptions.ModelName = Environment.GetEnvironmentVariable("STT_MODEL") ?? sttOptions.ModelName;
 sttOptions.Language = Environment.GetEnvironmentVariable("STT_LANGUAGE") ?? sttOptions.Language;
 builder.Services.AddSingleton(sttOptions);
-builder.Services.AddSingleton<ISttProvider, WhisperSttProvider>();
+
+var useOpenAiStt = string.Equals(sttOptions.Provider, "OpenAi", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(sttOptions.Provider, "OpenAI", StringComparison.OrdinalIgnoreCase)
+    || (string.IsNullOrWhiteSpace(sttOptions.Provider) && !string.IsNullOrWhiteSpace(aiOptions.OpenAiApiKey));
+
+if (useOpenAiStt)
+{
+    builder.Services.AddHttpClient();
+    builder.Services.AddSingleton<ISttProvider, OpenAiSttProvider>();
+    Console.WriteLine("[STT] Using OpenAI Whisper (cloud) — fast. AI_OPENAI_API_KEY detected.");
+}
+else
+{
+    builder.Services.AddSingleton<ISttProvider, WhisperSttProvider>();
+    Console.WriteLine("[STT] Using local Whisper.net (CPU) — slow. Set AI_OPENAI_API_KEY or STT_PROVIDER=OpenAi to switch.");
+}
 
 // Remote-control companion feature
 builder.Services.AddScoped<WidgetStateRepositoryRegistry>();
@@ -90,20 +106,39 @@ if (string.IsNullOrEmpty(connectionString))
 }
 
 
+// Local-dev fallback: allow Sqlite when the connection string isn't SqlServer-shaped.
+// Mirrors the heuristic in CBoardsContext.OnConfiguring so EF runtime and EF tooling agree.
+bool isSqlServer = connectionString!.Contains("Server=", StringComparison.OrdinalIgnoreCase)
+    || connectionString!.Contains(".database.windows.net", StringComparison.OrdinalIgnoreCase);
+
 builder.Services.AddDbContext<CBoardsContext>(options =>
-    options.UseSqlServer(connectionString, sqlOptions =>
-        sqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 10,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorNumbersToAdd: null)));
+{
+    if (isSqlServer)
+    {
+        options.UseSqlServer(connectionString, sqlOptions =>
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 10,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null));
+    }
+    else
+    {
+        options.UseSqlite(connectionString);
+    }
+});
 
 var app = builder.Build();
 
-// Apply pending migrations at startup (creates DB if missing)
+// Apply pending migrations at startup (creates DB if missing).
+// For the local Sqlite fallback we build the schema from the current model instead
+// of replaying SqlServer-shaped migrations.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CBoardsContext>();
-    db.Database.Migrate();
+    if (isSqlServer)
+        db.Database.Migrate();
+    else
+        db.Database.EnsureCreated();
 }
 
 app.MapHealthChecks("/api/health");

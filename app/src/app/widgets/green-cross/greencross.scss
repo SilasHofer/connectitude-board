@@ -291,7 +291,6 @@ $letterBackgroundColor: #00771B;
   z-index: 1000;
   transform: translate(-50%, 12px);
   display: flex;
-  gap: 6px;
   background: white;
   border: 1px solid $lighter-grey;
   border-radius: 10px;
@@ -339,8 +338,42 @@ $letterBackgroundColor: #00771B;
     color: $black;
   }
 
+  &--clear {
+    background-color: $grey;
+    color: $white;
+  }
+
   &--cancel {
     background-color: $light-grey;
     color: $black;
+  }
+}
+
+.popup-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popup-status-row {
+  display: flex;
+  gap: 6px;
+}
+
+.popup-comment-row {
+  display: flex;
+}
+
+.popup-comment-input {
+  width: 100%;
+  border: 1px solid $lighter-grey;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: "Roboto", sans-serif;
+  outline: none;
+
+  &:focus {
+    border-color: $blue;
   }
 }

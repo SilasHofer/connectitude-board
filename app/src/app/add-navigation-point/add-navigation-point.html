@@ -23,14 +23,14 @@
       styleClass="cancel-btn"
       label="Cancel"
       icon="pi pi-times"
-      severity="danger"
+      severity="secondary"
       variant="outlined"
       (onClick)="onCancelClick()"
       size="large"
     ></p-button>
     <p-button
       styleClass="delete-btn"
-      *ngIf="canDeleteCurrentLayout"
+      *ngIf="canDelete"
       label="Delete"
       icon="pi pi-trash"
       severity="danger"
@@ -39,23 +39,50 @@
       size="large"
     ></p-button>
     <p-button
+      styleClass="delete-btn"
+      *ngIf="canRemoveFromBoard"
+      label="Remove from board"
+      icon="pi pi-minus-circle"
+      severity="danger"
+      variant="outlined"
+      (onClick)="requestRemoveFromBoard()"
+      size="large"
+    ></p-button>
+    <p-button
       styleClass="add-nav-btn"
       [label]="editMode ? 'Save changes' : ('Add ' + type)"
       icon="pi pi-plus"
       variant="outlined"
+      severity="info"
       (onClick)="addNavigationPoint()"
       size="large"
     ></p-button>
   </div>
 
+  <div *ngIf="canDeletePermanently" class="delete-permanently-row">
+    <button class="delete-permanently-link" (click)="requestDelete()">
+      <i class="pi pi-trash"></i> Delete layout permanently
+    </button>
+  </div>
+
   <app-warning-popup
     [visible]="showDeleteConfirm"
-    title="Delete layout"
-    message="Are you sure you want to delete this layout?"
-    confirmLabel="Delete"
+    [title]="type === 'layout' ? 'Delete layout permanently' : ('Delete ' + type)"
+    [message]="type === 'layout' ? 'This will permanently delete this layout and remove it from every board it is attached to. This cannot be undone.' : deleteConfirmMessage"
+    [confirmLabel]="type === 'layout' ? 'Delete permanently' : 'Delete'"
     cancelLabel="Cancel"
     (confirmed)="deleteNavigationPoint()"
     (cancelled)="cancelDelete()"
+  ></app-warning-popup>
+
+  <app-warning-popup
+    [visible]="showRemoveFromBoardConfirm"
+    title="Remove from board"
+    [message]="'This will remove ' + (existingItem?.name ?? 'this layout') + ' from the current board. The layout itself will not be deleted and can still be found on other boards.'"
+    confirmLabel="Remove"
+    cancelLabel="Cancel"
+    (confirmed)="removeFromBoard()"
+    (cancelled)="cancelRemoveFromBoard()"
   ></app-warning-popup>
 
 </div>
