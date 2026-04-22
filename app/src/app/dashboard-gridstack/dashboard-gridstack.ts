@@ -607,13 +607,17 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   private saveLayoutToApi(layoutId: string, broadcast = false): void {
     const payload = this.toLayoutDtoWithCalendarData(layoutId);
-    const layoutName = payload.name;
+    const numericId = Number(layoutId);
+    const updateCall = Number.isInteger(numericId) && numericId > 0
+      ? this.api.updateLayoutById(numericId, payload, broadcast)
+      : this.api.updateLayout(payload.name, payload, broadcast);
 
     if (broadcast) this.suppressNextLayoutUpdate = true;
-    this.api.updateLayout(layoutName, payload, broadcast).subscribe({
+    updateCall.subscribe({
       next: () => {
-        console.log(`Layout ${ layoutName } saved in database`);
+        // console.log(`Layout ${ payload.name } saved in database`);
         this.suppressNextLayoutUpdate = false;
+        this.openLayoutsService.updateLayoutName(layoutId, payload.name);
       },
       error: (error) => {
         if (error?.status === 404) {
@@ -632,7 +636,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
                   // ✅ Add layout to localStorage via service
                   this.openLayoutsService.addLayout({
                     id: backendLayoutId,
-                    name: layoutName
+                    name: payload.name
                   });
 
                   this.router.navigate(['/dashboard', backendLayoutId]);

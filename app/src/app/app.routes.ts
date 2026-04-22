@@ -7,7 +7,7 @@ import { APP_PERMISSIONS } from './services/permissions';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'dashboard',
+    redirectTo: 'select',
     pathMatch: 'full'
   },
   {
@@ -26,15 +26,15 @@ export const routes: Routes = [
     component: LayoutComponent,
     canActivate: [loginGuard],
     children: [
-      {
-        path: 'dashboard',
-        loadComponent: () => import('./dashboard-gridstack/dashboard-gridstack').then(m => m.DashboardComponent),
-        canMatch: [permissionMatchGuard],
-        canActivate: [permissionGuard],
-        data: {
-          requiredPermissions: [APP_PERMISSIONS.layoutView],
-        },
-      },
+      // {
+      //   path: 'dashboard',
+      //   loadComponent: () => import('./dashboard-gridstack/dashboard-gridstack').then(m => m.DashboardComponent),
+      //   canMatch: [permissionMatchGuard],
+      //   canActivate: [permissionGuard],
+      //   data: {
+      //     requiredPermissions: [APP_PERMISSIONS.layoutView],
+      //   },
+      // },
       {
         path: 'dashboard/:layoutId',
         loadComponent: () => import('./dashboard-gridstack/dashboard-gridstack').then(m => m.DashboardComponent),
