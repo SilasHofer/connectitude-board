@@ -92,6 +92,7 @@ export const WIDGET_METADATA: Record<string, {
       nodeId: 18555,
       thresholdBad: 80,
       thresholdGood: 100,
+      useApi: true,
       colorOverrideEnabled: { value: false, editable: false },
       colorGood: '#82C341',
       colorOk: '#FFEE00',
