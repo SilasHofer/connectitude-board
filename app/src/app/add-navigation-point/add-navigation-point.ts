@@ -281,6 +281,34 @@ export class AddNavigationPoint implements OnInit, OnChanges {
       return;
     }
 
+    if (this.type === 'layout') {
+      const boardId = this.layoutSelection.getSelectedBoard()?.boardId;
+      this.api.createLayout({name, widgets: []}).subscribe({
+        next: (created) => {
+          const layoutId = created.id?.toString();
+          if (!layoutId || !boardId) {
+            this.nameControl.reset();
+            this.itemAdded.emit({type: 'layout', name});
+            this.formClosed.emit();
+            return;
+          }
+          this.api.updateBoardLayout(layoutId, boardId).subscribe({
+            next: () => {
+              this.nameControl.reset();
+              this.itemAdded.emit({type: 'layout', name});
+              this.formClosed.emit();
+            },
+            error: err => console.error('Failed to link layout to board', err)
+          });
+        },
+        error: err => {
+          if (err.status === 409) this.nameError = true;
+          else console.error(err);
+        }
+      });
+      return;
+    }
+
     let body: any;
 
     switch (this.type) {
@@ -292,9 +320,6 @@ export class AddNavigationPoint implements OnInit, OnChanges {
         break;
       case 'board':
         body = {name, roomId: this.layoutSelection.getSelectedRoom()?.roomId};
-        break;
-      case 'layout':
-        body = {name, boardId: this.layoutSelection.getSelectedBoard()?.boardId};
         break;
     }
 
