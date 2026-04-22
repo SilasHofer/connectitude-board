@@ -355,6 +355,10 @@ export class ApiService {
     return this.http.put<LayoutDto>(`${ this.baseUrl }/layout/${ encodeURIComponent(name) }?broadcast=${ broadcast }`, layout);
   }
 
+  updateLayoutById(id: number, layout: LayoutDto, broadcast = false): Observable<LayoutDto> {
+    return this.http.put<LayoutDto>(`${ this.baseUrl }/layout/${ id }?broadcast=${ broadcast }`, layout);
+  }
+
   deleteLayout(id: number): Observable<void> {
     return this.http.delete<void>(`${ this.baseUrl }/layout/${ id }`);
   }

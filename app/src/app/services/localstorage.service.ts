@@ -18,6 +18,11 @@ export class OpenLayoutsService {
     this.set([...current, layout]);
   }
 
+  updateLayoutName(id: string, name: string): void {
+    const current = this._openLayouts$.getValue();
+    this.set(current.map(l => l.id === id ? { ...l, name } : l));
+  }
+
   set(layouts: { id: string; name: string; }[]): void {
     localStorage.setItem('openlayouts', JSON.stringify(layouts));
     this._openLayouts$.next(layouts);
