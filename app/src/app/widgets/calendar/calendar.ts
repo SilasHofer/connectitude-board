@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { Component, HostListener, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { CostService } from '../../services/cost.service';
@@ -54,6 +54,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     }
     return result;
   }
+
   isLoading = false;
   loadedMonths = new Set<string>();
 
@@ -66,6 +67,10 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   popupPosition = { x: 0, y: 0 };
   popupComment = '';
   popupDay: string | null = null;
+
+  commentPopupVisible = false;
+  commentPopupPosition = { x: 0, y: 0 };
+  commentPopupItems: CommentTask[] = [];
 
   months: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   weekdays: string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -499,7 +504,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   private syncCommentBoardFromProductionData(): void {
     const tasks = Object.values(this.productionData)
       .flatMap(entry => entry.comments || [])
-      .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+      .sort((b, a) => a.dayKey.localeCompare(b.dayKey));
     this.commentBoard.columns[0].tasks = tasks;
   }
 
@@ -510,6 +515,23 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
 
     const numeric = Number(rawValue);
     return Number.isFinite(numeric) ? numeric : CalendarComponent.EMPTY_VALUE;
+  }
+
+  getCommentCount(day: number): number {
+    return this.productionData[this.getDateKey(day)]?.comments?.length ?? 0;
+  }
+
+  onCommentBadgeClick(day: number, event: MouseEvent) {
+    event.stopPropagation();
+    const key = this.getDateKey(day);
+    this.commentPopupItems = this.productionData[key]?.comments ?? [];
+    this.commentPopupPosition = { x: event.clientX, y: event.clientY };
+    this.commentPopupVisible = true;
+  }
+
+  @HostListener('document:click')
+  onDocumentClick() {
+    this.commentPopupVisible = false;
   }
 }
 
