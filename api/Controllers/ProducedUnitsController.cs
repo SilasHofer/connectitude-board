@@ -16,7 +16,7 @@ public class ProducedUnitsController : ControllerBase
 
     public ProducedUnitsController(
         ConnectitudeApiService connectitudeService,
-        CalculationService calculationService, 
+        CalculationService calculationService,
         ILogger<ProducedUnitsController> logger)
     {
         _connectitudeService = connectitudeService;
@@ -25,7 +25,7 @@ public class ProducedUnitsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetProducedUnits([FromQuery] string nodeid,[FromQuery] int daysago)
+    public async Task<IActionResult> GetProducedUnits([FromQuery] string nodeid, [FromQuery] int daysago)
     {
         if (string.IsNullOrEmpty(nodeid))
         {

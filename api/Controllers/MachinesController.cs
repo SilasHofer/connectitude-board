@@ -12,7 +12,7 @@ public class MachinesController : ControllerBase
     private static readonly string BaseUrl = Environment.GetEnvironmentVariable("API_BASE_URL")
         ?? "https://portal.connectitude.com/api/v1";
     public MachinesController(
-        ConnectitudeApiService connectitudeService, 
+        ConnectitudeApiService connectitudeService,
         ILogger<MachinesController> logger)
     {
         _connectitudeService = connectitudeService;

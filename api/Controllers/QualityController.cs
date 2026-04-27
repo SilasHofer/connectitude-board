@@ -19,7 +19,7 @@ public class QualityController : ControllerBase
 
     public QualityController(
         ConnectitudeApiService connectitudeService,
-        CalculationService calculationService, 
+        CalculationService calculationService,
         ILogger<QualityController> logger)
     {
         _connectitudeService = connectitudeService;
@@ -73,14 +73,14 @@ public class QualityController : ControllerBase
 
             var producdeUnitsJson = await _connectitudeService
                 .MakeApiReqest(apiKey, apiSecret, valueUrl);
-            
+
             var wasteUrl =
                 $"{BaseUrl}/events?type=Waste&from={from:yyyy-MM-ddTHH:mm:ssZ}" +
                 $"&to={lastDayOfMonth:yyyy-MM-ddTHH:mm:ssZ}";
-            
+
 
             var wastesJson = await _connectitudeService
-                .MakeApiReqest(apiKey, apiSecret,wasteUrl);
+                .MakeApiReqest(apiKey, apiSecret, wasteUrl);
 
             var dailyWaste = _calculationService.CalculateWaste(wastesJson);
 
@@ -114,7 +114,7 @@ public class QualityController : ControllerBase
                 dailyWaste = JsonSerializer.Serialize(generated);
             }
 
-            var result = _calculationService.CaluculateQuality(producdeUnitsJson,dailyWaste);
+            var result = _calculationService.CaluculateQuality(producdeUnitsJson, dailyWaste);
 
             return Ok(result);
         }

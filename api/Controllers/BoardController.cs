@@ -99,14 +99,14 @@ namespace api.Controllers
             await _context.SaveChangesAsync();
             return Ok(existingBoard);
         }
-    // DTO for partial board update
-    public class BoardUpdateDto
-    {
-        public string? Name { get; set; }
-        public int? RoomId { get; set; }
-        [System.Text.Json.Serialization.JsonPropertyName("layoutId")]
-        public string? LayoutIdRaw { get; set; }
-    }
+        // DTO for partial board update
+        public class BoardUpdateDto
+        {
+            public string? Name { get; set; }
+            public int? RoomId { get; set; }
+            [System.Text.Json.Serialization.JsonPropertyName("layoutId")]
+            public string? LayoutIdRaw { get; set; }
+        }
 
         [HttpDelete("{name}")]
         public async Task<ActionResult> Delete(string name)

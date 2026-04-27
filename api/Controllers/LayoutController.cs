@@ -448,74 +448,74 @@ namespace api.Controllers
                 layout.Boards.Remove(board);
             }
         }
-            private async Task<Dictionary<int, Dictionary<string, object?>>> BuildInputLookupAsync(IEnumerable<int> widgetIds)
+        private async Task<Dictionary<int, Dictionary<string, object?>>> BuildInputLookupAsync(IEnumerable<int> widgetIds)
+        {
+            var ids = widgetIds.Distinct().ToList();
+            if (ids.Count == 0)
             {
-                var ids = widgetIds.Distinct().ToList();
-                if (ids.Count == 0)
-                {
-                    return new Dictionary<int, Dictionary<string, object?>>();
-                }
-
-                var rows = await _context.WidgetsInputs
-                    .AsNoTracking()
-                    .Where(input => ids.Contains(EF.Property<int>(input, "WidgetId")))
-                    .Select(input => new
-                    {
-                        WidgetId = EF.Property<int>(input, "WidgetId"),
-                        input.Key,
-                        input.Value
-                    })
-                    .ToListAsync();
-
-                var result = new Dictionary<int, Dictionary<string, object?>>();
-                foreach (var row in rows)
-                {
-                    if (!result.TryGetValue(row.WidgetId, out var inputMap))
-                    {
-                        inputMap = new Dictionary<string, object?>();
-                        result[row.WidgetId] = inputMap;
-                    }
-
-                    inputMap[row.Key] = DeserializeInputValue(row.Value);
-                }
-
-                return result;
+                return new Dictionary<int, Dictionary<string, object?>>();
             }
 
-            private void SaveWidgetInputs(IEnumerable<WidgetWithInputs> widgetsWithInputs)
-            {
-                foreach (var item in widgetsWithInputs)
+            var rows = await _context.WidgetsInputs
+                .AsNoTracking()
+                .Where(input => ids.Contains(EF.Property<int>(input, "WidgetId")))
+                .Select(input => new
                 {
-                    var widgetId = item.Widget.Id;
-                    if (widgetId <= 0 || item.Inputs.Count == 0)
+                    WidgetId = EF.Property<int>(input, "WidgetId"),
+                    input.Key,
+                    input.Value
+                })
+                .ToListAsync();
+
+            var result = new Dictionary<int, Dictionary<string, object?>>();
+            foreach (var row in rows)
+            {
+                if (!result.TryGetValue(row.WidgetId, out var inputMap))
+                {
+                    inputMap = new Dictionary<string, object?>();
+                    result[row.WidgetId] = inputMap;
+                }
+
+                inputMap[row.Key] = DeserializeInputValue(row.Value);
+            }
+
+            return result;
+        }
+
+        private void SaveWidgetInputs(IEnumerable<WidgetWithInputs> widgetsWithInputs)
+        {
+            foreach (var item in widgetsWithInputs)
+            {
+                var widgetId = item.Widget.Id;
+                if (widgetId <= 0 || item.Inputs.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (var (key, value) in item.Inputs)
+                {
+                    if (string.IsNullOrWhiteSpace(key))
                     {
                         continue;
                     }
 
-                    foreach (var (key, value) in item.Inputs)
+                    _context.WidgetsInputs.Add(new WidgetInput
                     {
-                        if (string.IsNullOrWhiteSpace(key))
-                        {
-                            continue;
-                        }
-
-                        _context.WidgetsInputs.Add(new WidgetInput
-                        {
-                            Widget = item.Widget,
-                            Widget_ID = widgetId.ToString(CultureInfo.InvariantCulture),
-                            Key = key,
-                            Value = JsonSerializer.Serialize(value)
-                        });
-                    }
+                        Widget = item.Widget,
+                        Widget_ID = widgetId.ToString(CultureInfo.InvariantCulture),
+                        Key = key,
+                        Value = JsonSerializer.Serialize(value)
+                    });
                 }
             }
+        }
 
-            private static object? DeserializeInputValue(string rawValue)
+        private static object? DeserializeInputValue(string rawValue)
+        {
+            if (string.IsNullOrWhiteSpace(rawValue))
             {
-                if (string.IsNullOrWhiteSpace(rawValue))
-                {
-                    return rawValue;
-                }
+                return rawValue;
+            }
 
             try
             {

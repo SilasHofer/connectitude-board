@@ -18,7 +18,7 @@ public class CostController : ControllerBase
 
     public CostController(
         ConnectitudeApiService connectitudeService,
-        CalculationService calculationService, 
+        CalculationService calculationService,
         ILogger<CostController> logger)
     {
         _connectitudeService = connectitudeService;
@@ -39,14 +39,14 @@ public class CostController : ControllerBase
             _logger.LogError("API_KEY or API_SECRET not found in environment variables");
             return Problem("API credentials not configured", statusCode: 500);
         }
-        
+
         var lastDayOfMonth = new DateTime(
                 from.Year,
                 from.Month,
                 DateTime.DaysInMonth(from.Year, from.Month))
                 .AddDays(1)
                 .AddTicks(-1);
-        
+
         if (from > lastDayOfMonth)
         {
             return BadRequest(new { error = "Start date must be before end date" });
@@ -60,11 +60,11 @@ public class CostController : ControllerBase
             var wasteUrl =
                 $"{BaseUrl}/events?type=Waste&from={fromFormatted:yyyy-MM-ddTHH:mm:ssZ}" +
                 $"&to={toFormatted:yyyy-MM-ddTHH:mm:ssZ}";
-            
+
 
             var content = await _connectitudeService
-                .MakeApiReqest(apiKey, apiSecret,wasteUrl);
-                
+                .MakeApiReqest(apiKey, apiSecret, wasteUrl);
+
             var dailyWasteJson = _calculationService.CalculateWaste(content);
 
             try
@@ -102,7 +102,7 @@ public class CostController : ControllerBase
             var dailyCostJson = _calculationService.CalculateCost(dailyWasteJson);
 
             _logger.LogInformation("Successfully fetched cost events");
-            
+
             return Ok(dailyCostJson);
         }
         catch (JsonException ex)

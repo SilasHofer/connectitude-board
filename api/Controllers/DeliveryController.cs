@@ -16,7 +16,7 @@ public class DeliveryController : ControllerBase
 
     public DeliveryController(
         ConnectitudeApiService connectitudeService,
-        CalculationService calculationService, 
+        CalculationService calculationService,
         ILogger<DeliveryController> logger)
     {
         _connectitudeService = connectitudeService;
@@ -68,7 +68,7 @@ public class DeliveryController : ControllerBase
                 $"&sampleRateStrategy=2";
 
             var producdeUnitsJson = await _connectitudeService
-                .MakeApiReqest(apiKey, apiSecret,valueUrl);
+                .MakeApiReqest(apiKey, apiSecret, valueUrl);
 
             string? tagForMaxSpeed = await _connectitudeService
                 .GetTagIdByName(apiKey, apiSecret, nodeid, "Max Speed");
@@ -84,12 +84,12 @@ public class DeliveryController : ControllerBase
                 $"&nodeid={nodeid}" +
                 $"&tagId={tagForMaxSpeed}" +
                 $"&sampleRateStrategy=2";
-            
+
 
             var maxSpeedJson = await _connectitudeService
-                .MakeApiReqest(apiKey, apiSecret,speedUrl);
-            
-            var delivery = _calculationService.CaluculateDelivery(producdeUnitsJson,maxSpeedJson);
+                .MakeApiReqest(apiKey, apiSecret, speedUrl);
+
+            var delivery = _calculationService.CaluculateDelivery(producdeUnitsJson, maxSpeedJson);
 
             return Ok(delivery);
         }
