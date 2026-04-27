@@ -11,12 +11,12 @@ public class WidgetStateRepositoryRegistry
     {
         _repos = new Dictionary<string, IWidgetStateRepository>(StringComparer.OrdinalIgnoreCase)
         {
-            ["todo"]                  = new TodoStateRepository(db),
-            ["five-s"]                = new FiveSStateRepository(db),
-            ["five-s-custom-tasks"]   = new FiveSCustomTasksRepository(db),
+            ["todo"] = new TodoStateRepository(db),
+            ["five-s"] = new FiveSStateRepository(db),
+            ["five-s-custom-tasks"] = new FiveSCustomTasksRepository(db),
             ["three-week-attendance"] = new ThreeWeekAttendanceRepository(db),
-            ["calendar"]              = new CalendarStateRepository(db),
-            ["green-cross"]           = new CalendarStateRepository(db),
+            ["calendar"] = new CalendarStateRepository(db),
+            ["green-cross"] = new CalendarStateRepository(db),
         };
     }
 

@@ -211,14 +211,14 @@ namespace Api.Services.AI.Implementations
             switch (prefix)
             {
                 case "below":
-                {
-                    var candidateY = refWidget.PosY + refWidget.Height;
-                    // If any existing widget already occupies this exact row at the same x, fall back to bottom
-                    if (IsRowOccupied(candidateY, refWidget.PosX, widgets))
-                        candidateY = GetNextYPosition(widgets);
-                    result = (refWidget.PosX, candidateY, width, height);
-                    return true;
-                }
+                    {
+                        var candidateY = refWidget.PosY + refWidget.Height;
+                        // If any existing widget already occupies this exact row at the same x, fall back to bottom
+                        if (IsRowOccupied(candidateY, refWidget.PosX, widgets))
+                            candidateY = GetNextYPosition(widgets);
+                        result = (refWidget.PosX, candidateY, width, height);
+                        return true;
+                    }
 
                 case "above":
                     result = (refWidget.PosX, Math.Max(0, refWidget.PosY - height), width, height);

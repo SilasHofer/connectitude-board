@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
-namespace Api.Services {
+namespace Api.Services
+{
 
     public class CalculationService
     {
@@ -13,13 +14,13 @@ namespace Api.Services {
 
         public string CalculateWaste(string content)
         {
-            
-            var wasteData = JsonSerializer.Deserialize<List<WasteEventGroup>>(content, new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
+
+            var wasteData = JsonSerializer.Deserialize<List<WasteEventGroup>>(content, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
             });
 
-            var wasteByDay = new Dictionary<DateTime, decimal>(); 
+            var wasteByDay = new Dictionary<DateTime, decimal>();
 
             if (wasteData != null)
             {
@@ -49,7 +50,7 @@ namespace Api.Services {
                 var minDate = new DateTime(firstWasteDate.Year, firstWasteDate.Month, 1);
                 var lastDayInMonth = new DateTime(firstWasteDate.Year, firstWasteDate.Month, DateTime.DaysInMonth(firstWasteDate.Year, firstWasteDate.Month));
                 var maxDate = lastDayInMonth > DateTime.Today ? DateTime.Today : lastDayInMonth;
-                
+
                 for (var date = minDate; date <= maxDate; date = date.AddDays(1))
                 {
                     var dateStr = date.ToString("yyyy-MM-dd");
@@ -85,7 +86,8 @@ namespace Api.Services {
 
         public string CaluculateQuality(string producdeUnits, string waste)
         {
-            var producdeUnitsValues = ProcessJson(producdeUnits, values => {
+            var producdeUnitsValues = ProcessJson(producdeUnits, values =>
+            {
                 var list = values.ToList();
                 return list.Last() - list.First();
             });
@@ -110,7 +112,8 @@ namespace Api.Services {
             var finalResult = producdeUnitsValues.Keys.Union(wastValues.Keys)
                 .ToDictionary(
                     date => date,
-                    date => {
+                    date =>
+                    {
                         double actualUnits = producdeUnitsValues.ContainsKey(date) ? producdeUnitsValues[date] : 0;
                         double wastperday = wastValues.ContainsKey(date) ? wastValues[date] : 0;
 
@@ -119,25 +122,28 @@ namespace Api.Services {
                         return Math.Round(quality, 2);
                     }
                 );
-            
+
             return JsonSerializer.Serialize(finalResult, new JsonSerializerOptions { WriteIndented = true });
         }
 
         public string CaluculateDelivery(string producdeUnits, string maxSpeed)
         {
-            var producdeUnitsValues = ProcessJson(producdeUnits, values => {
+            var producdeUnitsValues = ProcessJson(producdeUnits, values =>
+            {
                 var list = values.ToList();
                 return list.Last() - list.First();
             });
 
-            var maxSpeedValues = ProcessJson(maxSpeed, values => {
+            var maxSpeedValues = ProcessJson(maxSpeed, values =>
+            {
                 return (long)values.Average();
             });
 
             var finalResult = producdeUnitsValues.Keys.Union(maxSpeedValues.Keys)
                 .ToDictionary(
                     date => date,
-                    date => {
+                    date =>
+                    {
                         double actualUnits = producdeUnitsValues.ContainsKey(date) ? producdeUnitsValues[date] : 0;
                         double maxSpeedPerMin = maxSpeedValues.ContainsKey(date) ? maxSpeedValues[date] : 0;
 
@@ -152,7 +158,7 @@ namespace Api.Services {
                         return Math.Round(efficiency, 2);
                     }
                 );
-            
+
             return JsonSerializer.Serialize(finalResult, new JsonSerializerOptions { WriteIndented = true });
         }
 
@@ -179,18 +185,19 @@ namespace Api.Services {
 
         public Dictionary<string, long> ProcessJson(string json, Func<IEnumerable<long>, long> calculation)
         {
-        using var doc = JsonDocument.Parse(json);
-        var firstSeries = doc.RootElement.EnumerateArray().FirstOrDefault();
-        if (firstSeries.ValueKind == JsonValueKind.Undefined) return new Dictionary<string, long>();
+            using var doc = JsonDocument.Parse(json);
+            var firstSeries = doc.RootElement.EnumerateArray().FirstOrDefault();
+            if (firstSeries.ValueKind == JsonValueKind.Undefined) return new Dictionary<string, long>();
 
-        return firstSeries.GetProperty("values").EnumerateArray()
-            .Select(v => new {
-                Date = DateTimeOffset.FromUnixTimeMilliseconds(v[0].GetInt64()).Date.ToString("yyyy-MM-dd"),
-                Val = v[1].ValueKind == JsonValueKind.Number ? v[1].GetInt64() : (long?)null
-            })
-            .Where(x => x.Val.HasValue) 
-            .GroupBy(x => x.Date)
-            .ToDictionary(g => g.Key, g => calculation(g.Select(x => x.Val ?? 0)));
+            return firstSeries.GetProperty("values").EnumerateArray()
+                .Select(v => new
+                {
+                    Date = DateTimeOffset.FromUnixTimeMilliseconds(v[0].GetInt64()).Date.ToString("yyyy-MM-dd"),
+                    Val = v[1].ValueKind == JsonValueKind.Number ? v[1].GetInt64() : (long?)null
+                })
+                .Where(x => x.Val.HasValue)
+                .GroupBy(x => x.Date)
+                .ToDictionary(g => g.Key, g => calculation(g.Select(x => x.Val ?? 0)));
         }
     }
 }

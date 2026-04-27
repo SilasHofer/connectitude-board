@@ -2,7 +2,8 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System;
 
-namespace Api.Services {
+namespace Api.Services
+{
 
     public class ConnectitudeApiService
     {
@@ -19,9 +20,9 @@ namespace Api.Services {
 
         public async Task<string?> GetTagIdByName(string apiKey, string apiSecret, string nodeid, string targetName)
         {
-             var url =
-                $"{BaseUrl}/tags" +
-                $"?nodeid={nodeid}";
+            var url =
+               $"{BaseUrl}/tags" +
+               $"?nodeid={nodeid}";
 
             var request = CreateRequest(HttpMethod.Get, url, apiKey, apiSecret);
 
@@ -45,9 +46,9 @@ namespace Api.Services {
         }
         public Tuple<decimal, int> TotalWasteGetter(string content)
         {
-            var wasteData = JsonSerializer.Deserialize<List<WasteEventGroup>>(content, new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
+            var wasteData = JsonSerializer.Deserialize<List<WasteEventGroup>>(content, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
             });
 
             decimal totalWaste = 0;
@@ -70,7 +71,7 @@ namespace Api.Services {
                     }
                 }
             }
-    
+
             return new Tuple<decimal, int>(totalWaste, eventCount);
         }
 

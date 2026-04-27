@@ -13,9 +13,9 @@ namespace Api.Models
         [Required]
         public string Name { get; set; } = null!;
 
-            public int RoomId { get; set; }
-            [System.Text.Json.Serialization.JsonIgnore]
-            public Room? Room { get; set; }
+        public int RoomId { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public Room? Room { get; set; }
 
         // [System.Text.Json.Serialization.JsonPropertyName("layouts")]
         public ICollection<Layout> Layouts { get; set; } = new List<Layout>();

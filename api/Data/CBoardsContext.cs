@@ -84,9 +84,9 @@ namespace Api.Data
                 .WithMany(l => l.Widgets)
                 .HasForeignKey(w => w.LayoutId);
 
-modelBuilder.Entity<FiveSAuditItem>()
-                .HasIndex(i => new { i.BoardId, i.WidgetId, i.ItemId })
-                .IsUnique();
+            modelBuilder.Entity<FiveSAuditItem>()
+                            .HasIndex(i => new { i.BoardId, i.WidgetId, i.ItemId })
+                            .IsUnique();
 
             modelBuilder.Entity<AttendanceConfig>()
                 .HasIndex(c => new { c.BoardId, c.WidgetId })
