@@ -1,0 +1,27 @@
+<a (click)="goBack()" class="back-btn"><img src="/icons/back.png" class="back" alt="back"> Back</a>
+<div class="template-configure-holder">
+  <div class="template-info">
+    <h2 class="template-name">{{ template?.name || 'Undefined Template' }}</h2>
+    <p class="template-description">{{ template?.description }}</p>
+
+    <div class="widgets-section">
+      <h3>Included Widgets</h3>
+      <div class="chip-holder">
+        <div *ngFor="let widget of templateWidgets" class="widget-item">
+          <div class="widget-item-info">
+            <h4>{{ widget.name }}</h4>
+            <p *ngIf="widget.shortDescription">{{ widget.shortDescription }}</p>
+          </div>
+          <div class="widget-item-preview">
+            <img *ngIf="widget.img" [src]="widget.img" [alt]="widget.name + ' preview'" class="widget-preview-image"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="add-template-btn" (click)="configureAndAdd()">
+      <img src="/icons/cross.png" alt="add">
+      Configure & Add
+    </button>
+  </div>
+</div>
