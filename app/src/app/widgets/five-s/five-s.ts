@@ -10,6 +10,7 @@ import { DialogModule } from 'primeng/dialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { FiveSService } from '../five-s-custom-tasks/service';
+import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 import {
   FiveSBoard,
   AuditItem,
@@ -36,19 +37,20 @@ enum LoadingState {
 @Component({
   selector: 'app-five-s',
   standalone: true,
-  providers: [FiveSService],
+  providers: [FiveSService, WidgetLiveUpdatesService],
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
 })
 export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
+  private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S');
   readonly configuredWidgetId = input<string>('');
   readonly boardData = input<FiveSBoard | null>(null);
-  readonly layoutId = input<string | null>(null);
+  readonly boardId = input<string>('');
   readonly widgetInstanceId = input<string | null>(null);
 
   private _widgetId: string = '';
@@ -88,7 +90,7 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
 
     effect(() => {
       const widgetId = this.widgetId;
-      this.fiveSService.setPersistenceContext(widgetId, this.layoutId(), this.widgetInstanceId() ?? widgetId);
+      this.fiveSService.setPersistenceContext(widgetId, 'five-s', this.widgetInstanceId() ?? widgetId, this.boardId());
       void this.fiveSService.loadBoard(widgetId, this.boardData());
     });
   }
@@ -125,11 +127,13 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
       });
 
     this.loadData();
+    void this.connectRealtime();
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+    this.liveUpdates.disconnect().catch(() => {});
   }
 
   async loadData() {
@@ -305,5 +309,22 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   openAddDialog() {
     this.resetForm();
     this.showAddDialog = true;
+  }
+
+  private async connectRealtime(): Promise<void> {
+    const boardId = this.boardId();
+    const widgetId = this.widgetInstanceId() ?? this.widgetId;
+    if (!boardId || !widgetId) {
+      return;
+    }
+
+    await this.liveUpdates.connectForWidget({
+      boardId,
+      widgetId,
+      widgetType: 'five-s',
+      onUpdate: (payload) => {
+        this.fiveSService.applyBoard(this.widgetId, payload as FiveSBoard | null);
+      }
+    }).catch(err => console.warn('[FiveS] Realtime connection failed', err));
   }
 }

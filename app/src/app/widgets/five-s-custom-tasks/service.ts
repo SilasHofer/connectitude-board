@@ -1,28 +1,44 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, firstValueFrom, Observable } from "rxjs";
-import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
+import { WidgetStateService } from "../../services/widget-state.service";
 import { AuditItem, FiveSBoard, TaskDefinition, createDefaultFiveSCustomBoard } from "./five-s";
 
 @Injectable()
 export class FiveSService {
-  private readonly layoutStorageKey = 'dashboard-layouts';
   private readonly boardSubjects = new Map<string, BehaviorSubject<FiveSBoard | null>>();
-  private readonly persistenceContexts = new Map<string, { layoutId: string | null; widgetInstanceId: string | null }>();
+  private readonly persistenceContexts = new Map<string, {
+    boardId: string | null;
+    widgetId: string | null;
+    widgetType: 'five-s' | 'five-s-custom-tasks';
+  }>();
 
-  constructor(private api: ApiService) {}
+  constructor(private widgetState: WidgetStateService) {}
 
   getBoard$(boardId: string): Observable<FiveSBoard | null> {
     return this.getBoardSubject(boardId).asObservable();
   }
 
-  setPersistenceContext(boardId: string, layoutId?: string | null, widgetInstanceId?: string | null): void {
+  setPersistenceContext(
+    boardId: string,
+    widgetType: 'five-s' | 'five-s-custom-tasks',
+    widgetId?: string | null,
+    persistedBoardId?: string | null,
+  ): void {
     this.persistenceContexts.set(boardId, {
-      layoutId: layoutId ?? null,
-      widgetInstanceId: widgetInstanceId ?? null,
+      boardId: persistedBoardId ?? null,
+      widgetId: widgetId ?? null,
+      widgetType,
     });
   }
 
   async loadBoard(boardId: string, boardData?: FiveSBoard | null): Promise<FiveSBoard> {
+    const persistedBoard = await this.loadPersistedBoard(boardId);
+    const board = this.normalizeBoard(boardId, persistedBoard ?? boardData ?? createDefaultFiveSCustomBoard(boardId));
+    this.getBoardSubject(boardId).next(board);
+    return board;
+  }
+
+  applyBoard(boardId: string, boardData?: FiveSBoard | null): FiveSBoard {
     const board = this.normalizeBoard(boardId, boardData ?? createDefaultFiveSCustomBoard(boardId));
     this.getBoardSubject(boardId).next(board);
     return board;
@@ -86,43 +102,19 @@ export class FiveSService {
   }
 
   private async saveBoard(boardId: string, board: FiveSBoard): Promise<void> {
-    this.getBoardSubject(boardId).next(board);
+    this.getBoardSubject(boardId).next(this.normalizeBoard(boardId, board));
     await this.persistBoard(boardId, this.clone(board));
   }
 
   private async persistBoard(boardId: string, board: FiveSBoard): Promise<void> {
     const context = this.persistenceContexts.get(boardId);
-    if (!context?.layoutId || !context.widgetInstanceId) {
+    if (!context?.boardId || !context.widgetId) {
       return;
     }
 
-    const store = this.readStore();
-    const layout = store[context.layoutId];
-    const widget = layout?.widgets?.find((entry: any) => entry.id === context.widgetInstanceId);
-    if (!layout || !widget) {
-      return;
-    }
-
-    widget.inputs = {
-      ...(widget.inputs ?? {}),
-      boardData: this.clone(board),
-      layoutId: context.layoutId,
-      widgetInstanceId: context.widgetInstanceId,
-    };
-
-    this.writeStore(store);
-
-    const payload = this.toLayoutDto(context.layoutId, layout);
-    try {
-      await firstValueFrom(this.api.updateLayout(payload.name, payload, true));
-    } catch (error: any) {
-      if (error?.status === 404) {
-        await firstValueFrom(this.api.createLayout(payload, true));
-        return;
-      }
-
-      throw error;
-    }
+    await firstValueFrom(
+      this.widgetState.save(context.widgetType, context.boardId, context.widgetId, this.normalizeBoard(boardId, board))
+    );
   }
 
   private getBoardSubject(boardId: string): BehaviorSubject<FiveSBoard | null> {
@@ -147,51 +139,20 @@ export class FiveSService {
     return normalized;
   }
 
-  private toLayoutDto(layoutId: string, layout: any): LayoutDto {
-    const layoutName = layout?.name || `Layout ${layoutId}`;
-    return {
-      name: layoutName,
-      displayName: layoutName,
-      widgets: (layout?.widgets ?? []).map((widget: any) => this.toLayoutWidgetDto(widget)),
-    };
-  }
-
-  private toLayoutWidgetDto(widget: any): LayoutWidgetDto {
-    const sanitizedInputs = this.sanitizeInputs(widget?.inputs ?? {});
-    const aiComment = sanitizedInputs['aiComment'];
-
-    return {
-      type: widget?.componentType ?? null,
-      posX: widget?.x ?? 0,
-      posY: widget?.y ?? 0,
-      width: widget?.w ?? 1,
-      height: widget?.h ?? 1,
-      comment: typeof aiComment === 'string' ? aiComment : null,
-      inputs: sanitizedInputs,
-    };
-  }
-
-  private sanitizeInputs(inputs: Record<string, unknown>): Record<string, unknown> {
-    return Object.entries(inputs).reduce<Record<string, unknown>>((acc, [key, value]) => {
-      if (key === 'layoutId' || key === 'widgetInstanceId' || value === undefined) {
-        return acc;
-      }
-
-      acc[key] = value;
-      return acc;
-    }, {});
-  }
-
-  private readStore(): Record<string, any> {
-    try {
-      return JSON.parse(localStorage.getItem(this.layoutStorageKey) || '{}');
-    } catch {
-      return {};
+  private async loadPersistedBoard(boardId: string): Promise<FiveSBoard | null> {
+    const context = this.persistenceContexts.get(boardId);
+    if (!context?.boardId || !context.widgetId) {
+      return null;
     }
-  }
 
-  private writeStore(store: Record<string, any>): void {
-    localStorage.setItem(this.layoutStorageKey, JSON.stringify(store));
+    try {
+      const saved = await firstValueFrom(
+        this.widgetState.get<FiveSBoard>(context.widgetType, context.boardId, context.widgetId)
+      );
+      return saved && Array.isArray(saved.auditItems) ? this.normalizeBoard(boardId, saved) : null;
+    } catch {
+      return null;
+    }
   }
 
   private clone<T>(value: T): T {
