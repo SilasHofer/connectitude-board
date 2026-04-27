@@ -18,17 +18,22 @@
     </div>
   }
 <div class="page-header">
-  <a routerLink="/select" class="back-btn" title="Back to Navigation">
-    ← Back to Navigation
-  </a>
+  <p-button 
+  icon = "pi pi-chevron-left" 
+  routerLink="/select" 
+  class="back-btn" 
+  label="Back to Navigation">
+  </p-button>
 
-            <button
-            class="delete-board-btn"
-            pButton
-            type="button"
-            label="Delete board"
-            (click)="openDeleteDialog()"
-          ></button>
+    <p-button
+      styleClass="delete-btn"
+      label="Delete board"
+      icon="pi pi-trash"
+      severity="danger"
+      variant="outlined"
+      (onClick)="openDeleteDialog()"
+      size="large"
+    ></p-button>
 </div>
   
   <div class="settings-content">
@@ -111,7 +116,7 @@
       <p>Laddar förhandsvisningar...</p>
     }
 
-        <div class="dialog-actions">
+        <!-- <div class="dialog-actions">
           <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeLayoutDialog()"></button>
           <button
             pButton
@@ -120,8 +125,28 @@
             [disabled]="saveDisabled"
             (click)="confirmSaveLayouts()">
           </button>
-        </div>
-
+        </div> -->
+     <div class="choices">
+    <p-button
+      styleClass="cancel-btn"
+      label="Cancel"
+      icon="pi pi-times"
+      severity="secondary"
+      variant="outlined"
+      (onClick)="closeLayoutDialog()"
+      size="large"
+    ></p-button>
+    <p-button
+      styleClass="add-nav-btn"
+      icon="pi pi-save"
+      label="Save"
+      variant="outlined"
+      severity="info"
+      [disabled]="saveDisabled"
+      (onClick)="confirmSaveLayouts()"
+      size="large"
+    ></p-button>
+  </div>
   <!-- <p-dialog
     header="Choose Layouts"
     [(visible)]="dialogVisible"
@@ -151,8 +176,6 @@
     header="Delete board"
     [(visible)]="deleteDialogVisible"
     [modal]="true"
-    [style]="{ width: '36vw', maxWidth: '500px' }"
-    [contentStyle]="{ padding: '1.5rem 2rem 2rem', overflow: 'auto' }"
     styleClass="board-delete-dialog"
     [dismissableMask]="true"
     [closable]="true"
@@ -166,8 +189,29 @@
     <ng-template pTemplate="footer">
       <div class="dialog-footer">
         <div class="selection-summary"></div>
+        <div class="choices">
+          <p-button
+            styleClass="cancel-btn"
+            label="Cancel"
+            icon="pi pi-times"
+            severity="secondary"
+            variant="outlined"
+            (click)="closeDeleteDialog()"
+            size="large"
+          ></p-button>
+          <p-button
+            styleClass="delete-board"
+            icon="pi pi-trash"
+            label="Delete board"
+            variant="outlined"
+            severity="danger"
+            [disabled]="isDeleting"
+            (onClick)="confirmDeleteBoard()"
+            size="large"
+          ></p-button>
+        </div>
         <div class="dialog-actions">
-          <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeDeleteDialog()"></button>
+          <!-- <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeDeleteDialog()"></button>
           <button
             pButton
             type="button"
@@ -175,7 +219,7 @@
             class="p-button-danger"
             [disabled]="isDeleting"
             (click)="confirmDeleteBoard()">
-          </button>
+          </button> -->
         </div>
       </div>
     </ng-template>

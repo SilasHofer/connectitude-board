@@ -41,7 +41,6 @@ export class BoardSettings implements OnInit {
   get canRename(): boolean {
     return !!this.board && !this.isRenaming && !!this.renameInput.trim() && this.renameInput.trim() !== this.board.name;
   }
-
   selectedLayoutIds: number[] = [];
 
   ngOnInit(): void {
@@ -197,7 +196,8 @@ export class BoardSettings implements OnInit {
           this.isSaving = false;
           this.dialogVisible = false;
           this.saveSuccess = 'Board layouts updated.';
-          this.fetchBoardSettings(boardId, true);
+          this.fetchBoardSettings(boardId, true); 
+          this.router.navigate(['/select']);
         },
         error: (error: unknown) => {
           this.isSaving = false;

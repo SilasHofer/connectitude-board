@@ -1,6 +1,12 @@
 <div class="settings-page">
   <div class="settings-header">
-    <a (click)="goBack()" class="back-btn"><img src="/icons/back.png" class="back" alt="back">Back</a>
+    <p-button 
+    icon = "pi pi-chevron-left" 
+    (click)="goBack()"
+    class="back-btn" 
+    label="Back">
+    </p-button>
+    
     <h2>Configure Widget</h2>
     <h2>Preview</h2>
   </div>
@@ -11,10 +17,17 @@
         [widgetType]="widgetName"
         (fieldChange)="renderPreview()"
       />
-      <button class="add-widget-btn" (click)="addWidget($event)">
+      <!-- <button class="add-widget-btn" (click)="addWidget($event)">
         <img src="/icons/cross.png" alt="add">
         Add Widget
-      </button>
+      </button> -->
+
+      <p-button 
+    icon = "pi pi-plus" 
+    (click)="addWidget($event)"
+    styleClass="add-nav-btn"
+    label="Add Widget">
+    </p-button>
     </div>
 
     <div class="settings-right">

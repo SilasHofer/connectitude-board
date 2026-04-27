@@ -1,4 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
+import { ButtonModule } from 'primeng/button';
 import {
   AfterViewInit,
   ApplicationRef,
@@ -140,7 +141,7 @@ export const stepMap: Record<string, number> = {
 @Component({
   selector: 'app-widget-settings',
   standalone: true,
-  imports: [CommonModule, WidgetFieldsComponent],
+  imports: [CommonModule, WidgetFieldsComponent, ButtonModule],
   templateUrl: './widget-settings.html',
   styleUrl: './widget-settings.scss',
 })
