@@ -88,8 +88,6 @@ export class AddWidgetComponent implements OnInit {
     }
   ];
 
-  selectedTemplate: string | null = null;
-
   // ===== TAG FILTER =====
   allTags: string[] = [];
   selectedTags: string[] = [];
@@ -149,28 +147,10 @@ export class AddWidgetComponent implements OnInit {
   }
 
   onTagsChange() {
-    this.selectedTemplate = null;
     this.applyFilters();
   }
 
   selectTemplate(template: WidgetTemplate) {
-    this.selectedTemplate = template.name;
-    this.selectedTags = [...template.tags];
-
-    if (template.widgets && template.widgets.length) {
-      template.widgets.forEach(widget => {
-        this.pendingWidgetService.enqueue({
-          componentType: widget.slug,
-          defaultW: widget.width,
-          defaultH: widget.height,
-          posX: widget.posX,
-          posY: widget.posY,
-        });
-      });
-      this.router.navigate(['/dashboard']);
-      return;
-    }
-
-    this.applyFilters();
+    this.router.navigate(['/template', template.name, 'configure']);
   }
 }

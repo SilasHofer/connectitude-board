@@ -54,6 +54,15 @@ export const routes: Routes = [
         loadComponent: () => import('./add-widget/add-widget').then(m => m.AddWidgetComponent)
       },
       {
+        path: 'template/:name/configure',
+        loadComponent: () => import('./configure-template/configure-template').then(m => m.ConfigureTemplateComponent),
+        canMatch: [permissionMatchGuard],
+        canActivate: [permissionGuard],
+        data: {
+          requiredPermissions: [APP_PERMISSIONS.layoutEdit],
+        },
+      },
+      {
         path: 'widget/:name',
         loadComponent: () => import('./widget-details/widget-details').then(m => m.WidgetDetails),
         canMatch: [permissionMatchGuard],
