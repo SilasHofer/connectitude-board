@@ -32,7 +32,7 @@ export const WIDGET_METADATA: Record<string, {
       day: {value: 'today', editable: false},
       daysAgo: 0,
       target: 90000
-    }, defaultW: 7, defaultH: 7
+    }, defaultW: 4, defaultH: 4.7
 
   },
   'produced-units-yesterday': {
@@ -42,7 +42,7 @@ export const WIDGET_METADATA: Record<string, {
       day: {value: 'yesterday', editable: false},
       daysAgo: 1,
       target: 90000
-    }, defaultW: 7, defaultH: 7
+    }, defaultW: 4, defaultH: 4.7
 
   },
   'green-cross': {inputs: {commentToggle: true}, defaultW: 4, defaultH: 12},

@@ -105,20 +105,20 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     'produced-units-today': {
       label: 'Produced Units (Today)',
       defaultInputs: {metricKey: 'produced-units', nodeId: 18555, day: 'today', daysAgo: 0, target: 90000},
-      defaultW: 7,
-      defaultH: 7,
+      defaultW: 4,
+      defaultH: 5,
     },
     'produced-units-yesterday': {
       label: 'Produced Units (Yesterday)',
       defaultInputs: {metricKey: 'produced-units', nodeId: 18555, day: 'yesterday', daysAgo: 1, target: 90000},
-      defaultW: 7,
-      defaultH: 7,
+      defaultW: 4,
+      defaultH: 5,
     },
     'green-cross': {
       label: 'Green Cross',
       defaultInputs: {commentToggle: true},
       defaultW: 4,
-      defaultH: 9,
+      defaultH: 11,
     },
     'calendar-quality': {
       label: 'Quality',
