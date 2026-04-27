@@ -59,7 +59,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
   };
   private router = inject(Router);
 
-  @Output() layoutSelected = new EventEmitter<string>();
+  @Output() layoutSelected = new EventEmitter<number | null>();
   @Output() selectedLayoutIdsChange = new EventEmitter<number[]>();
 
   @Input() selectionMode: 'navigate' | 'multi' = 'navigate';
@@ -365,8 +365,8 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     }
   }
 
-  selectLayout(id: string): void {
-    const preview = this.layoutPreviews.find((item) => item.id === id);
+  selectLayout(id: number | null): void {
+    const preview = this.layoutPreviews.find((item) => item.dbId === id);
     if (!preview) {
       return;
     }

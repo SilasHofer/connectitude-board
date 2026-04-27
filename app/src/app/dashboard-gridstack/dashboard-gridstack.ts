@@ -218,11 +218,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.remoteAiCommands.registerExecutor(this.remoteAiExecutor);
-    const store = this.readStore();
-    const layoutIds = Object.keys(store);
-    if (layoutIds.length > 0) {
-      this.currentLayoutId = layoutIds[0];
-      this.widgets = store[this.currentLayoutId].widgets ?? [];
+    const routeLayoutId = this.route.snapshot.paramMap.get('layoutId');
+    if (!routeLayoutId) {
+      const store = this.readStore();
+      const layoutIds = Object.keys(store);
+      if (layoutIds.length > 0) {
+        this.currentLayoutId = layoutIds[0];
+        this.widgets = store[this.currentLayoutId].widgets ?? [];
+      }
     }
     this.updateWidgetCounter();
     this.cdr.detectChanges();
@@ -263,8 +266,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
             }
           });
         } else {
-          if (this.currentLayoutId && store[this.currentLayoutId]) {
-            this.widgets = store[this.currentLayoutId].widgets ?? [];
+          const localStore = this.readStore();
+          if (this.currentLayoutId && localStore[this.currentLayoutId]) {
+            this.widgets = localStore[this.currentLayoutId].widgets ?? [];
             this.rebuildGridFromWidgets();
           }
           setTimeout(() => this.consumePendingWidgets(), 60);
@@ -598,32 +602,25 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     return `Layout ${ this.currentLayoutId }`;
   }
 
-  selectLayout(id: string) {
-
-
-    if (this.currentLayoutId === id) {
+  selectLayout(id: number | null) {
+    if (id === null) return;
+    const strId = id.toString();
+    if (this.currentLayoutId === strId) {
       this.loadDialogVisible = false;
       return;
     }
-    const name = id
-    this.openLayoutsService.addLayout({
-      id: id,
-      name: name
-    });
+    this.openLayoutsService.addLayout({ id: strId, name: strId });
 
-    this.api.getLayout(id).subscribe({
+    this.api.getLayout(strId).subscribe({
       next: layout => {
-        this.applyRemoteLayout(layout, id);
+        this.applyRemoteLayout(layout, strId);
         this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
       },
       error: () => {
         const store = this.readStore();
-        const localLayout = store[id];
+        const localLayout = store[strId];
         if (!localLayout) return;
-
-        this.applyLocalLayout(id, localLayout.widgets ?? []);
-        console.log(id, "test");
-
+        this.applyLocalLayout(strId, localLayout.widgets ?? []);
       }
     });
   }

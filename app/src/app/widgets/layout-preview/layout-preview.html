@@ -9,7 +9,7 @@
         <div
           class="preview-card"
           [class.selected]="isSelected(preview)"
-          (click)="selectLayout(preview.id)"
+          (click)="selectLayout(preview.dbId)"
         >
           <div class="preview-header">
             <span class="layout-id">{{ preview.name || ('Layout ' + preview.id) }}</span>
