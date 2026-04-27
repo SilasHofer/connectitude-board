@@ -107,7 +107,7 @@ namespace Api.Services {
                 _logger.LogError(ex, "Error parsing waste dictionary");
             }
 
-            var finalResult = producdeUnitsValues.Keys.Intersect(wastValues.Keys)
+            var finalResult = producdeUnitsValues.Keys.Union(wastValues.Keys)
                 .ToDictionary(
                     date => date,
                     date => {
