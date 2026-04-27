@@ -4,6 +4,7 @@ import {CommonModule} from '@angular/common';
 import {Navbar} from './navbar/navbar';
 import {Sidebar} from './sidebar/sidebar';
 import {LayoutActionsService} from '../services/layout-actions.service';
+import {PendingWidgetService} from '../services/pending-widget.service';
 
 @Component({
   selector: 'app-layout',
@@ -16,6 +17,7 @@ export class LayoutComponent {
   constructor(
     public actions: LayoutActionsService,
     private readonly router: Router,
+    private readonly pendingWidgetService: PendingWidgetService,
   ) {
   }
 
@@ -24,11 +26,25 @@ export class LayoutComponent {
   }
 
   handleSaveLayout() {
-    this.actions.triggerSave();
+    if (this.isDashboardRoute()) {
+      this.actions.triggerSave();
+      return;
+    }
+    const lastId = this.pendingWidgetService.getLastLayoutId();
+    if (lastId) {
+      this.router.navigate(['/dashboard', lastId], { queryParams: { openSaveModal: 'true' } });
+    }
   }
 
   handleLoadLayout() {
-    this.actions.triggerLoad();
+    if (this.isDashboardRoute()) {
+      this.actions.triggerLoad();
+      return;
+    }
+    const lastId = this.pendingWidgetService.getLastLayoutId();
+    if (lastId) {
+      this.router.navigate(['/dashboard', lastId], { queryParams: { openLoadModal: 'true' } });
+    }
   }
 
   isSelectRoute(): boolean {
