@@ -53,25 +53,27 @@ $red: #EF5350;
   min-width: 400px;
   max-width: 500px;
   flex-shrink: 0;
-  background: $light-white;
   border-radius: 6px;
   padding: 1.5rem;
-  border: 1px solid $lighter-blue;
-  box-shadow: 6px 6px 6px rgba(0, 0, 0, 0.1);
+  background: rgba($white, 0.96);
+  border: 1px solid rgba($dark-blue, 0.35);
+  box-shadow: 0 18px 40px rgba(50, 93, 118, 0.08);
 }
 
 .settings-right {
   flex: 1;
-  background: $light-white;
-  border-radius: 6px;
+  background: rgba($white, 0.96);
+  border-radius: 0.5rem;
   padding: 1.5rem;
-  border: 1px solid $lighter-blue;
-  box-shadow: 6px 6px 6px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba($dark-blue, 0.35);
+  box-shadow: 0 18px 40px rgba(50, 93, 118, 0.08);
 }
 
+
+
 .preview-container {
-  border: 1px solid $lighter-blue;
-  border-radius: 4px;
+  // border: 1px solid rgba($dark-blue, 0.35);
+  // border-radius: 0.5rem;
   overflow: hidden;
   position: relative;
   background: $white;
@@ -316,5 +318,109 @@ input[type="checkbox"] {
       border-left: none;
       transform: rotate(45deg);
     }
+  }
+}
+
+
+:host ::ng-deep .back-btn {
+  .p-button {
+
+  align-items: center;
+  padding: 0.6rem 1rem;
+  background-color: $white;
+  color: $black;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  border: 0;
+
+  &:hover {
+    background: $white;
+    color: $black;
+    border: 0px solid;
+  }
+}
+}
+
+:host ::ng-deep .p-button.cancel-btn,
+:host ::ng-deep .p-button.add-nav-btn,
+:host ::ng-deep .p-button.delete-btn {
+  height: 4vh;
+  min-height: 4vh;
+
+  @media (max-width: 768px) {
+    height: 5vh;
+    min-height: 5vh;
+  }
+}
+
+:host ::ng-deep .p-buttongroup {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+}
+
+:host ::ng-deep .p-buttongroup .p-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+}
+
+:host ::ng-deep .p-buttongroup .p-button .p-button-label {
+  white-space: nowrap;
+}
+
+:host ::ng-deep .add-nav-btn {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  background-color: $blue;
+  color: $white;
+  padding: 0.5rem 0.6rem;
+  border: none;
+}
+
+:host ::ng-deep .cancel-btn,
+:host ::ng-deep .delete-btn {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+:host ::ng-deep .delete-btn {
+  min-width: 100px;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  background-color: $white;
+}
+
+.delete-permanently-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+
+.delete-permanently-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--p-red-400);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  opacity: 0.75;
+
+  &:hover {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  .pi {
+    font-size: 0.75rem;
   }
 }

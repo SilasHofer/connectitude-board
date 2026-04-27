@@ -84,8 +84,28 @@
   </div>
 
   <ng-template pTemplate="footer">
-    <button pButton type="button" label="Cancel" class="p-button-text" (click)="cancelSaveDialog()"></button>
-    <button pButton type="button" label="Save" (click)="confirmSaveDialog()"></button>
+    <!-- <button pButton type="button" label="Cancel" class="p-button-text" (click)="cancelSaveDialog()"></button>
+    <button pButton type="button" label="Save" (click)="confirmSaveDialog()"></button> -->
+     <div class="choices">
+    <p-button
+      styleClass="cancel-btn"
+      label="Cancel"
+      icon="pi pi-times"
+      severity="secondary"
+      variant="outlined"
+      (onClick)="cancelSaveDialog()"
+      size="large"
+    ></p-button>
+    <p-button
+      styleClass="add-nav-btn"
+      icon="pi pi-save"
+      label="Save"
+      variant="outlined"
+      severity="info"
+      (onClick)="confirmSaveDialog()"
+      size="large"
+    ></p-button>
+  </div>
   </ng-template>
 </p-dialog>
 

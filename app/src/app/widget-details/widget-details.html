@@ -1,4 +1,10 @@
-<a (click)="goBack()" class="back-btn"><img src="/icons/back.png" class="back" alt="back"> Back</a>
+
+  <p-button 
+  icon = "pi pi-chevron-left" 
+  (click)="goBack()"
+  class="back-btn" 
+  label="Back">
+  </p-button>
 <div class="widget-details-holder">
   <div>
     <h2 class="widget-name">{{ widget?.name || 'Undefined Widget' }}</h2>

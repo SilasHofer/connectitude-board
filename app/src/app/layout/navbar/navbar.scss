@@ -166,13 +166,15 @@
 .logo-img {
   width: 55px;
   height: 55px;
-  margin-left: -0.2em;
-  margin-right: 0.2em;
   flex-shrink: 0;
 }
 
-.logo {
-  margin-right: 0.8em;
+.logo-text:link,
+.logo-text:visited,
+.logo-text:hover,
+.logo-text:active {
+  color: inherit; 
+  text-decoration: none;
 }
 
 .rc-trigger-btn {
