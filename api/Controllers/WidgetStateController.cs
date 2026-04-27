@@ -11,10 +11,10 @@ namespace Api.Controllers;
 [Route("api/widget-state")]
 public class WidgetStateController : ControllerBase
 {
-    private readonly IWidgetStateRepositoryRegistry _registry;
+    private readonly WidgetStateRepositoryRegistry _registry;
     private readonly IHubContext<RemoteControlHub> _hub;
 
-    public WidgetStateController(IWidgetStateRepositoryRegistry registry, IHubContext<RemoteControlHub> hub)
+    public WidgetStateController(WidgetStateRepositoryRegistry registry, IHubContext<RemoteControlHub> hub)
     {
         _registry = registry;
         _hub = hub;
