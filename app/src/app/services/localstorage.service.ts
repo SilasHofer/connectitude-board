@@ -29,7 +29,8 @@ export class OpenLayoutsService {
   }
 
   remove(): void {
+    if (this._openLayouts$.getValue().length === 0) return;
     localStorage.removeItem('openlayouts');
-    this._openLayouts$.next([]); // emit empty array
+    this._openLayouts$.next([]);
   }
 }

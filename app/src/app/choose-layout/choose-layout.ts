@@ -117,6 +117,8 @@ export class ChooseLayout implements OnInit, OnDestroy {
       this.openLayoutsService.set(
         (this.selectedBoard.layouts ?? []).map((l: any) => ({ id: String(l.id), name: l.name }))
       );
+    } else {
+      this.openLayoutsService.remove();
     }
 
     if (this.resetIfSelectionMissing()) {
@@ -273,8 +275,6 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.layoutSelectionService.setSelectedBoard(null);
     this.layoutSelectionService.setSelectedLayout(null);
 
-    this.openLayoutsService.remove();
-
     this.stepperValue = 2;
     activateCallback(2);
   }
@@ -288,8 +288,6 @@ export class ChooseLayout implements OnInit, OnDestroy {
     this.layoutSelectionService.setSelectedBoard(null);
     this.layoutSelectionService.setSelectedLayout(null);
 
-    this.openLayoutsService.remove();
-
     this.stepperValue = 3;
     activateCallback(3);
   }
@@ -297,10 +295,6 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectBoard(board: any, activateCallback: (step: number) => void) {
     this.selectedBoard = board;
     this.selectedLayout = null;
-
-    const openLayouts = this.selectedBoard?.layouts ?? []
-    this.openLayoutsService.remove();
-    this.openLayoutsService.set(openLayouts.map((l: any) => ({id: l.id, name: l.name})));
 
     this.layoutSelectionService.setSelectedBoard(board);
     this.layoutSelectionService.setSelectedLayout(null);

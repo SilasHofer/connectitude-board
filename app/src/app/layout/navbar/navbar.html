@@ -11,7 +11,7 @@
       </a>
     }
     <ul class="layout-list">
-      <li *ngFor="let layout of openLayouts" class="layout-chip">
+      <li *ngFor="let layout of openLayouts; trackBy: trackByLayoutId" class="layout-chip">
         <a class="layout-link" [routerLink]="['/dashboard', layout.id]" routerLinkActive="active"
            (click)="onLayoutChipClick(layout)">
           {{ layout.name || ('Layout ' + layout.id) }}

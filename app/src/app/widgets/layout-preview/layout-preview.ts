@@ -191,13 +191,17 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     }
   }
 
+  private yieldFrame(): Promise<void> {
+    return new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  }
+
   private async generateAllPreviews(): Promise<void> {
     if (this.isGenerating) return;
 
     this.isGenerating = true;
 
-    // Generate previews sequentially to avoid browser problems
     for (const preview of this.layoutPreviews) {
+      await this.yieldFrame();
       try {
         await this.generatePreviewForLayout(preview);
       } catch (error) {
@@ -288,13 +292,13 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
         if (readyPromises.length > 0) {
           await Promise.race([
             Promise.all(readyPromises),
-            new Promise(resolve => setTimeout(resolve, 3000))
+            new Promise(resolve => setTimeout(resolve, 1500))
           ]);
         } else {
-          await new Promise(resolve => setTimeout(resolve, 1500));
+          await new Promise(resolve => setTimeout(resolve, 500));
         }
 
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await new Promise(resolve => setTimeout(resolve, 100));
 
         // Calculate height
         let maxY = 0;
@@ -313,7 +317,6 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
             transform: 'scale(1)',
             transformOrigin: 'top left',
           },
-          cacheBust: true
         });
 
         preview.imageUrl = dataUrl;
@@ -353,6 +356,7 @@ export class LayoutPreviewComponent implements OnInit, AfterViewInit {
     for (const id of ids) {
       const preview = this.layoutPreviews.find(p => p.id === id);
       if (preview) {
+        await this.yieldFrame();
         try {
           await this.generatePreviewForLayout(preview);
         } catch (error) {

@@ -87,7 +87,6 @@ export class Navbar implements OnInit, OnDestroy {
       }),
       this.openLayoutsService.openLayouts$.subscribe(layouts => {
         this.openLayouts = layouts;
-        console.log('Open layouts updated', layouts);
       }),
       this.layoutSelectionService.selection$.subscribe(() => {
         const board = this.layoutSelectionService.getSelectedBoard();
@@ -184,6 +183,10 @@ export class Navbar implements OnInit, OnDestroy {
     } else {
       this.currentLayoutName.set('');
     }
+  }
+
+  trackByLayoutId(_index: number, layout: { id: string; name: string }): string {
+    return layout.id;
   }
 
   get isSelectRoute(): boolean {
