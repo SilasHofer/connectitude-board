@@ -7,15 +7,15 @@
   </div>
 
   <div class="widget-body">
-    <div class="widget-value-wrapper">
-      <span class="widget-value large">{{ vm.value ?? '-' }}</span>
-      <span class="unit-label large">Units</span>
+    <div class="widget-text produced">
+      <span class="widget-value produced-value">{{ vm.value ?? '-' }}</span>
+      <span>Units</span>
     </div>
 
-    <div class="widget-target-row">
-      <span class="target-label">Target</span>
-      <span class="target-value">{{ vm.target }}</span>
-      <span class="unit-label">Units</span>
+    <div class="widget-text target">
+      <span>Target</span>
+      <span class="widget-value">{{ vm.target }}</span>
+      <span>Units</span>
     </div>
 
     <p-progressbar
