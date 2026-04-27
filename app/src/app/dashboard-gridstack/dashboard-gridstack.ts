@@ -232,6 +232,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.initGrid();
       this.applyPermissionMode();
 
+      let openLoadOnInit = this.route.snapshot.queryParamMap.get('openLoadModal') === 'true';
+
       this.routeSub = this.route.paramMap.subscribe(params => {
         const paramId = params.get('layoutId');
         if (paramId) {
@@ -241,6 +243,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
               this.applyRemoteLayout(layout, paramId);
               this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
               this.consumePendingWidgets();
+              if (openLoadOnInit) {
+                openLoadOnInit = false;
+                this.openLoadDialog();
+                this.clearModalQueryParams();
+              }
             },
             error: () => {
               const store = this.readStore();
@@ -249,6 +256,11 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
                 this.applyLocalLayout(paramId, localLayout.widgets ?? []);
               }
               this.consumePendingWidgets();
+              if (openLoadOnInit) {
+                openLoadOnInit = false;
+                this.openLoadDialog();
+                this.clearModalQueryParams();
+              }
             }
           });
         } else {
@@ -262,7 +274,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }, 10);
 
     if (this.route.snapshot.queryParamMap.get('openSaveModal') === 'true') {
-      setTimeout(() => this.openSaveDialog(), 0);
+      setTimeout(() => {
+        this.openSaveDialog();
+        this.clearModalQueryParams();
+      }, 0);
     }
 
     this.deleteSub = this.widgetDeleteService.delete$.subscribe(() => {
@@ -557,6 +572,15 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   openLoadDialog() {
     this.loadDialogVisible = true;
+  }
+
+  private clearModalQueryParams() {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { openSaveModal: null, openLoadModal: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   onDialogOpen() {
