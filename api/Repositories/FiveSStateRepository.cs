@@ -13,31 +13,32 @@ public class FiveSStateRepository : IWidgetStateRepository
 
     public async Task<string?> GetAsync(string boardId, string widgetId)
     {
-        var items = await _db.FiveSAuditItems
+        var items = await _db.FiveSCustomAuditItems
             .Where(i => i.BoardId == boardId && i.WidgetId == widgetId)
             .OrderBy(i => i.Date)
+            .Include(i => i.TaskDefs.OrderBy(t => t.TaskOrder))
             .ToListAsync();
 
         if (items.Count == 0) return null;
 
         var board = new
         {
-            id = "1",
-            name = "5S",
+            id = widgetId,
+            name = "5S Audit Board",
             auditItems = items.Select(i => new
             {
                 id = i.ItemId,
                 area = i.Area,
                 notes = i.Notes,
                 date = i.Date,
-                scores = new
+                taskDefinitions = i.TaskDefs.Select(t => new
                 {
-                    sort = i.SortScore,
-                    setInOrder = i.SetInOrderScore,
-                    shine = i.ShineScore,
-                    standardize = i.StandardizeScore,
-                    sustain = i.SustainScore
-                }
+                    id = t.TaskDefId,
+                    name = t.Name,
+                    category = t.Category,
+                    order = t.TaskOrder
+                }),
+                scores = i.TaskDefs.ToDictionary(t => t.TaskDefId, t => t.Score)
             })
         };
 
@@ -51,71 +52,92 @@ public class FiveSStateRepository : IWidgetStateRepository
 
         if (!root.TryGetProperty("auditItems", out var auditItemsEl)) return;
 
-        var incoming = auditItemsEl.EnumerateArray()
-            .Select(el => new
-            {
-                ItemId = el.GetProperty("id").GetString()!,
-                Area = el.GetProperty("area").GetString()!,
-                Notes = el.TryGetProperty("notes", out var n) && n.ValueKind != JsonValueKind.Null ? n.GetString() : null,
-                Date = el.GetProperty("date").GetDateTime(),
-                Scores = el.GetProperty("scores")
-            })
-            .ToList();
-
-        var existing = await _db.FiveSAuditItems
+        var existing = await _db.FiveSCustomAuditItems
             .Where(i => i.BoardId == boardId && i.WidgetId == widgetId)
+            .Include(i => i.TaskDefs)
             .ToListAsync();
 
         var existingById = existing.ToDictionary(i => i.ItemId);
-        var incomingIds = incoming.Select(i => i.ItemId).ToHashSet();
+        var incomingIds = new HashSet<string>();
 
-        foreach (var item in incoming)
+        foreach (var itemEl in auditItemsEl.EnumerateArray())
         {
-            var scores = item.Scores;
-            if (existingById.TryGetValue(item.ItemId, out var row))
+            var itemId = itemEl.GetProperty("id").GetString()!;
+            var area = itemEl.GetProperty("area").GetString()!;
+            var notes = itemEl.TryGetProperty("notes", out var n) && n.ValueKind != JsonValueKind.Null ? n.GetString() : null;
+            var date = itemEl.GetProperty("date").GetDateTime();
+            incomingIds.Add(itemId);
+
+            FiveSCustomAuditItem auditItem;
+            if (existingById.TryGetValue(itemId, out var existingItem))
             {
-                row.Area = item.Area;
-                row.Notes = item.Notes;
-                row.Date = item.Date;
-                row.SortScore = scores.GetProperty("sort").GetInt32();
-                row.SetInOrderScore = scores.GetProperty("setInOrder").GetInt32();
-                row.ShineScore = scores.GetProperty("shine").GetInt32();
-                row.StandardizeScore = scores.GetProperty("standardize").GetInt32();
-                row.SustainScore = scores.GetProperty("sustain").GetInt32();
+                auditItem = existingItem;
+                auditItem.Area = area;
+                auditItem.Notes = notes;
+                auditItem.Date = date;
+                _db.FiveSCustomTaskDefs.RemoveRange(auditItem.TaskDefs);
             }
             else
             {
-                _db.FiveSAuditItems.Add(new FiveSAuditItem
+                auditItem = new FiveSCustomAuditItem
                 {
                     BoardId = boardId,
                     WidgetId = widgetId,
-                    ItemId = item.ItemId,
-                    Area = item.Area,
-                    Notes = item.Notes,
-                    Date = item.Date,
-                    SortScore = scores.GetProperty("sort").GetInt32(),
-                    SetInOrderScore = scores.GetProperty("setInOrder").GetInt32(),
-                    ShineScore = scores.GetProperty("shine").GetInt32(),
-                    StandardizeScore = scores.GetProperty("standardize").GetInt32(),
-                    SustainScore = scores.GetProperty("sustain").GetInt32()
-                });
+                    ItemId = itemId,
+                    Area = area,
+                    Notes = notes,
+                    Date = date
+                };
+                _db.FiveSCustomAuditItems.Add(auditItem);
+                await _db.SaveChangesAsync();
+            }
+
+            var scores = new Dictionary<string, int>();
+            if (itemEl.TryGetProperty("scores", out var scoresEl))
+            {
+                foreach (var score in scoresEl.EnumerateObject())
+                {
+                    scores[score.Name] = score.Value.GetInt32();
+                }
+            }
+
+            if (itemEl.TryGetProperty("taskDefinitions", out var taskDefsEl))
+            {
+                foreach (var taskEl in taskDefsEl.EnumerateArray())
+                {
+                    var taskDefId = taskEl.GetProperty("id").GetString()!;
+                    _db.FiveSCustomTaskDefs.Add(new FiveSCustomTaskDef
+                    {
+                        AuditItemId = auditItem.Id,
+                        TaskDefId = taskDefId,
+                        Name = taskEl.GetProperty("name").GetString()!,
+                        Category = taskEl.GetProperty("category").GetString()!,
+                        TaskOrder = taskEl.GetProperty("order").GetInt32(),
+                        Score = scores.TryGetValue(taskDefId, out var score) ? score : 3
+                    });
+                }
             }
         }
 
-        _db.FiveSAuditItems.RemoveRange(existing.Where(i => !incomingIds.Contains(i.ItemId)));
+        _db.FiveSCustomAuditItems.RemoveRange(existing.Where(i => !incomingIds.Contains(i.ItemId)));
 
         await _db.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(string boardId, string widgetId)
     {
-        var items = await _db.FiveSAuditItems
+        var items = await _db.FiveSCustomAuditItems
             .Where(i => i.BoardId == boardId && i.WidgetId == widgetId)
+            .Include(i => i.TaskDefs)
             .ToListAsync();
 
         if (items.Count == 0) return;
 
-        _db.FiveSAuditItems.RemoveRange(items);
+        foreach (var item in items)
+        {
+            _db.FiveSCustomTaskDefs.RemoveRange(item.TaskDefs);
+        }
+        _db.FiveSCustomAuditItems.RemoveRange(items);
         await _db.SaveChangesAsync();
     }
 }
