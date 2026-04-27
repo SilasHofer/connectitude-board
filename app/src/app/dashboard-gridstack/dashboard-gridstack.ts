@@ -609,10 +609,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.loadDialogVisible = false;
       return;
     }
-    this.openLayoutsService.addLayout({ id: strId, name: strId });
-
     this.api.getLayout(strId).subscribe({
       next: layout => {
+        this.openLayoutsService.addLayout({ id: strId, name: layout.name });
         this.applyRemoteLayout(layout, strId);
         this.layoutLiveUpdates.init(layout.name, (l) => this.onRemoteLayoutUpdated(l as LayoutDto)).catch(() => {});
       },
@@ -620,6 +619,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         const store = this.readStore();
         const localLayout = store[strId];
         if (!localLayout) return;
+        this.openLayoutsService.addLayout({ id: strId, name: localLayout.name ?? strId });
         this.applyLocalLayout(strId, localLayout.widgets ?? []);
       }
     });

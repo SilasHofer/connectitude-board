@@ -15,6 +15,10 @@ export class OpenLayoutsService {
 
   addLayout(layout: { id: string; name: string; }): void {
     const current = this._openLayouts$.getValue();
+    if (current.some(l => l.id === layout.id)) {
+      this.updateLayoutName(layout.id, layout.name);
+      return;
+    }
     this.set([...current, layout]);
   }
 
