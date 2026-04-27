@@ -1406,6 +1406,7 @@ ATTENDANCE_CONTEXT:
           h: widget.defaultH ?? meta.defaultH ?? 5,
           componentType: widget.componentType,
           inputs: baseInputs,
+          isVisible: true,
         };
         this.widgets.push(newWidget);
         this.cdr.detectChanges();
