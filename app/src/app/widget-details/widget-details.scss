@@ -67,3 +67,26 @@
     width: 1em;
   }
 }
+
+:host ::ng-deep .back-btn {
+  .p-button {
+
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  background-color: $white;
+  color: $black;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  border: 0;
+
+  &:hover {
+    background: $white;
+    color: $black;
+    border: 0px solid;
+  }
+}
+}

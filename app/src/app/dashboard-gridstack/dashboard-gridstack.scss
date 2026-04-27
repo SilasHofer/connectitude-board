@@ -272,11 +272,17 @@
 }
 
 .save-dialog-input {
-  width: 100%;
+  width: 103%;
   padding: 10px 12px;
   border: 1px solid #ccc;
   border-radius: 6px;
   font-size: 14px;
+}
+
+:host ::ng-deep .p-dialog-footer {
+  display: flex;
+  background-color: #ffffff !important;
+  gap: 12px;
 }
 
 :host ::ng-deep .p-dialog {
@@ -303,3 +309,90 @@
 :host ::ng-deep .p-dialog-mask {
   background: rgba(0, 0, 0, 0.2);
 }
+
+.choices {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  width: 95%;
+}
+
+/* PrimeNG p-button has internal sizing; force equal heights for action buttons. */
+:host ::ng-deep .choices .p-button.cancel-btn,
+:host ::ng-deep .choices .p-button.add-nav-btn,
+:host ::ng-deep .choices .p-button.delete-btn {
+  height: 4vh;
+  min-height: 4vh;
+
+  @media (max-width: 768px) {
+    height: 5vh;
+    min-height: 5vh;
+  }
+}
+
+:host ::ng-deep .choices .p-buttongroup {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+}
+
+:host ::ng-deep .choices .p-buttongroup .p-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+}
+
+:host ::ng-deep .choices .p-buttongroup .p-button .p-button-label {
+  white-space: nowrap;
+}
+
+:host ::ng-deep .add-nav-btn {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+:host ::ng-deep .cancel-btn,
+:host ::ng-deep .delete-btn {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+:host ::ng-deep .delete-btn {
+  min-width: 100px;
+}
+
+button {
+  border: none;
+  cursor: pointer;
+  background-color: $white;
+}
+
+.delete-permanently-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+
+.delete-permanently-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--p-red-400);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  opacity: 0.75;
+
+  &:hover {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  .pi {
+    font-size: 0.75rem;
+  }
+}
+
