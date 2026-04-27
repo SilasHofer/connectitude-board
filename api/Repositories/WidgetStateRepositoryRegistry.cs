@@ -3,7 +3,7 @@ using Api.Models;
 
 namespace Api.Repositories;
 
-public class WidgetStateRepositoryRegistry
+public class WidgetStateRepositoryRegistry : IWidgetStateRepositoryRegistry
 {
     private readonly Dictionary<string, IWidgetStateRepository> _repos;
 
