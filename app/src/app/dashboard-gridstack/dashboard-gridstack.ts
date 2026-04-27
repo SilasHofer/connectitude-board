@@ -38,6 +38,7 @@ interface WidgetConfig {
   componentType?: string;
   inputs?: Record<string, any>;
   isLocked?: boolean;
+  isVisible?: boolean;
 }
 
 interface DashboardLayoutDto {
@@ -66,6 +67,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 })
 export class DashboardComponent implements AfterViewInit, OnDestroy {
   private grid?: GridStack;
+  private widgetObserver?: IntersectionObserver;
   private deleteSub!: Subscription;
   private routeSub!: Subscription;
 
@@ -266,6 +268,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           if (this.currentLayoutId && store[this.currentLayoutId]) {
             this.widgets = store[this.currentLayoutId].widgets ?? [];
             this.rebuildGridFromWidgets();
+            setTimeout(() => this.observeWidgets(), 60);
           }
           setTimeout(() => this.consumePendingWidgets(), 60);
         }
@@ -372,6 +375,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.widgetObserver?.disconnect();
     this.remoteAiCommands.unregisterExecutor(this.remoteAiExecutor);
     this.gridRef.setGrid(null);
     if (this.grid) {
@@ -946,6 +950,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.selectedWidgetId = null;
     this.updateWidgetCounter();
     this.rebuildGridFromWidgets();
+    setTimeout(() => this.observeWidgets(), 60);
   }
 
   private onRemoteLayoutUpdated(layout: LayoutDto): void {
@@ -1045,6 +1050,30 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }, 50);
   }
 
+  private observeWidgets(): void {
+    this.widgetObserver?.disconnect();
+
+    this.widgetObserver = new IntersectionObserver(entries => {
+      let changed = false;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const widget = this.widgets.find(w => w.id === entry.target.id);
+        if (widget && !widget.isVisible) {
+          widget.isVisible = true;
+          changed = true;
+        }
+        this.widgetObserver?.unobserve(entry.target);
+      }
+      if (changed) this.cdr.detectChanges();
+    }, { rootMargin: '300px', threshold: 0 });
+
+    for (const widget of this.widgets) {
+      if (widget.isVisible) continue;
+      const el = document.getElementById(widget.id);
+      if (el) this.widgetObserver.observe(el);
+    }
+  }
+
   updateWidgetCounter() {
     const widgetNumbers = this.widgets
       .map(w => {
@@ -1118,7 +1147,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         this.cloneInputs(this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {}),
         this.currentLayoutId,
         `widget-${this.widgetCounter - 1}`,
-      )
+      ),
+      isVisible: true,
     };
 
     this.widgets.push(newWidget);

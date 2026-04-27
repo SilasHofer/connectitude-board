@@ -42,7 +42,7 @@
          (click)="selectWidget(widget.id)"
     >
 
-      @if (widget.componentType && getComponentClass(widget.componentType)) {
+      @if (widget.componentType && getComponentClass(widget.componentType) && widget.isVisible) {
         <div class="grid-stack-item-content">
           <app-widget-wrapper
             [editMode]="editMode"
@@ -57,6 +57,8 @@
             </ng-container>
           </app-widget-wrapper>
         </div>
+      } @else if (!widget.isVisible) {
+        <div class="grid-stack-item-content widget-skeleton"></div>
       } @else {
         <div class="grid-stack-item-content">Unknown widget</div>
       }
