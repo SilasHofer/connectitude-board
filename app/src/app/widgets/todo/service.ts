@@ -1,34 +1,33 @@
 import { Injectable } from "@angular/core";
 import { BehaviorSubject, firstValueFrom } from "rxjs";
-import { ApiService, LayoutDto, LayoutWidgetDto } from "../../services/api.service";
+import { WidgetStateService } from "../../services/widget-state.service";
 import { Column, Task, TodoBoard, User, DEFAULT_TODO_USERS, createDefaultTodoBoard } from "./todo.models";
 
 @Injectable()
 export class TodoService {
-  private readonly layoutStorageKey = 'dashboard-layouts';
   private readonly boardSubject = new BehaviorSubject<TodoBoard | null>(null);
   private persistenceContext: {
-    layoutId: string | null;
-    widgetInstanceId: string | null;
+    boardId: string | null;
+    widgetId: string | null;
     availableUsers: User[];
   } = {
-    layoutId: null,
-    widgetInstanceId: null,
+    boardId: null,
+    widgetId: null,
     availableUsers: [...DEFAULT_TODO_USERS],
   };
 
   board$ = this.boardSubject.asObservable();
 
-  constructor(private api: ApiService) {}
+  constructor(private widgetState: WidgetStateService) {}
 
   setPersistenceContext(
-    layoutId?: string | null,
-    widgetInstanceId?: string | null,
+    boardId?: string | null,
+    widgetId?: string | null,
     availableUsers?: User[] | null,
   ): void {
     this.persistenceContext = {
-      layoutId: layoutId ?? null,
-      widgetInstanceId: widgetInstanceId ?? null,
+      boardId: boardId ?? null,
+      widgetId: widgetId ?? null,
       availableUsers: this.mergeUsers(availableUsers ?? DEFAULT_TODO_USERS),
     };
   }
@@ -40,7 +39,14 @@ export class TodoService {
   }
 
   async loadBoard(boardData?: TodoBoard | null): Promise<TodoBoard> {
-    const board = boardData ?? createDefaultTodoBoard();
+    const persistedBoard = await this.loadPersistedBoard();
+    const board = this.normalizeBoard(persistedBoard ?? boardData ?? createDefaultTodoBoard());
+    this.boardSubject.next(board);
+    return board;
+  }
+
+  applyBoard(boardData?: TodoBoard | null): TodoBoard {
+    const board = this.normalizeBoard(boardData ?? createDefaultTodoBoard());
     this.boardSubject.next(board);
     return board;
   }
@@ -131,7 +137,7 @@ export class TodoService {
   }
 
   private async saveBoard(board: TodoBoard): Promise<void> {
-    this.boardSubject.next(board);
+    this.boardSubject.next(this.normalizeBoard(board));
     await this.persistBoard(this.clone(board));
   }
 
@@ -140,90 +146,63 @@ export class TodoService {
   }
 
   private async persistBoard(board: TodoBoard): Promise<void> {
-    const { layoutId, widgetInstanceId } = this.persistenceContext;
-    if (!layoutId || !widgetInstanceId) {
+    const { boardId, widgetId } = this.persistenceContext;
+    if (!boardId || !widgetId) {
       return;
     }
 
-    const store = this.readStore();
-    const layout = store[layoutId];
-    const widget = layout?.widgets?.find((entry: any) => entry.id === widgetInstanceId);
-    if (!layout || !widget) {
-      return;
-    }
-
-    widget.inputs = {
-      ...(widget.inputs ?? {}),
-      boardData: this.clone(board),
-      availableUsersInput: this.mergeUsers(this.persistenceContext.availableUsers, this.extractBoardUsers(board)),
-      layoutId,
-      widgetInstanceId,
+    const payload: TodoBoard = {
+      ...this.clone(board),
+      columns: board.columns.map(column => ({
+        ...column,
+        tasks: column.tasks.map(task => ({
+          ...task,
+          assignees: task.assignees?.length ? this.mergeUsers(task.assignees) : undefined,
+        })),
+      })),
     };
 
-    this.writeStore(store);
-
-    const payload = this.toLayoutDto(layoutId, layout);
-    try {
-      await firstValueFrom(this.api.updateLayout(payload.name, payload));
-    } catch (error: any) {
-      if (error?.status === 404) {
-        await firstValueFrom(this.api.createLayout(payload));
-        return;
-      }
-
-      throw error;
-    }
-  }
-
-  private toLayoutDto(layoutId: string, layout: any): LayoutDto {
-    const layoutName = layout?.name || `Layout ${layoutId}`;
-    return {
-      name: layoutName,
-      displayName: layoutName,
-      widgets: (layout?.widgets ?? []).map((widget: any) => this.toLayoutWidgetDto(widget)),
-    };
-  }
-
-  private toLayoutWidgetDto(widget: any): LayoutWidgetDto {
-    const sanitizedInputs = this.sanitizeInputs(widget?.inputs ?? {});
-    const aiComment = sanitizedInputs['aiComment'];
-
-    return {
-      type: widget?.componentType ?? null,
-      posX: widget?.x ?? 0,
-      posY: widget?.y ?? 0,
-      width: widget?.w ?? 1,
-      height: widget?.h ?? 1,
-      comment: typeof aiComment === 'string' ? aiComment : null,
-      inputs: sanitizedInputs,
-    };
-  }
-
-  private sanitizeInputs(inputs: Record<string, unknown>): Record<string, unknown> {
-    return Object.entries(inputs).reduce<Record<string, unknown>>((acc, [key, value]) => {
-      if (key === 'layoutId' || key === 'widgetInstanceId' || value === undefined) {
-        return acc;
-      }
-
-      acc[key] = value;
-      return acc;
-    }, {});
-  }
-
-  private readStore(): Record<string, any> {
-    try {
-      return JSON.parse(localStorage.getItem(this.layoutStorageKey) || '{}');
-    } catch {
-      return {};
-    }
-  }
-
-  private writeStore(store: Record<string, any>): void {
-    localStorage.setItem(this.layoutStorageKey, JSON.stringify(store));
+    await firstValueFrom(this.widgetState.save('todo', boardId, widgetId, payload));
   }
 
   private extractBoardUsers(board: TodoBoard): User[] {
     return board.columns.flatMap(column => column.tasks.flatMap(task => task.assignees ?? []));
+  }
+
+  private async loadPersistedBoard(): Promise<TodoBoard | null> {
+    const { boardId, widgetId } = this.persistenceContext;
+    if (!boardId || !widgetId) {
+      return null;
+    }
+
+    try {
+      const saved = await firstValueFrom(this.widgetState.get<TodoBoard>('todo', boardId, widgetId));
+      return this.hasColumns(saved) ? this.normalizeBoard(saved) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private hasColumns(board: TodoBoard | null | undefined): board is TodoBoard {
+    return !!board && Array.isArray(board.columns);
+  }
+
+  private normalizeBoard(board: TodoBoard): TodoBoard {
+    const knownUsers = this.mergeUsers(this.persistenceContext.availableUsers, this.extractBoardUsers(board));
+    return {
+      ...this.clone(board),
+      columns: (board.columns ?? []).map(column => ({
+        ...column,
+        tasks: (column.tasks ?? []).map(task => ({
+          ...task,
+          assignees: task.assignees?.length
+            ? task.assignees.map(assignee =>
+                knownUsers.find(user => user.id === assignee.id) ?? { ...assignee }
+              )
+            : undefined,
+        })),
+      })),
+    };
   }
 
   private mergeUsers(...groups: Array<User[] | null | undefined>): User[] {

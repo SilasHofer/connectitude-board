@@ -49,7 +49,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   readonly title = input<string>('TODO');
   readonly boardData = input<TodoBoard | null>(null);
   readonly availableUsersInput = input<User[] | null>(null);
-  readonly layoutId = input<string | null>(null);
+  readonly boardId = input<string>('');
   readonly widgetInstanceId = input<string | null>(null);
 
   board: TodoBoard | null = null;
@@ -70,10 +70,10 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
     effect(() => {
       const boardData = this.boardData();
       const users = this.availableUsersInput();
-      const layoutId = this.layoutId();
+      const boardId = this.boardId();
       const widgetInstanceId = this.widgetInstanceId();
 
-      this.todoService.setPersistenceContext(layoutId, widgetInstanceId, users);
+      this.todoService.setPersistenceContext(boardId, widgetInstanceId, users);
       void this.todoService.loadBoard(boardData);
       void this.todoService.getAvailableUsers(users).then(resolvedUsers => {
         this.availableUsers = resolvedUsers;
@@ -111,6 +111,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       });
 
     await this.loadData();
+    await this.connectRealtime();
   }
 
   ngOnDestroy() {
@@ -127,6 +128,23 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       console.error('Failed to load todo board:', error);
       this.loadingState = LoadingState.Error;
     }
+  }
+
+  private async connectRealtime(): Promise<void> {
+    const boardId = this.boardId();
+    const widgetId = this.widgetInstanceId();
+    if (!boardId || !widgetId) {
+      return;
+    }
+
+    await this.liveUpdates.connectForWidget({
+      boardId,
+      widgetId,
+      widgetType: 'todo',
+      onUpdate: (payload) => {
+        this.todoService.applyBoard(payload as TodoBoard | null);
+      }
+    }).catch(err => console.warn('[TODO] Realtime connection failed', err));
   }
 
   async onTaskMoved(event: CdkDragDrop<Task[]>) {
@@ -173,7 +191,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
     this.selectedTaskToEdit = task;
     this.newTaskTitle = task.title;
     this.newTaskDescription = task.description;
-    this.selectedAssignees = task.assignees ? [...task.assignees] : [];
+    this.selectedAssignees = this.resolveAssignees(task.assignees);
     this.dialogMode = DialogMode.Edit;
   }
 
@@ -224,5 +242,15 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
     this.newTaskDescription = '';
     this.selectedAssignees = [];
     this.selectedTaskToEdit = null;
+  }
+
+  private resolveAssignees(assignees?: User[]): User[] {
+    if (!assignees?.length) {
+      return [];
+    }
+
+    return assignees.map(assignee =>
+      this.availableUsers.find(user => user.id === assignee.id) ?? assignee
+    );
   }
 }
