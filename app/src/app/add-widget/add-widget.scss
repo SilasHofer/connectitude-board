@@ -47,23 +47,6 @@
       color: var(--text-color-secondary);
       font-size: 0.9rem;
     }
-
-    .template-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-
-      span {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0.25rem 0.5rem;
-        border-radius: 999px;
-        background: var(--surface-border);
-        color: var(--text-color-secondary);
-        font-size: 0.75rem;
-      }
-    }
   }
 }
 
