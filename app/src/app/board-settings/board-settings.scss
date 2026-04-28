@@ -3,7 +3,6 @@
 .board-settings-page {
   min-height: calc(100vh - 6.5rem);
   padding: 1.5rem 2rem 2rem;
-  // background: linear-gradient(180deg, #fdfefe 0%, #f5fbfe 100%);
 }
 
 :host ::ng-deep .board-delete-dialog {
@@ -342,7 +341,7 @@
   white-space: nowrap;
 
   &:hover {
-    background-color: darken($stop-red, 10%);
+    background-color: color-mix(in srgb, $stop-red 90%, black);
     color: $white;
     border: none;
   }
