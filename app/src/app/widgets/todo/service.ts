@@ -42,12 +42,14 @@ export class TodoService {
     const persistedBoard = await this.loadPersistedBoard();
     const board = this.normalizeBoard(persistedBoard ?? boardData ?? createDefaultTodoBoard());
     this.boardSubject.next(board);
+    this.writeLegacyBoardSnapshot(board);
     return board;
   }
 
   applyBoard(boardData?: TodoBoard | null): TodoBoard {
     const board = this.normalizeBoard(boardData ?? createDefaultTodoBoard());
     this.boardSubject.next(board);
+    this.writeLegacyBoardSnapshot(board);
     return board;
   }
 
@@ -137,7 +139,9 @@ export class TodoService {
   }
 
   private async saveBoard(board: TodoBoard): Promise<void> {
-    this.boardSubject.next(this.normalizeBoard(board));
+    const normalizedBoard = this.normalizeBoard(board);
+    this.boardSubject.next(normalizedBoard);
+    this.writeLegacyBoardSnapshot(normalizedBoard);
     await this.persistBoard(this.clone(board));
   }
 
@@ -222,5 +226,13 @@ export class TodoService {
 
   private clone<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
+  }
+
+  private writeLegacyBoardSnapshot(board: TodoBoard): void {
+    try {
+      localStorage.setItem('todo-board', JSON.stringify(board));
+    } catch {
+      // Ignore localStorage write failures.
+    }
   }
 }
