@@ -1,4 +1,6 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiCommandResponse } from '../../services/api.service';
@@ -24,8 +26,9 @@ const SPIN_STOP_THRESHOLD = 0.003;
   imports: [CommonModule, FormsModule],
   templateUrl: './ai-floating-widget.html',
   styleUrl: './ai-floating-widget.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AiFloatingWidgetComponent implements OnChanges, OnDestroy {
+export class AiFloatingWidgetComponent implements OnInit, OnChanges, OnDestroy {
   @Input() enabled = true;
   @Input() loading = false;
   @Input() lastResponse: AiCommandResponse | null = null;
@@ -51,7 +54,20 @@ export class AiFloatingWidgetComponent implements OnChanges, OnDestroy {
     public voice: VoiceInputService,
     public qrOverlay: QrOverlayStateService,
     private host: ElementRef<HTMLElement>,
+    private destroyRef: DestroyRef,
   ) {}
+
+  ngOnInit(): void {
+    fromEvent<MouseEvent>(document, 'click')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(event => {
+        if (this.mode() === 'resting') return;
+        const target = event.target as Node;
+        if (this.host.nativeElement.contains(target)) return;
+        if (this.voice.recording() || this.voice.transcribing()) return;
+        this.mode.set('resting');
+      });
+  }
 
   get commandModel(): string { return this.command(); }
   set commandModel(v: string) { this.command.set(v); }
@@ -211,13 +227,4 @@ export class AiFloatingWidgetComponent implements OnChanges, OnDestroy {
     this.spinRaf = requestAnimationFrame(tick);
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (this.mode() === 'resting') return;
-    const target = event.target as Node;
-    if (this.host.nativeElement.contains(target)) return;
-    // Outside click: collapse, but don't interrupt an active recording
-    if (this.voice.recording() || this.voice.transcribing()) return;
-    this.mode.set('resting');
-  }
 }

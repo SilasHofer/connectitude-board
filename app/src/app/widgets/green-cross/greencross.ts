@@ -1,4 +1,6 @@
-import {Component, HostListener, Input, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnDestroy, OnInit} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { WidgetStateService } from '../../services/widget-state.service';
@@ -12,6 +14,7 @@ import { FormsModule } from '@angular/forms';
   imports: [CommonModule, CommentBoardComponent, FormsModule],
   templateUrl: './greencross.html',
   styleUrl: './greencross.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`:host {
     display: block;
     width: 100%;
@@ -56,7 +59,9 @@ export class GreenCross implements OnInit, OnDestroy {
 
   constructor(
     private widgetState: WidgetStateService,
-    private liveUpdates: WidgetLiveUpdatesService
+    private liveUpdates: WidgetLiveUpdatesService,
+    private cdr: ChangeDetectorRef,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit(): void {
@@ -64,6 +69,15 @@ export class GreenCross implements OnInit, OnDestroy {
     this.appendAiCommentIfNeeded();
     this.loadFromApi();
     this.connectRealtime();
+
+    fromEvent(document, 'click')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.commentPopupVisible) {
+          this.commentPopupVisible = false;
+          this.cdr.markForCheck();
+        }
+      });
   }
 
   ngOnDestroy(): void {
@@ -250,6 +264,7 @@ export class GreenCross implements OnInit, OnDestroy {
         if (!saved) return;
         this.productionData = { ...this.productionData, ...this.normalizeProductionData(saved) };
         this.syncCommentBoardFromProductionData();
+        this.cdr.markForCheck();
       },
       error: () => {}
     });
@@ -273,6 +288,7 @@ export class GreenCross implements OnInit, OnDestroy {
         if (!incoming) return;
         this.productionData = { ...this.productionData, ...incoming };
         this.syncCommentBoardFromProductionData();
+        this.cdr.markForCheck();
       }
     }).catch(err => console.warn('[GreenCross] Realtime connection failed', err));
   }
@@ -328,8 +344,4 @@ export class GreenCross implements OnInit, OnDestroy {
     this.commentPopupVisible = true;
   }
 
-  @HostListener('document:click')
-  onDocumentClick() {
-    this.commentPopupVisible = false;
-  }
 }

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CalendarComponent } from '../calendar/calendar';
 import { GreenCross } from '../green-cross/greencross';
@@ -9,6 +9,7 @@ import { GreenCross } from '../green-cross/greencross';
   imports: [CommonModule, CalendarComponent, GreenCross],
   templateUrl: './sqcdp-overview.html',
   styleUrl: './sqcdp-overview.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`:host {
     display: block;
     width: 100%;

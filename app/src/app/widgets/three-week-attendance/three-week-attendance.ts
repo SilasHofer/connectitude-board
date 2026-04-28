@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, OnDestroy, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { WidgetStateService } from '../../services/widget-state.service';
@@ -25,6 +25,7 @@ interface PersonAttendance {
   imports: [CommonModule],
   templateUrl: './three-week-attendance.html',
   styleUrl: './three-week-attendance.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   @Input() widgetId: string = 'default-widget';
@@ -44,9 +45,16 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   startMonday = this.getMonday(new Date());
   people: PersonAttendance[] = [];
 
+  // Precomputed display cache — rebuilt after any state change
+  visibleDaysList: AttendanceCell[][] = [];
+  headerDays: AttendanceCell[] = [];
+  dominantStatuses: AttendanceStatus[] = [];
+  taskListCache: string[][] = [];
+
   constructor(
     private widgetStateService: WidgetStateService,
-    private liveUpdates: WidgetLiveUpdatesService
+    private liveUpdates: WidgetLiveUpdatesService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
@@ -55,7 +63,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
       boardId: this.boardId,
       widgetId: this.widgetId,
       widgetType: this.widgetType,
-      onUpdate: (payload) => { if (payload) this.applyState(payload); }
+      onUpdate: (payload) => { if (payload) { this.applyState(payload); this.rebuildCache(); this.cdr.markForCheck(); } }
     }).catch(err => console.warn('[ThreeWeekAttendance] Realtime connection failed', err));
   }
 
@@ -77,11 +85,15 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
         const currentDate = new Date(currentMonday).toISOString().slice(0, 10);
         if (savedDate !== currentDate) {
           await this.resetData(currentMonday);
+          this.rebuildCache();
+          this.cdr.markForCheck();
           return;
         }
         this.applyState(saved);
         this.applyAiAttendanceUpdates();
         this.loadTasksFromTodoBoard();
+        this.rebuildCache();
+        this.cdr.markForCheck();
         return;
       }
     } catch {
@@ -90,6 +102,8 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
     await this.resetData(currentMonday);
     this.applyAiAttendanceUpdates();
     this.loadTasksFromTodoBoard();
+    this.rebuildCache();
+    this.cdr.markForCheck();
   }
 
   private applyState(raw: unknown): void {
@@ -163,6 +177,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
 
   applyStatus(status: AttendanceStatus) {
     this.selected.forEach(cell => cell.status = status);
+    this.rebuildCache();
     this.saveData().catch(() => {});
     this.cancelSelection();
   }
@@ -204,8 +219,40 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
     return date.getDate().toString();
   }
 
-  get headerDays(): AttendanceCell[] {
-    return this.people[0] ? this.getVisibleDays(this.people[0]) : [];
+  trackByIndex(index: number): number { return index; }
+
+  private rebuildCache(): void {
+    this.visibleDaysList = this.people.map(p => this.computeVisibleDays(p));
+    this.headerDays = this.visibleDaysList[0] ?? [];
+    this.dominantStatuses = this.headerDays.map((_, i) => this.computeDominantStatus(i));
+    this.taskListCache = this.people.map(p =>
+      p.task ? p.task.split(',').map(t => t.trim()).filter(Boolean) : []
+    );
+  }
+
+  private computeVisibleDays(person: PersonAttendance): AttendanceCell[] {
+    const result: AttendanceCell[] = [];
+    for (let week = 0; week < 3; week++) {
+      for (let d = 0; d < this.daysPerWeek; d++) {
+        result.push(person.days[week * 7 + d]);
+      }
+    }
+    return result;
+  }
+
+  private computeDominantStatus(dayIndex: number): AttendanceStatus {
+    const priority: Record<string, number> = {holiday: 4, absent: 3, late: 2, present: 1};
+    const counts: Partial<Record<AttendanceStatus, number>> = {};
+    for (let pi = 0; pi < this.people.length; pi++) {
+      const day = this.visibleDaysList[pi]?.[dayIndex];
+      if (!day || day.status === 'weekend') continue;
+      counts[day.status] = (counts[day.status] ?? 0) + 1;
+    }
+    const entries = Object.entries(counts) as [AttendanceStatus, number][];
+    if (!entries.length) return 'present';
+    return entries.sort((a, b) =>
+      b[1] !== a[1] ? b[1] - a[1] : priority[b[0]] - priority[a[0]]
+    )[0][0];
   }
 
   isWeekDivider(index: number): boolean {
@@ -215,6 +262,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   setWorkdays(days: 5 | 6 | 7) {
     if (this.daysPerWeek === days) return;
     this.daysPerWeek = days;
+    this.rebuildCache();
     this.saveData().catch(() => {});
   }
 

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil } from 'rxjs';
@@ -40,9 +40,11 @@ enum LoadingState {
   imports: [CommonModule, ButtonModule, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, InputNumberModule],
   templateUrl: './five-s.html',
   styleUrl: './five-s.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
+  private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('5S');
@@ -122,6 +124,7 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
         if (board && Object.keys(this.newScores).length === 0) {
           this.initializeScoresForNewItem();
         }
+        this.cdr.markForCheck();
       });
 
     this.loadData();

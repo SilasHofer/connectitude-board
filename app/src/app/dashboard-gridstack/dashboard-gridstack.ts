@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, OnDestroy, Type, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, DestroyRef, OnDestroy, Type, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GridStack, GridStackNode } from 'gridstack';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { SkeletonModule } from 'primeng/skeleton';
 import { forkJoin, Observable, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AiFloatingWidgetComponent } from '../components/ai-floating-widget/ai-floating-widget';
@@ -59,7 +61,7 @@ type LayoutStore = Record<string, DashboardLayout>;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiFloatingWidgetComponent],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, SkeletonModule, WrapperComponent, LayoutPreviewComponent, WarningPopup, AiFloatingWidgetComponent],
   providers: [LayoutLiveUpdatesService],
   templateUrl: './dashboard-gridstack.html',
   styleUrl: './dashboard-gridstack.scss'
@@ -73,6 +75,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private readonly requiredEditPermission = APP_PERMISSIONS.layoutEdit;
   private isRebuilding = false;
   private suppressNextLayoutUpdate = false;
+
+  private readyWidgetIds = new Set<string>();
+  private intersectionObserver?: IntersectionObserver;
   editMode = true;
   //NEWER MERGE THIS AS TRUE IN DEV
   showLayoutControls = false;
@@ -82,6 +87,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   constructor(
     private cdr: ChangeDetectorRef,
+    private destroyRef: DestroyRef,
     private router: Router,
     private widgetDeleteService: WidgetDeleteService,
     private actions: LayoutActionsService,
@@ -289,14 +295,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       }
     });
 
-    this.actions.save$.subscribe(() => {
+    this.actions.save$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.openSaveDialog();
     });
 
-    this.actions.load$.subscribe(() => {
+    this.actions.load$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.openLoadDialog();
     });
-    this.actions.newLayout$.subscribe(() => {
+    this.actions.newLayout$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (!this.canEditLayouts()) {
         return;
       }
@@ -304,7 +310,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.newLayout();
       this.openSaveDialog();
     });
-    this.actions.lock$.subscribe(() => {
+    this.actions.lock$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (!this.canEditLayouts()) {
         this.applyPermissionMode();
         this.cdr.detectChanges();
@@ -376,6 +382,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.intersectionObserver?.disconnect();
     this.remoteAiCommands.unregisterExecutor(this.remoteAiExecutor);
     this.gridRef.setGrid(null);
     if (this.grid) {
@@ -383,6 +390,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       this.grid.off('removed');
       this.grid.destroy(true);
     }
+    this.routeSub?.unsubscribe();
     this.deleteSub?.unsubscribe();
     this.layoutLiveUpdates.disconnect().catch(() => {});
   }
@@ -1011,6 +1019,38 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     return nums.length ? String(Math.max(...nums) + 1) : '1';
   }
 
+  isWidgetReady(id: string): boolean {
+    return this.readyWidgetIds.has(id);
+  }
+
+  private setupIntersectionObserver(): void {
+    this.intersectionObserver?.disconnect();
+    this.readyWidgetIds.clear();
+
+    this.intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        let changed = false;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = (entry.target as HTMLElement).id;
+            if (id && !this.readyWidgetIds.has(id)) {
+              this.readyWidgetIds.add(id);
+              this.intersectionObserver?.unobserve(entry.target);
+              changed = true;
+            }
+          }
+        }
+        if (changed) this.cdr.detectChanges();
+      },
+      { threshold: 0, rootMargin: '200px 0px' }
+    );
+
+    this.widgets.forEach(w => {
+      const el = document.getElementById(w.id);
+      if (el) this.intersectionObserver!.observe(el);
+    });
+  }
+
   private rebuildGridFromWidgets() {
     if (!this.grid) return;
 
@@ -1039,6 +1079,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         }
       });
       this.isRebuilding = false;
+      this.setupIntersectionObserver();
     }, 50);
   }
 
@@ -1103,6 +1144,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     const meta = this.widgetMetadata[this.selectedWidgetType];
     const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
     const widgetId = `widget-${this.widgetCounter++}`;
+    this.readyWidgetIds.add(widgetId);
     const baseInputs = this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {};
     const newWidget: WidgetConfig = {
       id: widgetId,
@@ -1364,6 +1406,7 @@ ATTENDANCE_CONTEXT:
 
       const doAdd = () => {
         const widgetId = `widget-${this.widgetCounter++}`;
+        this.readyWidgetIds.add(widgetId);
         const baseInputs = { ...(meta.defaultInputs ?? {}), ...(widget.inputs ?? {}), widgetId };
         const newWidget: WidgetConfig = {
           id: widgetId,

@@ -1,6 +1,6 @@
 <div class="comment-board">
   <div class="columns">
-    <div class="column" *ngFor="let column of commentBoard.columns">
+    <div class="column" *ngFor="let column of commentBoard.columns; let j = index; trackBy: trackByIndex">
       <div class="sticky-column-header">
         <h5>{{ column.name }}</h5>
         <button
@@ -14,10 +14,10 @@
       <div class="comments-list">
         <div
           class="empty-comments"
-          *ngIf="commentsForCurrentMonth(column).length === 0">
+          *ngIf="(monthTasksPerColumn[j] || []).length === 0">
           Comments added will appear here.
         </div>
-        <div class="card" *ngFor="let task of commentsForCurrentMonth(column)">
+        <div class="card" *ngFor="let task of monthTasksPerColumn[j] || []; trackBy: trackByTask">
           <div class="card-header">
             <div class="card-meta">
               <span class="comment-day"

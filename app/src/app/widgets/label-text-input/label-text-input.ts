@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
@@ -11,7 +11,8 @@ import { LayoutActionsService } from '../../services/layout-actions.service';
   standalone: true,
   imports: [CommonModule, FormsModule, InputTextModule],
   templateUrl: './label-text-input.html',
-  styleUrl: './label-text-input.scss'
+  styleUrl: './label-text-input.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LabelTextInput extends BaseWidget implements OnDestroy {
   @Input() label: string = 'Label';
@@ -21,11 +22,12 @@ export class LabelTextInput extends BaseWidget implements OnDestroy {
   isProduction = false;
   private lockSub?: Subscription;
 
-  constructor(private actions: LayoutActionsService) {
+  constructor(private actions: LayoutActionsService, private cdr: ChangeDetectorRef) {
     super();
     this.isProduction = this.actions.isLocked;
     this.lockSub = this.actions.lock$.subscribe(() => {
       this.isProduction = this.actions.isLocked;
+      this.cdr.markForCheck();
     });
   }
 

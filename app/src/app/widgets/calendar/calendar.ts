@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
-import { Observable } from 'rxjs';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, Observable } from 'rxjs';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { CostService } from '../../services/cost.service';
 import { DeliveryService } from '../../services/delivery.service';
@@ -16,6 +17,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
   imports: [CommonModule, CommentBoardComponent, ReactiveFormsModule, FormsModule],
   templateUrl: './calendar.html',
   styleUrl: './calendar.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`:host {
     display: block;
     width: 100%;
@@ -88,25 +90,50 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     ]
   };
 
+  // Precomputed display cache — rebuilt whenever productionData, month/year, or colors change
+  daysInMonth: number[] = [];
+  firstDayOfWeek: number = 0;
+  dayStatusMap: Record<number, string> = {};
+  commentCountMap: Record<number, number> = {};
+  textColorGood: string = '#000000';
+  textColorOk: string = '#000000';
+  textColorBad: string = '#ffffff';
+
   constructor(
     private qualityService: QualityService,
     private costService: CostService,
     private deliveryService: DeliveryService,
     private widgetState: WidgetStateService,
-    private liveUpdates: WidgetLiveUpdatesService
+    private liveUpdates: WidgetLiveUpdatesService,
+    private cdr: ChangeDetectorRef,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit() {
     this.fetchData = this.resolveFetchData();
+    this.rebuildCalendarCache();
     this.syncCommentBoardFromProductionData();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
     this.loadFromApi();
     this.connectRealtime();
+
+    fromEvent(document, 'click')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.commentPopupVisible) {
+          this.commentPopupVisible = false;
+          this.cdr.markForCheck();
+        }
+      });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['widgetId']) {
       this.syncCommentBoardFromProductionData();
+    }
+
+    if (changes['colorOverrideEnabled'] || changes['colorGood'] || changes['colorOk'] || changes['colorBad']) {
+      this.rebuildCalendarCache();
     }
 
     if (changes['useApi'] && !changes['useApi'].firstChange) {
@@ -124,6 +151,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
         };
       }
       this.syncCommentBoardFromProductionData();
+      this.rebuildCalendarCache();
 
       // Update data source and reload
       this.fetchData = this.resolveFetchData();
@@ -152,7 +180,9 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
           if (!incoming) return;
           this.productionData = { ...this.productionData, ...incoming };
           this.syncCommentBoardFromProductionData();
+          this.rebuildCalendarCache();
         }
+        this.cdr.markForCheck();
       }
     }).catch(err => console.warn('[Calendar] Realtime connection failed', err));
   }
@@ -188,6 +218,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
         };
       }
       this.syncCommentBoardFromProductionData();
+      this.rebuildCalendarCache();
       this.fetchData = this.resolveFetchData();
       this.loadMonth(this.currentYear, this.currentMonth + 1);
     }
@@ -200,6 +231,8 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
         if (!saved) return;
         this.productionData = { ...this.productionData, ...saved };
         this.syncCommentBoardFromProductionData();
+        this.rebuildCalendarCache();
+        this.cdr.markForCheck();
       },
       error: () => {}
     });
@@ -269,28 +302,16 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
         this.loadedMonths.add(monthKey);
         this.isLoading = false;
         this.syncCommentBoardFromProductionData();
+        this.rebuildCalendarCache();
+        this.cdr.markForCheck();
         console.log(`${ this.type }: data loaded for ${ monthKey }`, this.productionData);
       },
       error: (error) => {
         console.error(`${ this.type }: error loading data for ${ monthKey }`, error);
         this.isLoading = false;
+        this.cdr.markForCheck();
       }
     });
-  }
-
-  get daysInMonth(): number[] {
-    const date = new Date(this.currentYear, this.currentMonth, 1);
-    const days: number[] = [];
-    while (date.getMonth() === this.currentMonth) {
-      days.push(date.getDate());
-      date.setDate(date.getDate() + 1);
-    }
-    return days;
-  }
-
-  get firstDayOfWeek(): number {
-    const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
-    return jsDay === 0 ? 6 : jsDay - 1;
   }
 
   isToday(day: number): boolean {
@@ -308,6 +329,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     } else {
       this.currentMonth++;
     }
+    this.rebuildCalendarCache();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
@@ -318,6 +340,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     } else {
       this.currentMonth--;
     }
+    this.rebuildCalendarCache();
     this.loadMonth(this.currentYear, this.currentMonth + 1);
   }
 
@@ -399,6 +422,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     });
 
     this.syncCommentBoardFromProductionData();
+    this.rebuildCalendarCache();
     this.saveToApi();
     this.cancelSelection();
   }
@@ -411,6 +435,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
       };
     });
 
+    this.rebuildCalendarCache();
     this.saveToApi();
     this.cancelSelection();
   }
@@ -443,6 +468,36 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
 
     const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
     return luminance > 0.5 ? '#000000' : '#ffffff';
+  }
+
+  trackByDay(_: number, day: number): number { return day; }
+
+  private rebuildCalendarCache(): void {
+    const date = new Date(this.currentYear, this.currentMonth, 1);
+    const days: number[] = [];
+    while (date.getMonth() === this.currentMonth) {
+      days.push(date.getDate());
+      date.setDate(date.getDate() + 1);
+    }
+    this.daysInMonth = days;
+
+    const jsDay = new Date(this.currentYear, this.currentMonth, 1).getDay();
+    this.firstDayOfWeek = jsDay === 0 ? 6 : jsDay - 1;
+
+    const statusMap: Record<number, string> = {};
+    const countMap: Record<number, number> = {};
+    for (const day of days) {
+      const key = this.getDateKey(day);
+      const entry = this.productionData[key];
+      statusMap[day] = this.calculateDay(entry?.value);
+      countMap[day] = entry?.comments?.length ?? 0;
+    }
+    this.dayStatusMap = statusMap;
+    this.commentCountMap = countMap;
+
+    this.textColorGood = this.getTextColor(this.effectiveColorGood);
+    this.textColorOk = this.getTextColor(this.effectiveColorOk);
+    this.textColorBad = this.getTextColor(this.effectiveColorBad);
   }
 
   private appendAiCommentIfNeeded(): void {
@@ -499,6 +554,7 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
 
     this.productionData = nextData;
     this.syncCommentBoardFromProductionData();
+    this.rebuildCalendarCache();
   }
 
   private syncCommentBoardFromProductionData(): void {
@@ -529,10 +585,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     this.commentPopupVisible = true;
   }
 
-  @HostListener('document:click')
-  onDocumentClick() {
-    this.commentPopupVisible = false;
-  }
 }
 
 export class Calendar {

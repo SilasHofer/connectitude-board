@@ -3,7 +3,7 @@
   <div class="attendance-header">
     <div class="name-column">Person</div>
     <div class="role-column" *ngIf="showRoles">Role</div>
-    <ng-container *ngFor="let day of headerDays; let i = index">
+    <ng-container *ngFor="let day of headerDays; let i = index; trackBy: trackByIndex">
       <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
       <div class="day-header">
         <div>{{ getDayLabel(day.date) }}</div>
@@ -17,7 +17,7 @@
   </div>
 
   <div class="attendance-body">
-    <div class="attendance-row" *ngFor="let person of people">
+    <div class="attendance-row" *ngFor="let person of people; let pi = index; trackBy: trackByIndex">
       <div class="name-column">
         {{ person.name }}
       </div>
@@ -25,7 +25,7 @@
         {{ person.role }}
       </div>
 
-      <ng-container *ngFor="let day of getVisibleDays(person); let i = index">
+      <ng-container *ngFor="let day of visibleDaysList[pi]; let i = index; trackBy: trackByIndex">
         <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
         <div class="day-cell"
              [ngClass]="['day-cell--' + day.status, isSelected(day) ? 'day-cell--selected' : '']"
@@ -36,8 +36,8 @@
 
       <div class="task-column" *ngIf="showTasks">
         <div class="task-pills">
-          <span class="task-pill" *ngFor="let t of getTaskList(person)" [title]="t">{{ t }}</span>
-          <span class="task-pill task-pill--empty" *ngIf="!getTaskList(person).length">—</span>
+          <span class="task-pill" *ngFor="let t of taskListCache[pi]; trackBy: trackByIndex" [title]="t">{{ t }}</span>
+          <span class="task-pill task-pill--empty" *ngIf="!taskListCache[pi]?.length">—</span>
         </div>
       </div>
     </div>
@@ -46,9 +46,9 @@
   <div class="attendance-row summary-row">
     <div class="name-column summary-label">Dominant Status</div>
     <div class="role-column" *ngIf="showRoles"></div>
-    <ng-container *ngFor="let day of headerDays; let i = index">
+    <ng-container *ngFor="let day of headerDays; let i = index; trackBy: trackByIndex">
       <div class="week-divider" *ngIf="isWeekDivider(i)"></div>
-      <div class="day-cell day-cell--{{ getDayDominantStatus(i) }} summary-cell"></div>
+      <div class="day-cell day-cell--{{ dominantStatuses[i] }} summary-cell"></div>
     </ng-container>
     <div class="task-column" *ngIf="showTasks"></div>
   </div>

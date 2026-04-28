@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { SettingsModalComponent } from '../../components/settings-modal/settings-modal';
 import { WidgetSettingsModalService } from '../../services/widget-settings-modal';
 
@@ -9,6 +9,7 @@ import { WidgetSettingsModalService } from '../../services/widget-settings-modal
   imports: [CommonModule, SettingsModalComponent],
   templateUrl: './wrapper.html',
   styleUrl: './wrapper.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WrapperComponent {
   @Input() editMode = false;

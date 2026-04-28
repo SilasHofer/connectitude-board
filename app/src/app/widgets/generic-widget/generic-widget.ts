@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { KpiDataFacadeService } from '../../services/kpi-data-facade.service';
 import { ProgressBarModule } from 'primeng/progressbar';
@@ -8,7 +8,8 @@ import { ProgressBarModule } from 'primeng/progressbar';
   standalone: true,
   templateUrl: './generic-widget.html',
   styleUrl: './generic-widget.scss',
-  imports: [ProgressBarModule]
+  imports: [ProgressBarModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProducedUnits extends BaseWidget {
   readonly metricKey = input<string>('produced-units');

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   EventEmitter,
@@ -39,6 +40,7 @@ interface LayoutPreview {
   imports: [CommonModule],
   templateUrl: './layout-preview.html',
   styleUrl: './layout-preview.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`:host {
     display: block;
     width: 100%;

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -34,7 +34,8 @@ type ProductionValue = number | '';
   standalone: true,
   imports: [CommonModule, FormsModule, DialogModule, InputTextModule, SelectModule],
   templateUrl: './comment-board.html',
-  styleUrl: './comment-board.scss'
+  styleUrl: './comment-board.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommentBoardComponent implements OnChanges {
   private readonly knownStatusClasses = [
@@ -73,12 +74,17 @@ export class CommentBoardComponent implements OnChanges {
   @Output() commentBoardChange = new EventEmitter<CommentBoard>();
 
 
+  monthTasksPerColumn: CommentTask[][] = [];
+
   showCommentDialog = false;
   selectedDay = 1;
   newCommentTitle = '';
   newCommentDescription = '';
 
   dayOptions: { label: string; value: number }[] = [];
+
+  trackByIndex(index: number): number { return index; }
+  trackByTask(_: number, task: CommentTask): string { return task.id; }
 
   constructor(private elementRef: ElementRef<HTMLElement>) {}
 
@@ -89,6 +95,14 @@ export class CommentBoardComponent implements OnChanges {
     }));
 
     this.ensureSelectedDayIsValid();
+    this.rebuildMonthTasks();
+  }
+
+  private rebuildMonthTasks(): void {
+    const monthPrefix = `${this.currentYear}-${(this.currentMonth + 1).toString().padStart(2, '0')}-`;
+    this.monthTasksPerColumn = this.commentBoard.columns.map(col =>
+      col.tasks.filter(task => task.dayKey.startsWith(monthPrefix))
+    );
   }
 
   openCommentDialog() {
@@ -121,6 +135,7 @@ export class CommentBoardComponent implements OnChanges {
     this.productionData[dayKey].comments.push(newComment);
     const allTasks: CommentTask[] = Object.values(this.productionData).flatMap(entry => entry.comments || []);
     this.commentBoard.columns[0].tasks = allTasks;
+    this.rebuildMonthTasks();
     this.commentBoardChange.emit(this.commentBoard);
     this.closeCommentDialog();
   }
@@ -129,6 +144,7 @@ export class CommentBoardComponent implements OnChanges {
     this.commentBoard.columns[0].tasks = this.commentBoard.columns[0].tasks.filter(
       (task) => task.id !== taskId
     );
+    this.rebuildMonthTasks();
     this.commentBoardChange.emit(this.commentBoard);
   }
 

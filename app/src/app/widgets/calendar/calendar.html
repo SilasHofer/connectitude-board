@@ -30,24 +30,24 @@
 
     <div
       class="day"
-      *ngFor="let day of daysInMonth"
+      *ngFor="let day of daysInMonth; trackBy: trackByDay"
       (click)="onDayClick(day, $event)"
       [ngClass]="{
         current: isToday(day),
-        good: getDayStatus(day) === 'good',
-        ok: getDayStatus(day) === 'ok',
-        bad: getDayStatus(day) === 'bad',
+        good: dayStatusMap[day] === 'good',
+        ok: dayStatusMap[day] === 'ok',
+        bad: dayStatusMap[day] === 'bad',
         selected: isSelected(day)
       }"
-      [style.color]="getDayStatus(day) === 'good' ? getTextColor(effectiveColorGood) :
-                 getDayStatus(day) === 'ok'   ? getTextColor(effectiveColorOk)   :
-                 getDayStatus(day) === 'bad'  ? getTextColor(effectiveColorBad)  : null"
+      [style.color]="dayStatusMap[day] === 'good' ? textColorGood :
+                 dayStatusMap[day] === 'ok'   ? textColorOk   :
+                 dayStatusMap[day] === 'bad'  ? textColorBad  : null"
     >
       {{ day }}
       <span class="comment-badge"
-            *ngIf="getCommentCount(day) > 0"
+            *ngIf="commentCountMap[day] > 0"
             (click)="onCommentBadgeClick(day, $event)">
-            {{ getCommentCount(day) }}
+            {{ commentCountMap[day] }}
       </span>
     </div>
   </div>

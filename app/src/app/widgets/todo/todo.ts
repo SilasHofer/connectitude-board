@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, effect, inject, input, OnDestroy, OnInit } from '@angular/core';
 import { BaseWidget } from 'gridstack/dist/angular';
 import { ButtonModule } from 'primeng/button';
 import {
@@ -40,10 +40,12 @@ enum LoadingState {
   imports: [CommonModule, ButtonModule, CdkDropListGroup, CdkDropList, CdkDrag, FormsModule, InputTextModule, InputGroupModule, DialogModule, SkeletonModule, MultiSelectModule],
   templateUrl: './todo.html',
   styleUrl: './todo.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Todo extends BaseWidget implements OnInit, OnDestroy {
   private todoService = inject(TodoService);
   private liveUpdates = inject(WidgetLiveUpdatesService);
+  private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
   readonly title = input<string>('TODO');
@@ -77,6 +79,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       void this.todoService.loadBoard(boardData);
       void this.todoService.getAvailableUsers(users).then(resolvedUsers => {
         this.availableUsers = resolvedUsers;
+        this.cdr.markForCheck();
       });
     });
   }
@@ -108,6 +111,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       .subscribe(board => {
         this.board = board;
         this.loadingState = LoadingState.Idle;
+        this.cdr.markForCheck();
       });
 
     await this.loadData();
