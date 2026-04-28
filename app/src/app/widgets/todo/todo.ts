@@ -45,6 +45,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   private todoService = inject(TodoService);
   private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
+  private connectedRealtimeKey: string | null = null;
 
   readonly title = input<string>('TODO');
   readonly boardData = input<TodoBoard | null>(null);
@@ -78,6 +79,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       void this.todoService.getAvailableUsers(users).then(resolvedUsers => {
         this.availableUsers = resolvedUsers;
       });
+      void this.ensureRealtimeConnection();
     });
   }
 
@@ -109,9 +111,6 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
         this.board = board;
         this.loadingState = LoadingState.Idle;
       });
-
-    await this.loadData();
-    await this.connectRealtime();
   }
 
   ngOnDestroy() {
@@ -130,11 +129,20 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
     }
   }
 
-  private async connectRealtime(): Promise<void> {
+  private async ensureRealtimeConnection(): Promise<void> {
     const boardId = this.boardId();
     const widgetId = this.widgetInstanceId();
     if (!boardId || !widgetId) {
       return;
+    }
+
+    const connectionKey = `${boardId}:${widgetId}:todo`;
+    if (this.connectedRealtimeKey === connectionKey) {
+      return;
+    }
+
+    if (this.connectedRealtimeKey) {
+      await this.liveUpdates.disconnect().catch(() => {});
     }
 
     await this.liveUpdates.connectForWidget({
@@ -144,6 +152,8 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       onUpdate: (payload) => {
         this.todoService.applyBoard(payload as TodoBoard | null);
       }
+    }).then(() => {
+      this.connectedRealtimeKey = connectionKey;
     }).catch(err => console.warn('[TODO] Realtime connection failed', err));
   }
 

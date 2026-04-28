@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { WidgetStateService } from '../../services/widget-state.service';
 import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
+import * as signalR from '@microsoft/signalr';
 
 type AttendanceStatus = 'present' | 'absent' | 'late' | 'holiday' | 'weekend';
 
@@ -36,6 +37,8 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   daysPerWeek: 5 | 6 | 7 = 5;
 
   private readonly widgetType = 'three-week-attendance';
+  private todoConnection?: signalR.HubConnection;
+  private todoWidgetId: string | null = null;
 
   selected: Set<AttendanceCell> = new Set();
   popupVisible = false;
@@ -57,10 +60,12 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
       widgetType: this.widgetType,
       onUpdate: (payload) => { if (payload) this.applyState(payload); }
     }).catch(err => console.warn('[ThreeWeekAttendance] Realtime connection failed', err));
+    void this.connectTodoRealtime();
   }
 
   ngOnDestroy() {
     this.liveUpdates.disconnect().catch(() => {});
+    this.todoConnection?.stop().catch(() => {});
   }
 
   private async loadData() {
@@ -234,9 +239,81 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
   }
 
   private loadTasksFromTodoBoard() {
-    const saved = localStorage.getItem('todo-board');
-    if (!saved) return;
+    const tryLoadFromWidgetState = async () => {
+      const widgetId = this.todoWidgetId ?? this.getTodoWidgetIdFromLayoutStore();
+      if (!widgetId || !this.boardId) {
+        return false;
+      }
 
+      try {
+        const board = await firstValueFrom(this.widgetStateService.get<any>('todo', this.boardId, widgetId));
+        this.applyTasksFromTodoBoard(board);
+        return true;
+      } catch (e) {
+        console.error('Failed to load tasks from todo widget state', e);
+        return false;
+      }
+    };
+
+    void tryLoadFromWidgetState().then(loaded => {
+      if (loaded) {
+        return;
+      }
+
+      const saved = localStorage.getItem('todo-board');
+      if (!saved) return;
+
+      try {
+        this.applyTasksFromTodoBoard(JSON.parse(saved));
+      } catch (e) {
+        console.error('Failed to load tasks from todo board', e);
+      }
+    });
+  }
+
+  private getTodoWidgetIdFromLayoutStore(): string | null {
+    try {
+      const store = JSON.parse(localStorage.getItem('dashboard-layouts') || '{}');
+      const layout = store?.[this.boardId];
+      const todoWidget = layout?.widgets?.find((widget: any) => widget?.componentType === 'todo');
+      return typeof todoWidget?.id === 'string' ? todoWidget.id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async connectTodoRealtime(): Promise<void> {
+    this.todoWidgetId = this.getTodoWidgetIdFromLayoutStore();
+    if (!this.boardId || !this.todoWidgetId) {
+      return;
+    }
+
+    this.todoConnection = new signalR.HubConnectionBuilder()
+      .withUrl('/api/remote-control-hub')
+      .withAutomaticReconnect([0, 2000, 5000, 10000])
+      .build();
+
+    this.todoConnection.on('WidgetUpdated', (event: { widgetType?: string; widgetId?: string; data?: unknown }) => {
+      if (event?.widgetType !== 'todo') return;
+      if (event.widgetId && event.widgetId !== this.todoWidgetId) return;
+
+      this.applyTasksFromTodoBoard(event.data);
+    });
+
+    this.todoConnection.onreconnected(async () => {
+      if (!this.todoWidgetId) return;
+      await this.todoConnection?.invoke('JoinScopedUpdates', 'widget', this.boardId, this.todoWidgetId);
+    });
+
+    try {
+      await this.todoConnection.start();
+      await this.todoConnection.invoke('JoinScopedUpdates', 'widget', this.boardId, this.todoWidgetId);
+    } catch (err) {
+      console.warn('[ThreeWeekAttendance] TODO realtime connection failed', err);
+    }
+  }
+
+  private applyTasksFromTodoBoard(board: any): void {
     const parseName = (name: string) => {
       const parts = name.trim().split(/[\s.]+/).filter(Boolean);
       return {
@@ -251,28 +328,26 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
       return p.last === a.last && p.first[0] === a.first[0];
     };
 
-    try {
-      const board = JSON.parse(saved);
-      const tasksByPerson: Record<string, string[]> = {};
+    if (!board?.columns) return;
 
-      for (const column of board.columns) {
-        if (column.name === 'Done') continue;
-        for (const task of column.tasks) {
-          for (const assignee of (task.assignees ?? [])) {
-            if (!tasksByPerson[assignee.name]) tasksByPerson[assignee.name] = [];
-            tasksByPerson[assignee.name].push(task.title);
-          }
+    const tasksByPerson: Record<string, string[]> = {};
+
+    for (const column of board.columns) {
+      if (column.name === 'Done') continue;
+      for (const task of column.tasks ?? []) {
+        for (const assignee of (task.assignees ?? [])) {
+          if (!assignee?.name) continue;
+          if (!tasksByPerson[assignee.name]) tasksByPerson[assignee.name] = [];
+          tasksByPerson[assignee.name].push(task.title);
         }
       }
+    }
 
-      for (const person of this.people) {
-        const match = Object.entries(tasksByPerson).find(([assigneeName]) =>
-          matches(person.name, assigneeName)
-        );
-        person.task = match?.[1].join(', ') ?? '';
-      }
-    } catch (e) {
-      console.error('Failed to load tasks from todo board', e);
+    for (const person of this.people) {
+      const match = Object.entries(tasksByPerson).find(([assigneeName]) =>
+        matches(person.name, assigneeName)
+      );
+      person.task = match?.[1].join(', ') ?? '';
     }
   }
 
