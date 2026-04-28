@@ -52,13 +52,15 @@
               (input)="renameInput = $any($event.target).value"
             />
             
-            <button
-              pButton
-              type="button"
+            <p-button
               label="Rename board"
+              styleClass="add-nav-btn"
+              icon="pi pi-pencil"
+              variant="outlined"
+              severity="info"
               [disabled]="!canRename"
               (click)="renameBoard()"
-            ></button>
+            ></p-button>
 
           </div>
           
