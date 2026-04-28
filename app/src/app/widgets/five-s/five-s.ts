@@ -46,6 +46,7 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
   private fiveSService = inject(FiveSService);
   private liveUpdates = inject(WidgetLiveUpdatesService);
   private destroy$ = new Subject<void>();
+  private connectedRealtimeKey: string | null = null;
 
   readonly title = input<string>('5S');
   readonly configuredWidgetId = input<string>('');
@@ -92,6 +93,7 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
       const widgetId = this.widgetId;
       this.fiveSService.setPersistenceContext(widgetId, 'five-s', this.widgetInstanceId() ?? widgetId, this.boardId());
       void this.fiveSService.loadBoard(widgetId, this.boardData());
+      void this.ensureRealtimeConnection();
     });
   }
 
@@ -125,9 +127,6 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
           this.initializeScoresForNewItem();
         }
       });
-
-    this.loadData();
-    void this.connectRealtime();
   }
 
   ngOnDestroy() {
@@ -311,11 +310,20 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     this.showAddDialog = true;
   }
 
-  private async connectRealtime(): Promise<void> {
+  private async ensureRealtimeConnection(): Promise<void> {
     const boardId = this.boardId();
     const widgetId = this.widgetInstanceId() ?? this.widgetId;
     if (!boardId || !widgetId) {
       return;
+    }
+
+    const connectionKey = `${boardId}:${widgetId}:five-s`;
+    if (this.connectedRealtimeKey === connectionKey) {
+      return;
+    }
+
+    if (this.connectedRealtimeKey) {
+      await this.liveUpdates.disconnect().catch(() => {});
     }
 
     await this.liveUpdates.connectForWidget({
@@ -325,6 +333,8 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
       onUpdate: (payload) => {
         this.fiveSService.applyBoard(this.widgetId, payload as FiveSBoard | null);
       }
+    }).then(() => {
+      this.connectedRealtimeKey = connectionKey;
     }).catch(err => console.warn('[FiveS] Realtime connection failed', err));
   }
 }
