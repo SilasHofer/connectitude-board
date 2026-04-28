@@ -75,6 +75,13 @@ namespace Api.Services.AI.Implementations
             if (string.IsNullOrWhiteSpace(request.Command))
                 return Error("Command is required.");
 
+            var blockedCommandReason = AiSecurityGuard.GetBlockedCommandReason(request.Command);
+            if (blockedCommandReason != null)
+            {
+                _logger.LogWarning("Blocked AI command by security guard: {Command}", request.Command);
+                return Error(blockedCommandReason);
+            }
+
             try
             {
                 // 2. Load layout

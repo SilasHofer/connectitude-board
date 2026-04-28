@@ -28,6 +28,10 @@ namespace Api.Services.AI.Implementations
             Layout layout,
             IWidgetCatalog catalog)
         {
+            var securityBlock = AiSecurityGuard.GetBlockedActionReason(action);
+            if (securityBlock != null)
+                return ValidationResult.Fail(securityBlock);
+
             if (!action.IsValidType())
                 return ValidationResult.Fail($"Unknown action type: '{action.Type}'.");
 
