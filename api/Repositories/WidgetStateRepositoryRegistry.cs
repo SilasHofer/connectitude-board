@@ -20,6 +20,6 @@ public class WidgetStateRepositoryRegistry
         };
     }
 
-    public IWidgetStateRepository? Get(string widgetType)
+    public virtual IWidgetStateRepository? Get(string widgetType)
         => _repos.TryGetValue(widgetType, out var repo) ? repo : null;
 }
