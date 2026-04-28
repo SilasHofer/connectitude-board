@@ -12,13 +12,13 @@ import { ProgressBarModule } from 'primeng/progressbar';
 })
 export class ProducedUnits extends BaseWidget {
   readonly metricKey = input<string>('produced-units');
-  readonly day = input<string>('yesterday');
+  readonly day = input<string>('today');
+  readonly daysAgo = input<number>(0);
   readonly nodeId = input<number | undefined>(undefined);
   readonly target = input<number>(1000);
 
-
   private kpiFacade = inject(KpiDataFacadeService);
-  private kpiData = this.kpiFacade.getKpiData(this.metricKey, this.nodeId);
+  private kpiData = this.kpiFacade.getKpiData(this.metricKey, this.nodeId, this.daysAgo);
 
   readonly dayFormatted = computed(() => {
     if (!this.day()) return '';
@@ -28,27 +28,34 @@ export class ProducedUnits extends BaseWidget {
       .join(' ');
   });
 
+  readonly displayedValue = computed(() => this.kpiData.current());
+
+  readonly previousValue = computed(() => this.kpiData.previous());
+
+  readonly previousLabel = computed(() => {
+    const rawDay = this.day()?.toLowerCase();
+    if (rawDay === 'today' || rawDay === 'yesterday') {
+      return '';
+    }
+    return 'Previous';
+  });
+
   readonly progressPercent = computed(() => {
-    const produced = this.kpiData.current() ?? 0;
-
-
+    const value = this.displayedValue() ?? 0;
     if (this.target() <= 0) return 0;
-
-    return Math.min(100, Math.round((produced / this.target()) * 100));
+    return Math.min(100, Math.round((value / this.target()) * 100));
   });
 
   readonly displayPercent = computed(() => {
-    const produced = this.kpiData.current() ?? 0;
-
+    const value = this.displayedValue() ?? 0;
     if (this.target() <= 0) return 0;
-
-    return Math.round((produced / this.target()) * 100);
+    return Math.round((value / this.target()) * 100);
   });
 
   readonly view = computed(() => {
-    const produced = this.kpiData.current();
-    const previousProduced = this.kpiData.previous();
-    const hasKpi = produced !== null;
+    const value = this.displayedValue();
+    const previousValue = this.previousValue();
+    const hasKpi = value !== null;
     const target = this.target();
     const percent = this.progressPercent();
     const displayPercent = this.displayPercent();
@@ -68,14 +75,18 @@ export class ProducedUnits extends BaseWidget {
 
     return {
       hasKpi,
-      produced,
-      previousProduced,
+      value,
+      previousValue,
+      previousLabel: this.previousLabel(),
       trend: resolvedTrend,
       target,
       percent,
       displayPercent,
       trendIcon,
       trendAlt,
+      title: this.dayFormatted()
+        ? `Units Produced ${this.dayFormatted()}`
+        : 'Units Produced'
     };
   });
 }

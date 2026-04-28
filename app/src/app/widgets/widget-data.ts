@@ -49,13 +49,24 @@ type Tag =
 
 export const WIDGET_DATA: Widget[] = [
   {
-    id: '1',
-    slug: 'produced-units',
-    name: 'Produced Units',
+    id: '1a',
+    slug: 'produced-units-today',
+    name: 'Produced Units (Today)',
     category: 'Live Production Data',
     preview: 'Widget Preview',
-    shortDescription: 'Shows the total number of units produced in the previous day\'s shift for a quick daily output snapshot.',
-    description: 'Displays the total number of units produced during the previous day\'s shift. Provides a quick snapshot of daily output performance, allowing teams to compare actual production against targets and identify any shortfalls early in the day.',
+    shortDescription: 'Shows today\'s total number of units produced and trend versus yesterday.',
+    description: 'Displays the total number of units produced today, compares it to yesterday and reports progress toward the daily target.',
+    img: 'produced-units.png',
+    tags: ['production', 'units']
+  },
+  {
+    id: '1b',
+    slug: 'produced-units-yesterday',
+    name: 'Produced Units (Yesterday)',
+    category: 'Live Production Data',
+    preview: 'Widget Preview',
+    shortDescription: 'Shows yesterday\'s total number of units produced and trend versus the day before.',
+    description: 'Displays the total number of units produced yesterday, compares it to the prior day and reports progress toward the daily target.',
     img: 'produced-units.png',
     tags: ['production', 'units']
   },

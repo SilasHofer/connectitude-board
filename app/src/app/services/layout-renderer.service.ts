@@ -45,6 +45,8 @@ export class LayoutRendererService {
   // Centralized component map - single source of truth
   readonly componentMap: Record<string, Type<any>> = {
     'produced-units': ProducedUnits,
+    'produced-units-today': ProducedUnits,
+    'produced-units-yesterday': ProducedUnits,
     'green-cross': GreenCross,
     'sqcdp': SqcdpOverviewComponent,
     // Backwards compatibility for older layouts
