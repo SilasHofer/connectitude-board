@@ -8,9 +8,9 @@ export class ProducedUnitsService {
   constructor(private http: HttpClient) {
   }
 
-  producedUnitsData(nodeId: Signal<number | undefined>) {
-    const current = this.producedUnits(nodeId, 1);
-    const previous = this.producedUnits(nodeId, 2);
+  producedUnitsData(nodeId: Signal<number | undefined>, daysAgo: Signal<number>) {
+    const current = this.producedUnits(nodeId, daysAgo);
+    const previous = this.producedUnits(nodeId, computed(() => daysAgo() + 1));
 
     const trend = computed<'up' | 'down' | 'neutral'>(() => {
       if (!current.hasValue() || !previous.hasValue()) {
@@ -34,7 +34,7 @@ export class ProducedUnitsService {
     return {current, previous, trend};
   }
 
-  producedUnits(nodeId: Signal<number | undefined>, daysAgo: number): HttpResourceRef<{
+  producedUnits(nodeId: Signal<number | undefined>, daysAgo: Signal<number>): HttpResourceRef<{
     producedUnits: number;
   } | undefined> {
     return httpResource<{ producedUnits: number; }>(() => {
@@ -42,7 +42,7 @@ export class ProducedUnitsService {
       if (currentNodeId === undefined) {
         return undefined;
       }
-      return `${ this.baseUrl }/producedunits?nodeid=${ currentNodeId }&daysago=${ daysAgo }`;
+      return `${ this.baseUrl }/producedunits?nodeid=${ currentNodeId }&daysago=${ daysAgo() }`;
     });
   }
 }

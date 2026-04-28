@@ -2,20 +2,22 @@
   @let vm = view();
 
   <div class="widget-header">
-    <h6 class="widget-title">Units Produced {{ vm.hasKpi ? dayFormatted() : day() }}</h6>
+    <h6 class="widget-title">{{ vm.title }}</h6>
     <p class="widget-trend"><img [src]="vm.trendIcon" [alt]="vm.trendAlt"/></p>
   </div>
 
   <div class="widget-body">
-    <p class="widget-text produced">
-      <span class="widget-value produced-value">{{ vm.produced ?? '-' }}</span>
+    <div class="widget-text produced">
+      <span class="widget-value produced-value">{{ vm.value ?? '-' }}</span>
       <span>Units</span>
-    </p>
-    <p class="widget-text target">
+    </div>
+
+    <div class="widget-text target">
       <span>Target</span>
       <span class="widget-value">{{ vm.target }}</span>
       <span>Units</span>
-    </p>
+    </div>
+
     <p-progressbar
       [value]="vm.percent"
       [showValue]="false"
