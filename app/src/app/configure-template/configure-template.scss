@@ -6,20 +6,14 @@
   gap: 8rem;
   margin: 4rem 4rem;
 
-  .widget-description {
-    max-width: 25rem;
-    line-height: 1.2rem;
-  }
+  > div:first-child {
+    flex: 0 0 auto;
 
-  .chip-holder {
-    display: flex;
-    flex-direction: row;
-    gap: 0.5rem;
-  }
-
-  #add-widget-btn {
-    margin-top: 2rem;
-    float: right;
+    .template-description {
+      max-width: 25rem;
+      line-height: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
   }
 }
 
@@ -38,6 +32,10 @@
   height: 15px;
   width: 15px;
   padding-right: 5px;
+}
+
+.template-name {
+  margin: 0 0 1rem 0;
 }
 
 .widget-image {
@@ -65,5 +63,60 @@
   img {
     height: 1em;
     width: 1em;
+  }
+}
+
+.widgets-section {
+  margin: 2rem 4rem;
+
+  h3 {
+    margin-bottom: 1.5rem;
+  }
+}
+
+.widget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.5rem;
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+.widget-card {
+  cursor: pointer;
+  border: 2px solid var(--surface-border);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  background: var(--surface-card);
+
+  .widget-preview {
+    aspect-ratio: 16/9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-ground);
+    font-size: 1.2rem;
+    color: var(--text-color-secondary);
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .widget-info {
+    padding: 1rem;
+
+    h4 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1rem;
+      color: var(--text-color);
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--text-color-secondary);
+    }
   }
 }
