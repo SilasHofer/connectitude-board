@@ -59,7 +59,7 @@ export class AddWidgetComponent implements OnInit {
       description: 'Pre-selected production dashboard with units output and calendar metrics for quality, cost and delivery.',
       tags: ['production', 'units', 'quality', 'cost', 'delivery'],
       widgets: [
-        { slug: 'produced-units', posX: 0, posY: 0, width: 4, height: 6 },
+        { slug: 'produced-units-yesterday', posX: 0, posY: 0, width: 4, height: 6 },
         { slug: 'calendar-quality', posX: 4, posY: 0, width: 5, height: 11 },
         { slug: 'calendar-cost', posX: 9, posY: 0, width: 5, height: 11 },
         { slug: 'calendar-delivery', posX: 14, posY: 0, width: 5, height: 11 }
@@ -81,7 +81,7 @@ export class AddWidgetComponent implements OnInit {
       tags: ['attendance', 'production', 'todo', 'safety', 'SQCDP'],
       widgets: [
         { slug: 'three-week-attendance', posX: 0, posY: 14, width: 15, height: 8 },
-        { slug: 'produced-units', posX: 15, posY: 15, width: 4, height: 5 },
+        { slug: 'produced-units-yesterday', posX: 15, posY: 15, width: 4, height: 5 },
         { slug: 'sqcdp', posX: 0, posY: 0, width: 20, height: 14 },
         { slug: 'todo', posX: 0, posY: 22, width: 20, height: 7 }
       ]

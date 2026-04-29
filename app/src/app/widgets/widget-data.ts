@@ -139,17 +139,6 @@ export const WIDGET_DATA: Widget[] = [
   },
   {
     id: '7',
-    slug: 'all-purpose',
-    name: 'All Purpose',
-    category: 'Live Production Data',
-    preview: 'Widget Preview',
-    shortDescription: 'Fully configurable widget that connects to any API endpoint to display custom production metrics.',
-    description: 'A flexible, fully configurable widget that connects to any API endpoint and displays any production metric of your choice. Designed for teams with unique data sources or custom KPIs, it allows you to define the data source, display format, and refresh interval to suit your specific operational needs.',
-    img: 'all-purpose.png',
-    tags: ['Live Production Data']
-  },
-  {
-    id: '8',
     slug: 'three-week-attendance',
     name: 'Three Week Attendance',
     category: 'Other',
@@ -160,7 +149,7 @@ export const WIDGET_DATA: Widget[] = [
     tags: ['attendance', 'people']
   },
   {
-    id: '9',
+    id: '8',
     slug: 'todo',
     name: 'Todo',
     category: 'Other',
@@ -171,7 +160,7 @@ export const WIDGET_DATA: Widget[] = [
     tags: ['todo', 'people']
   },
   {
-    id: '9a',
+    id: '9',
     slug: 'label-text-input',
     name: 'Label + Text Input',
     category: 'Other',

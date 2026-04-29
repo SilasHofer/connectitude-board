@@ -5,7 +5,7 @@ import { WidgetStateService } from '../../services/widget-state.service';
 import { WidgetLiveUpdatesService } from '../../services/widget-live-updates.service';
 import * as signalR from '@microsoft/signalr';
 
-type AttendanceStatus = 'present' | 'absent' | 'late' | 'holiday' | 'weekend';
+type AttendanceStatus = 'present' | 'absent' | 'sick' | 'late' | 'holiday' | 'weekend';
 
 interface AttendanceCell {
   date: Date;

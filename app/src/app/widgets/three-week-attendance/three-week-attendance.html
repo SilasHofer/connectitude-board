@@ -63,6 +63,10 @@
       <span>Absent</span>
     </div>
     <div class="legend-item">
+      <div class="legend-dot legend-dot--sick"></div>
+      <span>Sick</span>
+    </div>
+    <div class="legend-item">
       <div class="legend-dot legend-dot--late"></div>
       <span>Late</span>
     </div>
@@ -83,6 +87,7 @@
      [style.top.px]="popupPosition.y">
   <button class="status-btn status-btn--present" (click)="applyStatus('present')">Present</button>
   <button class="status-btn status-btn--absent" (click)="applyStatus('absent')">Absent</button>
+  <button class="status-btn status-btn--sick" (click)="applyStatus('sick')">Sick</button>
   <button class="status-btn status-btn--late" (click)="applyStatus('late')">Late</button>
   <button class="status-btn status-btn--holiday" (click)="applyStatus('holiday')">Holiday</button>
   <button class="status-btn status-btn--cancel" (click)="cancelSelection()">✕ Cancel</button>

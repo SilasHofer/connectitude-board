@@ -2,6 +2,9 @@ import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CommonModule, Location } from '@angular/common';
+import { ApiService, LayoutDto } from '../services/api.service';
+import { LayoutSelectionService } from '../services/layout-selection.service';
+import { OpenLayoutsService } from '../services/localstorage.service';
 import { PendingWidgetService } from '../services/pending-widget.service';
 import { WIDGET_DATA } from '../widgets/widget-data';
 
@@ -31,6 +34,9 @@ export class ConfigureTemplateComponent implements OnInit {
   private location = inject(Location);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private api = inject(ApiService);
+  private layoutSelection = inject(LayoutSelectionService);
+  private openLayoutsService = inject(OpenLayoutsService);
   private pendingWidgetService = inject(PendingWidgetService);
 
   template: WidgetTemplate | null = null;
@@ -42,7 +48,7 @@ export class ConfigureTemplateComponent implements OnInit {
       description: 'Pre-selected production dashboard with units output and calendar metrics for quality, cost and delivery.',
       tags: ['production', 'units', 'quality', 'cost', 'delivery'],
       widgets: [
-        { slug: 'produced-units', posX: 0, posY: 0, width: 4, height: 6 },
+        { slug: 'produced-units-yesterday', posX: 0, posY: 0, width: 4, height: 6 },
         { slug: 'calendar-quality', posX: 4, posY: 0, width: 5, height: 11 },
         { slug: 'calendar-cost', posX: 9, posY: 0, width: 5, height: 11 },
         { slug: 'calendar-delivery', posX: 14, posY: 0, width: 5, height: 11 }
@@ -64,7 +70,7 @@ export class ConfigureTemplateComponent implements OnInit {
       tags: ['attendance', 'production', 'todo', 'safety', 'SQCDP'],
       widgets: [
         { slug: 'three-week-attendance', posX: 0, posY: 14, width: 15, height: 8 },
-        { slug: 'produced-units', posX: 15, posY: 15, width: 4, height: 5 },
+        { slug: 'produced-units-yesterday', posX: 15, posY: 15, width: 4, height: 5 },
         { slug: 'sqcdp', posX: 0, posY: 0, width: 20, height: 14 },
         { slug: 'todo', posX: 0, posY: 22, width: 20, height: 7 }
       ]
@@ -92,23 +98,54 @@ export class ConfigureTemplateComponent implements OnInit {
   }
 
   configureAndAdd() {
-    if (this.template && this.template.widgets) {
-      this.template.widgets.forEach(widget => {
-        this.pendingWidgetService.enqueue({
-          componentType: widget.slug,
-          defaultW: widget.width,
-          defaultH: widget.height,
-          posX: widget.posX,
-          posY: widget.posY,
-        });
-      });
+    if (!this.template?.widgets?.length) {
+      this.router.navigate(['/dashboard']);
+      return;
     }
 
-    const lastLayoutId = this.pendingWidgetService.getLastLayoutId();
-    if (lastLayoutId) {
-      this.router.navigate(['/dashboard', lastLayoutId]);
-    } else {
-      this.router.navigate(['/dashboard']);
-    }
+    const selectedBoard = this.layoutSelection.getSelectedBoard();
+    const layoutName = this.buildLayoutName(this.template.name);
+    const payload: LayoutDto = {
+      name: layoutName,
+      displayName: layoutName,
+      boardIds: selectedBoard?.boardId ? [Number(selectedBoard.boardId)] : [],
+      widgets: [],
+    };
+
+    this.api.createLayout(payload).subscribe({
+      next: createdLayout => {
+        const layoutId = createdLayout.id?.toString();
+        if (!layoutId) {
+          this.router.navigate(['/dashboard']);
+          return;
+        }
+
+        this.pendingWidgetService.saveLastLayoutId(layoutId);
+        this.openLayoutsService.addLayout({
+          id: layoutId,
+          name: payload.displayName || payload.name
+        });
+        this.template?.widgets?.forEach(widget => {
+          this.pendingWidgetService.enqueue({
+            componentType: widget.slug,
+            defaultW: widget.width,
+            defaultH: widget.height,
+            posX: widget.posX,
+            posY: widget.posY,
+            layoutId,
+          });
+        });
+
+        this.router.navigate(['/dashboard', layoutId]);
+      },
+      error: error => {
+        console.error('Failed to create template layout', error);
+      }
+    });
+  }
+
+  private buildLayoutName(templateName: string): string {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    return `${templateName} - ${timestamp}`;
   }
 }

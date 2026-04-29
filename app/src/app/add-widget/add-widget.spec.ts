@@ -3,13 +3,10 @@ import { Router } from '@angular/router';
 import { provideRouter } from '@angular/router';
 
 import { AddWidgetComponent } from './add-widget';
-import { PendingWidgetService } from '../services/pending-widget.service';
-
 describe('AddWidgetComponent', () => {
   let component: AddWidgetComponent;
   let fixture: ComponentFixture<AddWidgetComponent>;
   let router: Router;
-  let pendingWidgetService: PendingWidgetService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -18,7 +15,6 @@ describe('AddWidgetComponent', () => {
     }).compileComponents();
 
     router = TestBed.inject(Router);
-    pendingWidgetService = TestBed.inject(PendingWidgetService);
     fixture = TestBed.createComponent(AddWidgetComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -107,123 +103,37 @@ describe('AddWidgetComponent', () => {
     expect(teamTasksTemplate?.widgets?.every(w => typeof w.posX === 'number' && typeof w.posY === 'number')).toBeTrue();
   });
 
-  it('should enqueue team tasks widgets and navigate to the dashboard when the template is chosen', () => {
+  it('should navigate to the template configuration when a template is chosen', () => {
     const teamTasksTemplate = component.templates.find(t => t.name === 'Team Tasks');
     expect(teamTasksTemplate).toBeDefined();
 
-    const enqueueSpy = spyOn(pendingWidgetService, 'enqueue').and.callThrough();
     const navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
 
     component.selectTemplate(teamTasksTemplate!);
 
-    expect(component.selectedTemplate).toBe('Team Tasks');
-    expect(enqueueSpy).toHaveBeenCalledTimes(3);
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'todo',
-      posX: 0,
-      posY: 0,
-      defaultW: 10,
-      defaultH: 4,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'three-week-attendance',
-      posX: 0,
-      posY: 4,
-      defaultW: 11,
-      defaultH: 7,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'five-s-custom-tasks',
-      posX: 11,
-      posY: 4,
-      defaultW: 9,
-      defaultH: 7,
-    }));
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/template', 'Team Tasks', 'configure']);
   });
 
-  it('should enqueue production overview widgets and navigate to the dashboard when the template is chosen', () => {
+  it('should navigate to the production overview configuration when the template is chosen', () => {
     const productionTemplate = component.templates.find(t => t.name === 'Production Overview');
     expect(productionTemplate).toBeDefined();
 
-    const enqueueSpy = spyOn(pendingWidgetService, 'enqueue').and.callThrough();
     const navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
 
     component.selectTemplate(productionTemplate!);
 
-    expect(component.selectedTemplate).toBe('Production Overview');
-    expect(enqueueSpy).toHaveBeenCalledTimes(4);
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'produced-units',
-      posX: 0,
-      posY: 0,
-      defaultW: 4,
-      defaultH: 5,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'calendar-quality',
-      posX: 4,
-      posY: 0,
-      defaultW: 4,
-      defaultH: 10,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'calendar-cost',
-      posX: 8,
-      posY: 0,
-      defaultW: 4,
-      defaultH: 10,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'calendar-delivery',
-      posX: 12,
-      posY: 0,
-      defaultW: 4,
-      defaultH: 10,
-    }));
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/template', 'Production Overview', 'configure']);
   });
 
-  it('should enqueue standup widgets and navigate to the dashboard when the standup template is chosen', () => {
+  it('should navigate to the standup configuration when the template is chosen', () => {
     const standupTemplate = component.templates.find(t => t.name === 'Standup Layout');
     expect(standupTemplate).toBeDefined();
 
-    const enqueueSpy = spyOn(pendingWidgetService, 'enqueue').and.callThrough();
     const navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
 
     component.selectTemplate(standupTemplate!);
 
-    expect(component.selectedTemplate).toBe('Standup Layout');
-    expect(enqueueSpy).toHaveBeenCalledTimes(4);
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'three-week-attendance',
-      posX: 0,
-      posY: 0,
-      defaultW: 13,
-      defaultH: 8,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'produced-units',
-      posX: 13,
-      posY: 0,
-      defaultW: 4,
-      defaultH: 5,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'sqcdp',
-      posX: 13,
-      posY: 5,
-      defaultW: 4,
-      defaultH: 8,
-    }));
-    expect(enqueueSpy).toHaveBeenCalledWith(jasmine.objectContaining({
-      componentType: 'todo',
-      posX: 0,
-      posY: 8,
-      defaultW: 10,
-      defaultH: 5,
-    }));
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/template', 'Standup Layout', 'configure']);
   });
 
   it('should reapply filters when tags change', () => {
