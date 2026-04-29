@@ -26,10 +26,8 @@
         class="template-card"
         (click)="selectTemplate(template)">
         <div class="template-preview">
-          <div class="template-loading" *ngIf="template.loading">Generating...</div>
-          <div class="template-error" *ngIf="template.error && !template.loading">Preview failed</div>
           <img
-            *ngIf="template.imageUrl && !template.loading && !template.error"
+            *ngIf="template.imageUrl"
             [src]="template.imageUrl"
             [alt]="template.name + ' preview'"
             class="template-preview-image"/>

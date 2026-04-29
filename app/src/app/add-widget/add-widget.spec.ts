@@ -66,6 +66,7 @@ describe('AddWidgetComponent', () => {
     const standupTemplate = component.templates.find(t => t.name === 'Standup Layout');
 
     expect(standupTemplate).toBeDefined();
+    expect(standupTemplate?.imageUrl).toBe('/widgets/standup layout.png');
     expect(standupTemplate?.widgets?.length).toBe(4);
     expect(standupTemplate?.widgets?.map(w => w.slug).sort()).toEqual([
       'produced-units',
@@ -80,6 +81,7 @@ describe('AddWidgetComponent', () => {
     const productionTemplate = component.templates.find(t => t.name === 'Production Overview');
 
     expect(productionTemplate).toBeDefined();
+    expect(productionTemplate?.imageUrl).toBe('/widgets/production overview.png');
     expect(productionTemplate?.widgets?.length).toBe(4);
     expect(productionTemplate?.widgets?.map(w => w.slug).sort()).toEqual([
       'calendar-cost',
@@ -94,6 +96,7 @@ describe('AddWidgetComponent', () => {
     const teamTasksTemplate = component.templates.find(t => t.name === 'Team Tasks');
 
     expect(teamTasksTemplate).toBeDefined();
+    expect(teamTasksTemplate?.imageUrl).toBe('/widgets/team tasks.png');
     expect(teamTasksTemplate?.widgets?.length).toBe(3);
     expect(teamTasksTemplate?.widgets?.map(w => w.slug).sort()).toEqual([
       'five-s-custom-tasks',
