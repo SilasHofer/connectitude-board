@@ -124,26 +124,6 @@
   box-shadow: 0 0 0 3px rgba($blue, 0.12);
 }
 
-.choose-layouts-btn {
-  border: none;
-  border-radius: 0.8rem;
-  background: $blue;
-  color: $white;
-  cursor: pointer;
-  font-size: 0.98rem;
-  font-weight: 600;
-  padding: 0.95rem 1.3rem;
-  white-space: nowrap;
-}
-
-.delete-board-btn {
-  border: none;
-  background: #d62828;
-  color: $white;
-  cursor: pointer;
-  height: 4vw;
-}
-
 .current-layouts {
   padding: 1.4rem 1.5rem 1.5rem;
   min-width: 28rem;
@@ -217,12 +197,7 @@
   font-size: 0.98rem;
 }
 
-.dialog-copy small {
-  color: $greyprogessbar;
-  font-size: 0.86rem;
-}
-
-.dialog-footer {
+::ng-deep .dialog-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -233,39 +208,6 @@
   color: $darkgrey;
   font-size: 0.92rem;
   font-weight: 600;
-}
-
-.dialog-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-:host ::ng-deep .board-layout-dialog {
-  .p-dialog {
-    border-radius: 1rem;
-    overflow: hidden;
-    box-shadow: 0 24px 60px rgba(16, 24, 40, 0.22);
-  }
-
-  .p-dialog-header {
-    background: #ffffff;
-    border-bottom: 1px solid rgba($dark-blue, 0.18);
-    color: $black;
-    padding: 1.2rem 1.5rem;
-  }
-
-  .p-dialog-title {
-    color: $black;
-    font-size: 1.5rem;
-    font-weight: 700;
-  }
-
-  .p-dialog-footer {
-    background: $white;
-    border-top: 1px solid rgba($dark-blue, 0.14);
-    padding: 1rem 1.5rem 1.25rem;
-  }
 }
 
 @media (max-width: 900px) {
@@ -279,10 +221,6 @@
     min-width: 0;
   }
 
-  .choose-layouts-btn {
-    width: 100%;
-  }
-
   .current-layouts,
   .settings-card {
     width: 100%;
@@ -293,11 +231,6 @@
   .dialog-footer {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .dialog-actions {
-    width: 100%;
-    justify-content: flex-end;
   }
 }
 
@@ -319,13 +252,11 @@
   &:hover {
     background: $white;
     color: $black;
-    border: 0px solid;
   }
 }
 }
 
  :host ::ng-deep .p-button-danger {
-  border: 1px solid ;
   font-size: 0.98rem;
   font-weight: 600;
   height: 4vh;
@@ -361,22 +292,6 @@
   }
 }
 
-:host ::ng-deep .choices .p-buttongroup {
-  display: inline-flex;
-  width: max-content;
-  max-width: 100%;
-}
-
-:host ::ng-deep .choices .p-buttongroup .p-button {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: max-content;
-}
-
-:host ::ng-deep .choices .p-buttongroup .p-button .p-button-label {
-  white-space: nowrap;
-}
-
 :host ::ng-deep .add-nav-btn {
   padding-top: 1rem;
   padding-bottom: 1rem;
@@ -396,32 +311,4 @@ button {
   border: none;
   cursor: pointer;
   background-color: $white;
-}
-
-.delete-permanently-row {
-  display: flex;
-  justify-content: flex-start;
-  margin-top: 4px;
-}
-
-.delete-permanently-link {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: var(--p-red-400);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  opacity: 0.75;
-
-  &:hover {
-    opacity: 1;
-    text-decoration: underline;
-  }
-
-  .pi {
-    font-size: 0.75rem;
-  }
 }
