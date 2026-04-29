@@ -1,4 +1,9 @@
-<a (click)="goBack()" class="back-btn"><img src="/icons/back.png" class="back" alt="back"> Back</a>
+<p-button 
+  icon="pi pi-chevron-left" 
+  (click)="goBack()"
+  class="back-btn" 
+  label="Back">
+</p-button>
 <div class="widget-details-holder">
   <div>
     <h2 class="template-name">{{ template?.name || 'Undefined Template' }}</h2>
@@ -6,7 +11,7 @@
 
     <button class="add-template-btn" (click)="configureAndAdd()">
       <img src="/icons/cross.png" alt="add">
-      Add
+      Add Template to New Layout
     </button>
   </div>
 </div>
@@ -14,16 +19,10 @@
 <div class="widgets-section">
   <h3>Included Widgets</h3>
   <div class="widget-grid">
-    <div
-      *ngFor="let widget of templateWidgets"
-      class="widget-card">
+    <div *ngFor="let widget of templateWidgets" class="widget-card">
 
       <div class="widget-preview">
-        <img
-          *ngIf="widget.img"
-          [src]="widget.img"
-          [alt]="widget.name + ' preview'"
-          class="preview-image"/>
+        <img *ngIf="widget.img" [src]="widget.img" [alt]="widget.name + ' preview'" class="preview-image" />
       </div>
 
       <div class="widget-info">

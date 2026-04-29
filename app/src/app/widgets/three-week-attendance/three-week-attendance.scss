@@ -3,6 +3,7 @@
 $green: #82C341;
 $yellow: #FFEE00;
 $red: #EF5350;
+$purple: #9881FF;
 $divider-width: 10px;
 $day-width: 28px;
 
@@ -218,6 +219,10 @@ repeat(var(--days-per-week), #{$day-width});
     background-color: $red;
   }
 
+    &--sick {
+    background-color: $purple;
+  }
+
   &--late {
     background-color: $yellow;
     color: $black;
@@ -315,6 +320,11 @@ repeat(var(--days-per-week), #{$day-width});
 .day-cell--absent,
 .legend-dot--absent {
   background-color: $red;
+}
+
+.day-cell--sick,
+.legend-dot--sick {
+  background-color: $purple;
 }
 
 .day-cell--late,
