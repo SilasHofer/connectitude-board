@@ -29,8 +29,7 @@
       </li>
     </ul>
 
-    <button class="rc-trigger-btn" (click)="openRemoteControl()" title="Remote Control">
-
+    <button class="rc-trigger-btn" (click)="toggleRemoteControl()" title="Remote Control">
       <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="2" width="6" height="6" rx="1"/>
@@ -58,7 +57,7 @@
     </button>
   </div>
 
-  @if (showQrOverlay()) {
+  @if (qrOverlayState.visible()) {
     <app-qr-overlay (closed)="closeRemoteControl()"></app-qr-overlay>
   }
 </nav>

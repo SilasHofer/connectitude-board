@@ -17,13 +17,13 @@
       <p-message severity="success" [text]="saveSuccess"/>
     </div>
   }
-<div class="page-header">
-  <p-button 
-  icon = "pi pi-chevron-left" 
-  routerLink="/select" 
-  class="back-btn" 
-  label="Back to Navigation">
-  </p-button>
+  <div class="page-header">
+    <p-button
+      icon = "pi pi-chevron-left"
+      routerLink="/select"
+      class="back-btn"
+      label="Back to Navigation">
+    </p-button>
 
     <p-button
       styleClass="delete-btn"
@@ -34,101 +34,101 @@
       (onClick)="openDeleteDialog()"
       size="large"
     ></p-button>
-</div>
-  
-  <div class="settings-content">
-       @if (board; as currentBoard) {
-    <section class="settings-shell">
-      <div class="settings-card">
-        <div class="settings-copy">
-          <span class="eyebrow">Current board</span>
-          <h1>{{ currentBoard.name }}</h1>
-          <div class="board-rename-row">
-            <input
-              class="board-rename-input"
-              type="text"
-              [value]="renameInput"
-              placeholder="Enter new board name"
-              (input)="renameInput = $any($event.target).value"
-            />
-            
-            <p-button
-              label="Rename board"
-              styleClass="add-nav-btn"
-              icon="pi pi-pencil"
-              variant="outlined"
-              severity="info"
-              [disabled]="!canRename"
-              (click)="renameBoard()"
-            ></p-button>
-
-          </div>
-          
-        </div>
-
-        <div class="settings-actions">
-
-        </div>
-      </div>
-
-      <section class="current-layouts">
-        <div class="section-head">
-          <h2>Included layouts</h2>
-          <span class="count">{{ currentLayouts.length }}</span>
-        </div>
-
-        @if (currentLayouts.length > 0) {
-          <div class="layout-chip-list">
-            @for (layout of currentLayouts; track layout.id) {
-              <div class="layout-chip">{{ layout.displayName }}</div>
-            }
-          </div>
-        } @else {
-          <div class="empty-state">
-            No layouts have been added to this board yet.
-          </div>
-        }
-      </section>
-    </section>
-  } @else if (isLoading) {
-    <div class="loading-state">Loading board settings...</div>
-  }
   </div>
- 
+
+  <div class="settings-content">
+    @if (board; as currentBoard) {
+      <section class="settings-shell">
+        <div class="settings-card">
+          <div class="settings-copy">
+            <span class="eyebrow">Current board</span>
+            <h1>{{ currentBoard.name }}</h1>
+            <div class="board-rename-row">
+              <input
+                class="board-rename-input"
+                type="text"
+                [value]="renameInput"
+                placeholder="Enter new board name"
+                (input)="renameInput = $any($event.target).value"
+              />
+
+              <p-button
+                label="Rename board"
+                styleClass="add-nav-btn"
+                icon="pi pi-pencil"
+                variant="outlined"
+                severity="info"
+                [disabled]="!canRename"
+                (click)="renameBoard()"
+              ></p-button>
+
+            </div>
+
+          </div>
+
+          <div class="settings-actions">
+
+          </div>
+        </div>
+
+        <section class="current-layouts">
+          <div class="section-head">
+            <h2>Included layouts</h2>
+            <span class="count">{{ currentLayouts.length }}</span>
+          </div>
+
+          @if (currentLayouts.length > 0) {
+            <div class="layout-chip-list">
+              @for (layout of currentLayouts; track layout.id) {
+                <div class="layout-chip">{{ layout.displayName }}</div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state">
+              No layouts have been added to this board yet.
+            </div>
+          }
+        </section>
+      </section>
+    } @else if (isLoading) {
+      <div class="loading-state">Loading board settings...</div>
+    }
+  </div>
+
 
   <div class="selection-summary">
-          @if (selectedPreviewCount > 0) {
-            {{ selectedPreviewCount }} selected
-          } @else {
-            Select layouts to save
-          }
-        </div>
-
-      <div class="dialog-copy">
-      <p>Select one or more layouts to save into this board.</p>
-    </div>
-    @if (!isLoading && board) {
-      <app-layout-preview
-        [selectionMode]="'multi'"
-        [providedLayouts]="modalLayouts" 
-        [selectedLayoutIds]="selectedLayoutIds"
-        (selectedLayoutIdsChange)="onSelectedLayoutIdsChange($event)">
-      </app-layout-preview>
-    } @else if (isLoading) {
-      <p>Laddar förhandsvisningar...</p>
+    @if (selectedPreviewCount > 0) {
+      {{ selectedPreviewCount }} selected
+    } @else {
+      Select layouts to save
     }
+  </div>
 
-        <!-- <div class="dialog-actions">
-          <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeLayoutDialog()"></button>
-          <button
-            pButton
-            type="button"
-            label="Confirm Save"
-            [disabled]="saveDisabled"
-            (click)="confirmSaveLayouts()">
-          </button>
-        </div> -->
-     <div class="choices">
+  <div class="dialog-copy">
+    <p>Select one or more layouts to save into this board.</p>
+  </div>
+  @if (!isLoading && board) {
+    <app-layout-preview
+      [selectionMode]="'multi'"
+      [providedLayouts]="modalLayouts"
+      [selectedLayoutIds]="selectedLayoutIds"
+      (selectedLayoutIdsChange)="onSelectedLayoutIdsChange($event)">
+    </app-layout-preview>
+  } @else if (isLoading) {
+    <p>Laddar förhandsvisningar...</p>
+  }
+
+  <!-- <div class="dialog-actions">
+    <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeLayoutDialog()"></button>
+    <button
+      pButton
+      type="button"
+      label="Confirm Save"
+      [disabled]="saveDisabled"
+      (click)="confirmSaveLayouts()">
+    </button>
+  </div> -->
+  <div class="choices">
     <p-button
       styleClass="cancel-btn"
       label="Cancel"
@@ -149,31 +149,6 @@
       size="large"
     ></p-button>
   </div>
-  <!-- <p-dialog
-    header="Choose Layouts"
-    [(visible)]="dialogVisible"
-    [modal]="true"
-    [style]="{ width: '58vw', maxWidth: '980px' }"
-    [contentStyle]="{ padding: '1.5rem 2rem 2rem', overflow: 'auto' }"
-    styleClass="board-layout-dialog"
-    [dismissableMask]="true"
-    [closable]="true"
-    [closeOnEscape]="true"
-    (onHide)="closeLayoutDialog()">
-
-
-
-
-
-    <ng-template pTemplate="footer">
-      <div class="dialog-footer">
-        
-
-
-      </div>
-    </ng-template>
-  </p-dialog> -->
-
   <p-dialog
     header="Delete board"
     [(visible)]="deleteDialogVisible"
@@ -213,15 +188,6 @@
           ></p-button>
         </div>
         <div class="dialog-actions">
-          <!-- <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeDeleteDialog()"></button>
-          <button
-            pButton
-            type="button"
-            label="Delete board"
-            class="p-button-danger"
-            [disabled]="isDeleting"
-            (click)="confirmDeleteBoard()">
-          </button> -->
         </div>
       </div>
     </ng-template>

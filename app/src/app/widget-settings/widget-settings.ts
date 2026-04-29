@@ -170,9 +170,6 @@ export class WidgetSettings implements OnInit, AfterViewInit, OnDestroy {
 
   private previewRef?: ComponentRef<any>;
 
-  popupVisible = false;
-  popupPosition = {x: 0, y: 0};
-
   goBack() {
     this.location.back();
   }

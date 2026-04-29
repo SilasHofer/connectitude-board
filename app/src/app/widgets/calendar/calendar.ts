@@ -23,7 +23,6 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
   }`]
 })
 export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
-
   private static readonly EMPTY_VALUE = '' as const;
 
   @Input() type: string = "Default Calendar";
@@ -344,10 +343,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     this.saveToApi();
   }
 
-  isSelectedDay(day: number): boolean {
-    return day === this.today.getDate() && this.currentMonth === this.today.getMonth() && this.currentYear === this.today.getFullYear();
-  }
-
   onDayClick(day: number, event: MouseEvent) {
     if (this.useApi) return;
 
@@ -445,33 +440,6 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
     return luminance > 0.5 ? '#000000' : '#ffffff';
   }
 
-  private appendAiCommentIfNeeded(): void {
-    const text = this.aiComment?.trim();
-    if (!text) return;
-
-    const dayKey = this.getDateKey(this.today.getDate());
-    const column = this.commentBoard.columns[0];
-
-    const exists = column.tasks.some(task =>
-      task.dayKey === dayKey &&
-      task.title.trim().toLowerCase() === text.toLowerCase()
-    );
-
-    if (exists) return;
-
-    const newTask = {
-      id: `ai-comment-${ Date.now() }`,
-      title: text,
-      description: '',
-      dayKey,
-      order: column.tasks.length,
-      createdAt: new Date(),
-    };
-
-    column.tasks.push(newTask);
-    this.onCommentBoardChange(this.commentBoard);
-  }
-
   private syncProductionDataComments(tasks: CommentTask[]): void {
     const nextData: Record<string, { value: number | ''; comments: CommentTask[] }> = {};
 
@@ -502,19 +470,9 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private syncCommentBoardFromProductionData(): void {
-    const tasks = Object.values(this.productionData)
+    this.commentBoard.columns[0].tasks = Object.values(this.productionData)
       .flatMap(entry => entry.comments || [])
       .sort((b, a) => a.dayKey.localeCompare(b.dayKey));
-    this.commentBoard.columns[0].tasks = tasks;
-  }
-
-  private normalizeValue(rawValue: unknown): number | '' {
-    if (rawValue === '' || rawValue === null || rawValue === undefined) {
-      return CalendarComponent.EMPTY_VALUE;
-    }
-
-    const numeric = Number(rawValue);
-    return Number.isFinite(numeric) ? numeric : CalendarComponent.EMPTY_VALUE;
   }
 
   getCommentCount(day: number): number {
@@ -533,7 +491,4 @@ export class CalendarComponent implements OnInit, OnChanges, OnDestroy {
   onDocumentClick() {
     this.commentPopupVisible = false;
   }
-}
-
-export class Calendar {
 }

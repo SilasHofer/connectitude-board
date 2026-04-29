@@ -1,4 +1,4 @@
-import {Component, HostListener, Input, OnDestroy, OnInit} from '@angular/core';
+import { Component, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CommentBoard, CommentBoardComponent, CommentTask } from '../../components/comment-board/comment-board';
 import { WidgetStateService } from '../../services/widget-state.service';
@@ -287,10 +287,9 @@ export class GreenCross implements OnInit, OnDestroy {
   }
 
   private syncCommentBoardFromProductionData(): void {
-    const tasks = Object.values(this.productionData)
+    this.commentBoard.columns[0].tasks = Object.values(this.productionData)
       .flatMap(entry => entry.comments || [])
       .sort((a, b) => a.dayKey.localeCompare(b.dayKey));
-    this.commentBoard.columns[0].tasks = tasks;
   }
 
   private appendAiCommentIfNeeded(): void {

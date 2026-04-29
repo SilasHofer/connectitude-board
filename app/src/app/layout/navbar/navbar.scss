@@ -6,7 +6,7 @@
 }
 
 .current-board {
-  color: #004a7c;
+  color: $stop-dark-blue;
   text-decoration: none;
   font-weight: 600;
   line-height: 1.1;
@@ -91,6 +91,17 @@
   overflow: visible;
 }
 
+.layout-chip:has(.layout-link.active) {
+  border: 2px solid $blue;
+  background: rgba($blue, 0.12);
+  box-shadow: 0 0 0 3px rgba($blue, 0.1);
+}
+
+.layout-chip:has(.layout-link.active) .layout-link {
+  font-weight: 600;
+}
+
+
 .layout-link {
   color: #004a7c;
   text-decoration: none;
@@ -126,11 +137,10 @@
   padding: 0;
   flex-shrink: 0;
   transition: background-color 0.15s ease, color 0.15s ease;
-}
 
-.layout-remove:hover {
-  background: $lighter-blue;
-  color: $black;
+  &:hover {
+    color: $red;
+  }
 }
 
 .add-chip {
@@ -156,12 +166,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
 
-.layout-add:hover {
-  background-color: #1386d4;
-}
+  &:hover {
+    background-color: #1386d4;
 
+  }
+}
 
 .logo-img {
   width: 55px;
@@ -180,11 +190,10 @@
 .rc-trigger-btn {
   margin-right: 12px;
   background: none;
-  border: 1px solid #ccc;
+  border: 1px solid $blue;
   border-radius: 6px;
   padding: 6px 8px;
   cursor: pointer;
-  color: #555;
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -192,8 +201,8 @@
 
   &:hover {
     background: #e8f4fc;
-    border-color: #4BAEE2;
-    color: #4BAEE2;
+    border-color: $dark-blue;
+    color: $dark-blue;
   }
 }
 
@@ -257,7 +266,7 @@
 
 /* Visual feedback on remotely-dragged widget */
 .rc-dragging {
-  outline: 3px dashed #4BAEE2 !important;
+  outline: 3px dashed $dark-blue !important;
   outline-offset: 2px;
   opacity: 0.85;
   z-index: 1000 !important;
@@ -271,24 +280,6 @@
   z-index: 1000 !important;
 }
 
-.nav-actions {
-  margin-left: auto;
-  margin-right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .rc-trigger-btn + .rc-trigger-btn {
   margin-left: 0;
-}
-
-.layout-chip:has(.layout-link.active) {
-  border: 2px solid $blue;
-  background: rgba($blue, 0.12);
-  box-shadow: 0 0 0 3px rgba($blue, 0.1);
-}
-
-.layout-chip:has(.layout-link.active) .layout-link {
-  font-weight: 600;
 }

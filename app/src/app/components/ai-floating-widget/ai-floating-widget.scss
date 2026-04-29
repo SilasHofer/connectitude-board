@@ -5,11 +5,11 @@
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 9998; // just below QR (z 9999) so QR wins if they touch
+  z-index: 9998;
   transition: right 0.25s ease, bottom 0.25s ease;
 
   &.qr-visible {
-    right: 200px; // leaves ~180px for the QR panel (150px canvas + padding + gap)
+    right: 200px;
 
     @media (max-width: 640px) {
       right: 20px;
@@ -21,13 +21,13 @@
 // ── Resting: circle ──────────────────────────────────────
 .widget-circle {
   position: relative;
-  isolation: isolate; // local stacking context so the halo sits behind the button
+  isolation: isolate;
   width: 56px;
   height: 56px;
   border-radius: 50%;
   border: none;
   background: $dark-blue;
-  color: #fff;
+  color: $white;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -44,12 +44,12 @@
     inset: 0;
     border-radius: 50%;
     background: conic-gradient(
-      from 0deg,
-      $dark-blue,
-      #8b5cf6,
-      $dark-blue,
-      color.adjust($dark-blue, $lightness: -10%),
-      $dark-blue
+        from 0deg,
+        $dark-blue,
+        #8b5cf6,
+        $dark-blue,
+        color.adjust($dark-blue, $lightness: -10%),
+        $dark-blue
     );
     z-index: -1;
     pointer-events: none;
@@ -63,13 +63,13 @@
     font-size: 21px;
     letter-spacing: -0.5px;
     line-height: 1;
-    color: #fff;
+    color: $white;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
 
   .widget-circle-sparkle {
     position: absolute;
-    fill: #fff;
+    fill: $white;
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
 
     &--small {
@@ -93,7 +93,9 @@
     box-shadow: 0 6px 20px rgba($dark-blue, 0.45);
   }
 
-  &:active { transform: scale(0.95); }
+  &:active {
+    transform: scale(0.95);
+  }
 
   &:disabled {
     opacity: 0.5;
@@ -105,10 +107,10 @@
 .widget-toast {
   position: absolute;
   bottom: 0;
-  right: 72px;        // 56px circle + 16px gap
-  width: 280px;       // explicit so shrink-to-fit can't collapse it vertically
+  right: 72px;
+  width: 280px;
   padding: 12px 14px;
-  background: #fff;
+  background: $white;
   color: #333;
   border: 1px solid #e2e6eb;
   border-radius: 12px;
@@ -143,18 +145,22 @@
     border-radius: 2px;
   }
 
-  &:hover { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08); }
+  &:hover {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
 
   &.success {
     background: #e8f5e9;
     border-color: #a5d6a7;
     color: #2e7d32;
   }
+
   &.clarify {
     background: #fff8e1;
     border-color: #ffe082;
     color: #7a5100;
   }
+
   &.error {
     background: #fce4ec;
     border-color: #ef9a9a;
@@ -163,18 +169,36 @@
 }
 
 @keyframes toast-pop-in {
-  from { opacity: 0; transform: translateX(16px) scale(0.9); }
-  to   { opacity: 1; transform: translateX(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateX(16px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 @keyframes toast-pop-out {
-  from { opacity: 1; transform: translateX(0) scale(1); }
-  to   { opacity: 0; transform: translateX(10px) scale(0.95); }
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(10px) scale(0.95);
+  }
 }
 
 @keyframes response-fade-in {
-  from { opacity: 0; transform: translateY(-2px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 480px) {
@@ -198,13 +222,27 @@
   animation: cardIn 0.15s ease-out;
 }
 
-.mode-text .widget-card { width: 320px; }
-.mode-examples .widget-card { width: 360px; }
-.mode-voice .widget-card { width: 260px; }
+.mode-text .widget-card {
+  width: 320px;
+}
+
+.mode-examples .widget-card {
+  width: 360px;
+}
+
+.mode-voice .widget-card {
+  width: 260px;
+}
 
 @keyframes cardIn {
-  from { opacity: 0; transform: translateY(10px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 // Tabs
@@ -268,7 +306,9 @@
   margin-left: 2px;
   transition: background 0.15s, color 0.15s;
 
-  i.pi { font-size: 15px; }
+  i.pi {
+    font-size: 15px;
+  }
 
   &:hover {
     background: #f5f5f5;
@@ -309,8 +349,12 @@
 }
 
 @keyframes hint-arrow {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-4px); }
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
 }
 
 // ── Voice mode ────────────────────────────────────────────
@@ -363,12 +407,19 @@
     animation: pulse-ring 1.3s ease-in-out infinite;
   }
 
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 @keyframes pulse-ring {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 83, 80, 0.55); }
-  50% { box-shadow: 0 0 0 14px rgba(239, 83, 80, 0); }
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 83, 80, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(239, 83, 80, 0);
+  }
 }
 
 .transcribe-status {
@@ -429,7 +480,9 @@
   outline: none;
   transition: border-color 0.2s;
 
-  &:focus { border-color: $dark-blue; }
+  &:focus {
+    border-color: $dark-blue;
+  }
 
   &:disabled {
     opacity: 0.6;
@@ -456,7 +509,9 @@
   cursor: pointer;
   transition: background 0.2s, box-shadow 0.2s;
 
-  i.pi { font-size: 14px; }
+  i.pi {
+    font-size: 14px;
+  }
 
   &:hover:not(:disabled) {
     background: color.adjust($dark-blue, $lightness: -8%);
@@ -479,9 +534,18 @@
   padding: 2px 4px 2px 0;
 
   // subtle scrollbar
-  &::-webkit-scrollbar { width: 6px; }
-  &::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
-  &::-webkit-scrollbar-thumb:hover { background: #aaa; }
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #aaa;
+  }
 }
 
 .ex-cat-name {
@@ -516,7 +580,9 @@
     border-color: $dark-blue;
   }
 
-  &:active:not(:disabled) { transform: scale(0.96); }
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
 
   &:disabled {
     background: #f5f5f5;
@@ -542,7 +608,11 @@
   }
 }
 
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 // ── Response banner ───────────────────────────────────────
 .widget-response {
@@ -572,12 +642,30 @@
     display: flex;
     align-items: center;
 
-    i.pi { font-size: 11px; }
+    i.pi {
+      font-size: 11px;
+    }
 
-    &:hover { opacity: 1; }
+    &:hover {
+      opacity: 1;
+    }
   }
 
-  &.success { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
-  &.clarify { background: #fff8e1; color: #f57f17; border-color: #ffe082; }
-  &.error { background: #fce4ec; color: #c62828; border-color: #ef9a9a; }
+  &.success {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border-color: #a5d6a7;
+  }
+
+  &.clarify {
+    background: #fff8e1;
+    color: #f57f17;
+    border-color: #ffe082;
+  }
+
+  &.error {
+    background: #fce4ec;
+    color: #c62828;
+    border-color: #ef9a9a;
+  }
 }

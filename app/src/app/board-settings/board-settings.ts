@@ -273,13 +273,13 @@ private fetchBoardSettings(boardId: number, preserveMessage = false): void {
   this.loadError = false;
   this.board = null;
   this.availableLayouts = [];
-  this.selectedLayoutIds = []; // Nollställ i början
+  this.selectedLayoutIds = [];
 
   if (!preserveMessage) {
     this.saveError = '';
     this.saveSuccess = '';
   }
-  
+
 
   forkJoin({
     board: this.api.getNodeByTypeAndId<BoardNode>('board', boardId),
@@ -289,10 +289,9 @@ private fetchBoardSettings(boardId: number, preserveMessage = false): void {
       this.board = board;
       this.renameInput = board.name;
       this.availableLayouts = layouts;
-      
-      // FIX: Initiera valda layouts direkt när datan har landat
+
       this.selectedLayoutIds = board.layouts.map(l => l.id);
-      
+
       this.layoutSelection.setSelectedBoard({ id: String(board.id), name: board.name });
       this.isLoading = false;
     },
@@ -301,7 +300,7 @@ private fetchBoardSettings(boardId: number, preserveMessage = false): void {
       this.loadError = true;
     },
   });
-  
+
 }
 
   private redirectToSelectedBoard(): void {

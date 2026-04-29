@@ -40,15 +40,6 @@ interface WidgetConfig {
   isLocked?: boolean;
 }
 
-interface DashboardLayoutDto {
-    id?: number;
-    name: string;
-    displayName?: string;
-    boardIds?: number[];
-    widgets: WidgetConfig[];
-    widgetCalendarDataBatch?: WidgetCalendarDataBatchDto[];
-  }
-
 interface DashboardLayout {
   widgets: WidgetConfig[];
   name?: string;
@@ -74,7 +65,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private isRebuilding = false;
   private suppressNextLayoutUpdate = false;
   editMode = true;
-  //NEWER MERGE THIS AS TRUE IN DEV
   showLayoutControls = false;
   aiLoading = false;
   aiLastResponse: AiCommandResponse | null = null;
@@ -757,21 +747,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-
-  private toLayoutWidgetDto(widget: WidgetConfig): LayoutWidgetDto {
-    const sanitizedInputs = this.sanitizeWidgetInputs(widget.inputs);
-    const aiComment = sanitizedInputs?.['aiComment'];
-    return {
-      type: widget.componentType ?? null,
-      posX: widget.x,
-      posY: widget.y,
-      width: widget.w,
-      height: widget.h,
-      comment: typeof aiComment === 'string' ? aiComment : null,
-      inputs: sanitizedInputs,
-    };
-  }
-
   private applyRemoteLayout(layout: LayoutDto, layoutIdOverride?: string): void {
     const effectiveLayoutId = layoutIdOverride
       ?? layout.id?.toString()
@@ -959,17 +934,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.applyRemoteLayout(layout);
   }
 
-  private compareLayoutIds(a: string, b: string): number {
-    const aNum = Number(a);
-    const bNum = Number(b);
-
-    if (Number.isFinite(aNum) && Number.isFinite(bNum)) {
-      return aNum - bNum;
-    }
-
-    return a.localeCompare(b);
-  }
-
   private readStore(): LayoutStore {
     try {
       return JSON.parse(localStorage.getItem(this.STORAGE_KEY) || '{}');
@@ -980,21 +944,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
   private writeStore(store: LayoutStore) {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(store));
-  }
-
-  private sanitizeWidgetInputs(inputs?: Record<string, any>): Record<string, any> | undefined {
-    if (!inputs) {
-      return undefined;
-    }
-
-    return Object.entries(inputs).reduce<Record<string, any>>((acc, [key, value]) => {
-      if (key === 'layoutId' || key === 'widgetInstanceId' || value === undefined) {
-        return acc;
-      }
-
-      acc[key] = value;
-      return acc;
-    }, {});
   }
 
   private augmentWidgetInputs(inputs: Record<string, any>, layoutId: string | null, widgetId: string): Record<string, any> {
@@ -1109,7 +1058,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     const meta = this.widgetMetadata[this.selectedWidgetType];
     const commentToggle = meta?.defaultInputs?.commentToggle ?? false;
     const widgetId = `widget-${this.widgetCounter++}`;
-    const baseInputs = this.widgetMetadata[this.selectedWidgetType]?.defaultInputs || {};
     const newWidget: WidgetConfig = {
       id: widgetId,
       x: 0,
@@ -1250,7 +1198,6 @@ ATTENDANCE_CONTEXT:
   }
 
   selectWidget(id: string) {
-
     if (this.grid?.opts.staticGrid) {
       return;
     }
@@ -1323,21 +1270,10 @@ ATTENDANCE_CONTEXT:
   }
 
   private isPointerOverTrash(event: Event): boolean {
-    const trash = document.getElementById('widget-trash');
-    if (!trash) return false;
-
     const mouseEvent = event as MouseEvent;
-    if (typeof mouseEvent.clientX !== 'number' || typeof mouseEvent.clientY !== 'number') {
-      return false;
-    }
-
-    const rect = trash.getBoundingClientRect();
-    return mouseEvent.clientX >= rect.left
-      && mouseEvent.clientX <= rect.right
-      && mouseEvent.clientY >= rect.top
-      && mouseEvent.clientY <= rect.bottom;
+    return document.elementFromPoint(mouseEvent.clientX, mouseEvent.clientY)
+      ?.closest('#widget-trash') != null;
   }
-
 
   toggleLockAllWidgets() {
 

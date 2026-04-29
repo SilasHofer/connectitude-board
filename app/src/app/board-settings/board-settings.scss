@@ -47,7 +47,7 @@
   justify-content: start;
 }
 
-.page-header{
+.page-header {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -136,13 +136,6 @@
   white-space: nowrap;
 }
 
-.settings-actions {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
 .delete-board-btn {
   border: none;
   background: #d62828;
@@ -194,7 +187,7 @@
   background-color: #f0f8ff;
   color: #004a7c;
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.1;
   min-height: 28px;
   max-width: 140px;
@@ -268,9 +261,8 @@
     font-weight: 700;
   }
 
-
   .p-dialog-footer {
-    background: #ffffff;
+    background: $white;
     border-top: 1px solid rgba($dark-blue, 0.14);
     padding: 1rem 1.5rem 1.25rem;
   }

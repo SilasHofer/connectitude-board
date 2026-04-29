@@ -16,10 +16,8 @@ import {
   AuditItem,
   TaskDefinition,
   FiveSCategory,
-  createDefaultFiveSCustomBoard,
 } from '../five-s-custom-tasks/five-s';
 
-// Re-export so existing imports don't break
 export type { FiveSBoard, AuditItem, TaskDefinition, FiveSCategory };
 
 enum DialogMode {
@@ -188,10 +186,6 @@ export class FiveS extends BaseWidget implements OnInit, OnDestroy {
     return tasks
       .filter(task => task.category === category)
       .sort((a, b) => a.order - b.order);
-  }
-
-  getCategoryLabel(category: FiveSCategory): string {
-    return this.categories.find(c => c.key === category)?.label || category;
   }
 
   hasTasksInCategory(category: FiveSCategory, item?: AuditItem): boolean {

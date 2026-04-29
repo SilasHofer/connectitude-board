@@ -29,11 +29,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
 
   editingItem: any = null;
 
-
   private selectionSub!: Subscription;
   isLoading = true;
   loadError = false;
-
 
   private hasLoadedTree = false;
 
