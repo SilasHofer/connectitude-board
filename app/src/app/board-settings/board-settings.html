@@ -65,10 +65,6 @@
             </div>
 
           </div>
-
-          <div class="settings-actions">
-
-          </div>
         </div>
 
         <section class="current-layouts">
@@ -95,15 +91,6 @@
     }
   </div>
 
-
-  <div class="selection-summary">
-    @if (selectedPreviewCount > 0) {
-      {{ selectedPreviewCount }} selected
-    } @else {
-      Select layouts to save
-    }
-  </div>
-
   <div class="dialog-copy">
     <p>Select one or more layouts to save into this board.</p>
   </div>
@@ -115,19 +102,9 @@
       (selectedLayoutIdsChange)="onSelectedLayoutIdsChange($event)">
     </app-layout-preview>
   } @else if (isLoading) {
-    <p>Laddar förhandsvisningar...</p>
+    <p>Loading Previews...</p>
   }
 
-  <!-- <div class="dialog-actions">
-    <button pButton type="button" label="Cancel" class="p-button-text" (click)="closeLayoutDialog()"></button>
-    <button
-      pButton
-      type="button"
-      label="Confirm Save"
-      [disabled]="saveDisabled"
-      (click)="confirmSaveLayouts()">
-    </button>
-  </div> -->
   <div class="choices">
     <p-button
       styleClass="cancel-btn"
@@ -135,7 +112,6 @@
       icon="pi pi-times"
       severity="secondary"
       variant="outlined"
-      (onClick)="closeLayoutDialog()"
       size="large"
     ></p-button>
     <p-button
@@ -186,8 +162,6 @@
             (onClick)="confirmDeleteBoard()"
             size="large"
           ></p-button>
-        </div>
-        <div class="dialog-actions">
         </div>
       </div>
     </ng-template>

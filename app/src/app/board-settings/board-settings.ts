@@ -32,7 +32,6 @@ export class BoardSettings implements OnInit {
   isLoading = false;
   loadError = false;
   isSaving = false;
-  dialogVisible = false;
   deleteDialogVisible = false;
   isDeleting = false;
   saveError = '';
@@ -112,10 +111,6 @@ export class BoardSettings implements OnInit {
     );
   }
 
-  get selectedPreviewCount(): number {
-    return this.selectedLayoutIds.length;
-  }
-
   get saveDisabled(): boolean {
     if (this.isSaving) {
       return true;
@@ -132,18 +127,6 @@ export class BoardSettings implements OnInit {
     }
 
     return true;
-  }
-
-  openLayoutDialog(): void {
-    this.selectedLayoutIds = [...this.currentLayoutIds];
-    this.saveError = '';
-    this.saveSuccess = '';
-    this.dialogVisible = true;
-  }
-
-  closeLayoutDialog(): void {
-    this.dialogVisible = false;
-    this.selectedLayoutIds = [];
   }
 
   retryLoad(): void {
@@ -194,9 +177,8 @@ export class BoardSettings implements OnInit {
           const boardId = this.board!.id;
 
           this.isSaving = false;
-          this.dialogVisible = false;
           this.saveSuccess = 'Board layouts updated.';
-          this.fetchBoardSettings(boardId, true); 
+          this.fetchBoardSettings(boardId, true);
           this.router.navigate(['/select']);
         },
         error: (error: unknown) => {
