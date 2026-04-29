@@ -5,13 +5,16 @@ using Xunit;
 
 public class CalculationServiceTests
 {
-      private readonly CalculationService _svc =
+    private readonly CalculationService _svc =
         new CalculationService(NullLogger<CalculationService>.Instance);
 
     private static Dictionary<string, double> AsDict(string json)
         => JsonSerializer.Deserialize<Dictionary<string, double>>(json)!;
 
-// Tests for CaluculateQuality
+    /// <summary>
+    /// Tests for the CaluculateQuality method - calculates product quality based on produced units and waste.
+    /// Quality = ((producedUnits - waste) / producedUnits) * 100
+    /// </summary>
     [Fact]
     public void CaluculateQuality_Returns_Expected_Percentage()
     {
