@@ -1,12 +1,11 @@
 import { Component, effect, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive} from '@angular/router';
+import { Router, RouterLink, RouterLinkActive} from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayoutRegistryService } from '../../services/layout-registry.service';
 import { LayoutActionsService } from '../../services/layout-actions.service';
 import { LayoutSelectionService } from '../../services/layout-selection.service';
 import { PermissionService } from '../../services/permission.service';
-import { APP_PERMISSIONS } from '../../services/permissions';
 import { FormsModule } from '@angular/forms';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { QrOverlayComponent } from '../../features/remote-control/qr-overlay/qr-overlay.component';
@@ -14,7 +13,6 @@ import { BoardRemoteHandlerService } from '../../features/remote-control/service
 import { RemoteSessionService } from '../../features/remote-control/services/remote-session.service';
 import { OpenLayoutsService } from '../../services/localstorage.service';
 import { QrOverlayStateService } from '../../services/qr-overlay-state.service';
-import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-navbar',
@@ -24,27 +22,22 @@ import { filter } from 'rxjs/operators';
   styleUrls: ['./navbar.scss'],
 })
 export class Navbar implements OnInit, OnDestroy {
-
   registry = inject(LayoutRegistryService);
   router = inject(Router);
   private boardHandler = inject(BoardRemoteHandlerService);
   private sessionService = inject(RemoteSessionService);
   private openLayoutsService = inject(OpenLayoutsService);
+  protected qrOverlayState = inject(QrOverlayStateService);
   private layoutSelectionService = inject(LayoutSelectionService);
-  private qrOverlayState = inject(QrOverlayStateService);
   openLayouts: { id: string; name: string }[] = [];
   permissions = inject(PermissionService);
-  protected readonly appPermissions = APP_PERMISSIONS;
 
-  showQrOverlay = signal(true);
-  private syncQrState = effect(() => this.qrOverlayState.visible.set(this.showQrOverlay()));
   remoteActive = signal(false);
   cursorX = signal(0.5);
   cursorY = signal(0.5);
   showClickRipple = signal(false);
   currentBoardName = signal<string>('');
   currentBoardId = signal<string>('');
-  currentLayoutName = signal<string>('');
 
   private subs: Subscription[] = [];
 
@@ -96,18 +89,7 @@ export class Navbar implements OnInit, OnDestroy {
       }),
     );
 
-    this.subs.push(
-      this.router.events.pipe(
-        filter(e => e instanceof NavigationEnd)
-      ).subscribe(() => {
-        this.updateCurrentLayout();
-      })
-    );
-
-    // Always start the handler when the QR overlay is shown by default
     this.boardHandler.start();
-
-    this.updateCurrentLayout();
   }
 
   onLockClick(newValue: string) {
@@ -118,13 +100,15 @@ export class Navbar implements OnInit, OnDestroy {
     this.updateDisabled();
   }
 
-  openRemoteControl(): void {
-    this.showQrOverlay.set(true);
-    this.boardHandler.start();
+  toggleRemoteControl(): void {
+    this.qrOverlayState.visible.set(!this.qrOverlayState.visible());
+    if (this.qrOverlayState.visible()) {
+      this.boardHandler.start();
+    }
   }
 
   closeRemoteControl(): void {
-    this.showQrOverlay.set(false);
+    this.qrOverlayState.visible.set(false);
   }
 
   private updateDisabled() {
@@ -132,11 +116,6 @@ export class Navbar implements OnInit, OnDestroy {
       ...opt,
       constant: opt.value === this.value
     }));
-  }
-
-
-  addWidgetFromNav() {
-    this.router.navigate(['/add-widget']);
   }
 
   onLayoutChipClick(layout: { id: string; name: string }): void {
@@ -157,11 +136,6 @@ export class Navbar implements OnInit, OnDestroy {
     });
   }
 
-  registerOpenLayout(layout: { id: string; name: string }) {
-    const updated = [...this.openLayouts, layout];
-    this.openLayoutsService.set(updated);
-  }
-
   removeLayout(layoutId: string) {
     const updated = this.openLayouts.filter(l => l.id !== layoutId);
     this.openLayoutsService.set(updated);
@@ -173,17 +147,6 @@ export class Navbar implements OnInit, OnDestroy {
 
   reloadPage(): void {
     window.location.reload();
-  }
-
-  private updateCurrentLayout(): void {
-    const match = this.router.url.match(/\/dashboard\/(\d+)/);
-    if (match) {
-      const id = match[1];
-      const layout = this.openLayouts.find(l => l.id === id);
-      this.currentLayoutName.set(layout?.name || '');
-    } else {
-      this.currentLayoutName.set('');
-    }
   }
 
   get isSelectRoute(): boolean {

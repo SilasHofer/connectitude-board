@@ -217,10 +217,6 @@ export class FiveSCustomTasks extends BaseWidget implements OnInit, OnDestroy {
       .sort((a, b) => a.order - b.order);
   }
 
-  getCategoryLabel(category: FiveSCategory): string {
-    return this.categories.find(c => c.key === category)?.label || category;
-  }
-
   hasTasksInCategory(category: FiveSCategory, item?: AuditItem): boolean {
     return this.getTasksByCategory(category, item).length > 0;
   }

@@ -4,10 +4,12 @@
   @if (mode() === 'resting') {
     <button class="widget-circle" (click)="expand()" [disabled]="!enabled"
             [title]="enabled ? 'AI assistant' : 'AI disabled — load a layout first'">
-      <svg class="widget-circle-sparkle widget-circle-sparkle--small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
+      <svg class="widget-circle-sparkle widget-circle-sparkle--small" xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">
         <path d="M4 0.5 Q4.3 3.7 7.5 4 Q4.3 4.3 4 7.5 Q3.7 4.3 0.5 4 Q3.7 3.7 4 0.5 Z"/>
       </svg>
-      <svg class="widget-circle-sparkle widget-circle-sparkle--big" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+      <svg class="widget-circle-sparkle widget-circle-sparkle--big" xmlns="http://www.w3.org/2000/svg"
+           viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
         <path d="M7 1 Q7.6 6.4 13 7 Q7.6 7.6 7 13 Q6.4 7.6 1 7 Q6.4 6.4 7 1 Z"/>
       </svg>
       <span class="widget-circle-label">AI</span>
@@ -51,7 +53,6 @@
               <span>Pick how you'd like to talk to the AI</span>
             </div>
           }
-
           @case ('voice') {
             <div class="widget-voice">
               @if (voice.transcribing()) {
@@ -64,7 +65,7 @@
                         (click)="toggleVoice()" [disabled]="loading"
                         [title]="voice.recording() ? 'Stop & send' : 'Start recording'">
                   <i class="pi" [class.pi-stop]="voice.recording()"
-                                [class.pi-microphone]="!voice.recording()"></i>
+                     [class.pi-microphone]="!voice.recording()"></i>
                   <span>{{ voice.recording() ? 'Tap to stop & send' : 'Tap to record' }}</span>
                 </button>
               }
@@ -76,7 +77,6 @@
               }
             </div>
           }
-
           @case ('text') {
             <div class="widget-text">
               <textarea class="widget-textarea"
@@ -97,7 +97,6 @@
               </div>
             </div>
           }
-
           @case ('examples') {
             <div class="widget-examples">
               @for (cat of categories; track cat.name) {

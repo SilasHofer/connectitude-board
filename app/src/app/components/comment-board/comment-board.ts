@@ -72,7 +72,6 @@ export class CommentBoardComponent implements OnChanges {
 
   @Output() commentBoardChange = new EventEmitter<CommentBoard>();
 
-
   showCommentDialog = false;
   selectedDay = 1;
   newCommentTitle = '';
@@ -119,8 +118,7 @@ export class CommentBoardComponent implements OnChanges {
       this.productionData[dayKey] = { value: '', comments: [] };
     }
     this.productionData[dayKey].comments.push(newComment);
-    const allTasks: CommentTask[] = Object.values(this.productionData).flatMap(entry => entry.comments || []);
-    this.commentBoard.columns[0].tasks = allTasks;
+    this.commentBoard.columns[0].tasks = Object.values(this.productionData).flatMap(entry => entry.comments || []);
     this.commentBoardChange.emit(this.commentBoard);
     this.closeCommentDialog();
   }
@@ -152,13 +150,6 @@ export class CommentBoardComponent implements OnChanges {
       return 'no-data';
     }
     return this.findRenderedDayStatus(day);
-  }
-
-  getStatusLabel(status: string): string {
-    if (status === 'no-data') {
-      return 'No Data';
-    }
-    return status.charAt(0).toUpperCase() + status.slice(1);
   }
 
   private extractDayFromKey(dayKey: string): number | null {

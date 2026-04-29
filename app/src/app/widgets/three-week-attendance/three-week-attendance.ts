@@ -403,7 +403,7 @@ export class ThreeWeekAttendanceComponent implements OnInit, OnDestroy {
         .filter((v): v is { person: string; day?: number | string; date?: string; status: string } => v !== null);
     }
 
-    if (typeof raw === 'object' && raw !== null) {
+    if (typeof raw === 'object') {
       const normalized = this.normalizeAttendanceUpdateObject(raw as Record<string, unknown>);
       return normalized ? [normalized] : [];
     }

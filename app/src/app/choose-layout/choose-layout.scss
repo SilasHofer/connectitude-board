@@ -1,8 +1,5 @@
 @use '../../variables.scss' as *;
 
-// Note: Ensure $blue is defined in your variables.scss, 
-// otherwise replace it with a hex like #007bff
-
 .choose-layout-wrapper {
   display: flex;
   justify-content: center;
@@ -15,7 +12,6 @@
   margin: 0 auto;
 
   ::ng-deep {
-    // 1. The Stepper Container width
     .p-stepper {
       width: 50vw;
     }
@@ -26,7 +22,6 @@
       align-items: center;
     }
 
-    // 2. The Choice Card (Button) Base Styling
     .choice-card .p-button {
       width: 130px;
       height: 130px;
@@ -49,32 +44,26 @@
         text-overflow: ellipsis;
       }
 
-      // Default State (Outlined = Not Selected)
       &.p-button-outlined {
         border: 1px solid $darkgrey !important;
         color: $darkgrey !important;
         background: transparent;
 
         &:hover {
-          border-color: $darkgrey !important;
           color: $blue !important;
           border: 2px solid $darkgrey !important;
           background: rgba($blue, 0.05) !important;
         }
       }
 
-      // Selected State (Filled = Selected)
-      // PrimeNG removes .p-button-outlined when [outlined]="false"
       &:not(.p-button-outlined) {
         background: rgba($blue, 0.08) !important;
-        border-color: $blue !important;
-        border: 2px solid $blue !important;
+          border: 2px solid $blue !important;
         color: $blue !important;
         box-shadow: 0 0 0 3px rgba($blue, 0.1) !important;
       }
     }
 
-    // THIS IS FOR THE PLUS SIGN 
     .add-choice-card .p-button {
       width: 130px;
       height: 130px;
@@ -93,7 +82,6 @@
         font-size: 0.95rem;
       }
 
-      // Default State (Outlined = Not Selected)
       &.p-button-outlined {
         border: 2px solid $darkgrey !important;
         color: $darkgrey !important;
@@ -105,8 +93,6 @@
         }
       }
 
-      // Selected State (Filled = Selected)
-      // PrimeNG removes .p-button-outlined when [outlined]="false"
       &:not(.p-button-outlined) {
         background: transparent !important;
         color: $darkgrey !important;
@@ -119,33 +105,28 @@
 
     }
 
-    
-
-    // 3. Edit Button (Text Variant)
     .edit-nav-point .p-button {
       width: 100%;
       color: $darkgrey;
-      
+
       &:hover {
         color: $blue !important;
         background: transparent !important;
       }
     }
 
-    // 4. Stepper Header Colors (Active/Done)
     .p-step-active .p-step-number {
         border-color: transparent !important;
         background-color: $dark-blue !important;
         color: $white !important;
     }
-    
+
     .p-step-active .p-step-title {
         color: $darkgrey !important;
         font-weight: bold;
     }
   }
 }
-
 
 .status-row {
   display: flex;
@@ -173,7 +154,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  // This ensures the "Edit" text button stays aligned under the card
 }
 
 .back-action {

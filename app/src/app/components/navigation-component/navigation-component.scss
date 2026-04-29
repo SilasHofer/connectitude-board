@@ -11,7 +11,6 @@
     flex-direction: column;
     position: relative;
 
-    // Vertical line connecting dots
     &::before {
       content: '';
       position: absolute;
@@ -56,7 +55,7 @@
         color: #374151;
         white-space: nowrap;
         animation: fadeIn 0.2s ease;
-        max-width: 140px; 
+        max-width: 140px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -90,7 +89,7 @@
     // Active state
     &.active {
       .timeline-dot {
-        border-color: #38bdf8; // light blue
+        border-color: $blue;
         background: white;
 
         .dot-inner {
@@ -105,14 +104,14 @@
 
     &.completed:not(.active) {
       .timeline-dot {
-        border-color: $darkgrey; // bgger circle around
+        border-color: $darkgrey;
         .dot-inner {
-          background: $darkgrey; // the middle circle
+          background: $darkgrey;
         }
       }
 
       .nav-icon {
-        filter: grayscale(40%); // slightly less grey than unvisited
+        filter: grayscale(40%);
       }
     }
 
@@ -122,8 +121,6 @@
   }
 }
 
-// Collapsed: hide labels (isSidebarOpen = false, no .expanded class)
-// Expanded: show labels
 .nav-timeline.expanded .nav-label {
   display: inline;
 }

@@ -126,22 +126,6 @@ export class AddNavigationPoint implements OnInit, OnChanges {
     });
   }
 
-  get selectedChildren(): ChildOption[] {
-    return this.childOptions.filter(opt =>
-      this.selectedChildIds.includes(opt.id)
-    );
-  }
-
-  get childNodeLabel(): string {
-    const map: Record<LayoutStep, string> = {
-      facility: 'rooms',
-      room: 'boards',
-      board: 'layouts',
-      layout: 'children'
-    };
-    return this.type ? map[this.type] : 'children';
-  }
-
   get canRemoveFromBoard(): boolean {
     return this.editMode && this.type === 'layout' && !!this.existingItem;
   }

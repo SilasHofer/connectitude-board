@@ -120,10 +120,25 @@
       padding: 6px;
       border-radius: 50%;
 
-      &.good    { background-color: $green; color: $black; }
-      &.ok      { background-color: $yellow; color: $black; }
-      &.bad     { background-color: $red;    color: $white; }
-      &.no-data { background-color: $stop-grey3;  color: $black; }
+      &.good {
+        background-color: $green;
+        color: $black;
+      }
+
+      &.ok {
+        background-color: $yellow;
+        color: $black;
+      }
+
+      &.bad {
+        background-color: $red;
+        color: $white;
+      }
+
+      &.no-data {
+        background-color: $stop-grey3;
+        color: $black;
+      }
     }
 
     .comment-title {
@@ -139,10 +154,25 @@
       font-size: 11px;
       font-weight: 500;
 
-      &.good    { background-color: $stop-green2; color: $black; }
-      &.ok      { background-color: $stop-yellow; color: $black; }
-      &.bad     { background-color: $stop-red;    color: $white; }
-      &.no-data { background-color: $stop-grey3;  color: $black; }
+      &.good {
+        background-color: $stop-green2;
+        color: $black;
+      }
+
+      &.ok {
+        background-color: $stop-yellow;
+        color: $black;
+      }
+
+      &.bad {
+        background-color: $stop-red;
+        color: $white;
+      }
+
+      &.no-data {
+        background-color: $stop-grey3;
+        color: $black;
+      }
     }
 
     p {

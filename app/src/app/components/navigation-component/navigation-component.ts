@@ -29,16 +29,16 @@ export class NavigationComponent implements OnInit, OnDestroy {
   // Default fallback labels
   private readonly defaultLabels: Record<LayoutStep, string> = {
     facility: 'Chose Facility',
-    room: 'Chose Room',
+    room: 'Choose Room',
     board: 'Chose Board',
     layout: 'Chose Layout',
   };
 
   events: EventItem[] = [
     {status: 'Chose Facility', icon: '/icons/building.png', step: 'facility'},
-    {status: 'Chose Room', icon: '/icons/room.png', step: 'room'},
-    {status: 'Chose Board', icon: '/icons/board.png', step: 'board'},
-    {status: 'Chose Layout', icon: '/icons/layoutnav.png', step: 'layout'},
+    {status: 'Choose Room', icon: '/icons/room.png', step: 'room'},
+    {status: 'Choose Board', icon: '/icons/board.png', step: 'board'},
+    {status: 'Choose Layout', icon: '/icons/layoutnav.png', step: 'layout'},
   ];
 
   private readonly stepOrder: LayoutStep[] = ['facility', 'room', 'board', 'layout'];
@@ -96,7 +96,6 @@ export class NavigationComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Completion logic (based on actual data)
   isStepCompleted(index: number): boolean {
     const step = this.events[index].step;
 

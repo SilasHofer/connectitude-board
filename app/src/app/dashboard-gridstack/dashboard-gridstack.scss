@@ -92,13 +92,6 @@
     align-items: center;
   }
 
-  .current-layout {
-    margin-left: 12px;
-    font-weight: 600;
-    color: #555;
-    white-space: nowrap;
-  }
-
   button {
     padding: 10px 20px;
     border: none;
@@ -156,11 +149,6 @@
   }
 }
 
-.controls {
-  margin-bottom: 16px;
-  font-size: 1.1em;
-}
-
 .grid-stack {
   width: 100%;
   min-width: 0;
@@ -211,52 +199,6 @@
     overflow: visible;
     min-height: 0;
   }
-}
-
-.layout-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 1rem;
-}
-
-.layout-card {
-  cursor: pointer;
-  border: 2px solid #e0e0e0;
-  border-radius: 10px;
-  background: #f7f7f7;
-  height: 90px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  transition: all 0.25s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-
-  &:hover {
-    background: $white;
-    transform: translateY(-3px);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-    border-color: $blue;
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
-}
-
-.layout-number {
-  font-size: 28px;
-  font-weight: 700;
-  color: #333;
-}
-
-.no-layouts {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 2rem 0;
-  color: $stop-grey2;
-  font-size: 15px;
 }
 
 .save-dialog-content {

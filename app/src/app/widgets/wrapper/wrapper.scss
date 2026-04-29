@@ -14,11 +14,13 @@
 
 .widget-topbar {
   flex: 0 0 auto;
-  height: 28px;
-  padding: 6px 6px 0 6px;
+  height: 18px;
+  padding: 4px;
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
+  position: relative;
+  z-index: 10;
 }
 
 .widget-body {
