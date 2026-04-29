@@ -18,8 +18,8 @@
 
   .template-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
   }
 
   .template-card {
@@ -52,13 +52,14 @@
     .template-preview {
       aspect-ratio: 5 / 2;
       width: 100%;
+      min-height: 140px;
       background: var(--surface-ground);
       border-bottom: 1px solid var(--surface-border);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: 0.75rem;
+      padding: 1rem;
       box-sizing: border-box;
       color: var(--text-color-secondary);
       font-size: 0.85rem;

@@ -55,7 +55,7 @@ export class AddWidgetComponent implements OnInit {
       name: 'Production Overview',
       description: 'Pre-selected production dashboard with units output and calendar metrics for quality, cost and delivery.',
       tags: ['production', 'units', 'quality', 'cost', 'delivery'],
-      imageUrl: '/widgets/production overview.png',
+      imageUrl: '/widgets/production-overview.png',
       widgets: [
         { slug: 'produced-units-yesterday', posX: 0, posY: 0, width: 4, height: 6 },
         { slug: 'calendar-quality', posX: 4, posY: 0, width: 5, height: 11 },
@@ -67,7 +67,7 @@ export class AddWidgetComponent implements OnInit {
       name: 'Team Tasks',
       description: 'Pre-selected team task dashboard with action tracking, attendance, and 5S follow-up.',
       tags: ['todo', 'attendance', '5s'],
-      imageUrl: '/widgets/team tasks.png',
+      imageUrl: '/widgets/team-tasks.png',
       widgets: [
         { slug: 'todo', posX: 0, posY: 0, width: 20, height: 6 },
         { slug: 'three-week-attendance', posX: 8, posY: 6, width: 12, height: 8 },
@@ -78,7 +78,7 @@ export class AddWidgetComponent implements OnInit {
       name: 'Standup Layout',
       description: 'Pre-selected standup layout with attendance, production, safety, task tracking, and SQCDP metrics.',
       tags: ['attendance', 'production', 'todo', 'safety', 'SQCDP'],
-      imageUrl: '/widgets/standup layout.png',
+      imageUrl: '/widgets/standup-layout.png',
       widgets: [
         { slug: 'three-week-attendance', posX: 0, posY: 14, width: 15, height: 8 },
         { slug: 'produced-units-yesterday', posX: 15, posY: 15, width: 4, height: 5 },
