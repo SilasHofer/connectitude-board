@@ -753,25 +753,26 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       ?? this.currentLayoutId
       ?? layout.name;
 
-    const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => ({
-      id: (widget as any).id || `widget-${ index + 1 }`,
-      x: widget.posX,
-      y: widget.posY,
-      w: widget.width,
-      h: widget.height,
-      componentType: widget.type ?? undefined,
-      inputs: (() => {
-        const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
-          ? this.cloneInputs(widget.inputs as Record<string, any>)
-          : this.getDefaultInputsForType(widget.type) ?? {};
+    const widgets: WidgetConfig[] = (layout.widgets ?? []).map((widget, index) => {
+      const fromApi = widget.inputs && Object.keys(widget.inputs).length > 0
+        ? this.cloneInputs(widget.inputs as Record<string, any>)
+        : this.getDefaultInputsForType(widget.type) ?? {};
 
-        if (widget.comment && !fromApi['aiComment']) {
-          fromApi['aiComment'] = widget.comment;
-        }
+      if (widget.comment && !fromApi['aiComment']) {
+        fromApi['aiComment'] = widget.comment;
+      }
 
-        return this.augmentWidgetInputs(fromApi, layout.name, `widget-${index + 1}`);
-      })(),
-    }));
+      const effectiveWidgetId = (fromApi as any).widgetId || `widget-${index + 1}`;
+      return {
+        id: effectiveWidgetId,
+        x: widget.posX,
+        y: widget.posY,
+        w: widget.width,
+        h: widget.height,
+        componentType: widget.type ?? undefined,
+        inputs: this.augmentWidgetInputs(fromApi, layout.name, effectiveWidgetId),
+      };
+    });
 
     const store = this.readStore();
     const existingName = store[effectiveLayoutId]?.name;
@@ -1306,7 +1307,7 @@ ATTENDANCE_CONTEXT:
 
       const doAdd = () => {
         const widgetId = `widget-${this.widgetCounter++}`;
-        const baseInputs = { ...(meta.defaultInputs ?? {}), ...(widget.inputs ?? {}), widgetId };
+        const baseInputs = { ...(meta.defaultInputs ?? {}), ...(widget.inputs ?? {}), widgetId, widgetInstanceId: widgetId };
         const newWidget: WidgetConfig = {
           id: widgetId,
           x: widget.posX ?? 0,
