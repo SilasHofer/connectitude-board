@@ -27,6 +27,7 @@ export interface BoardStateUpdate {
   currentLayoutId?: string;
   currentLayoutName?: string;
   availableLayouts: LayoutSummary[];
+  isLoadingLayout?: boolean;
   widgets: WidgetSummary[];
 }
 

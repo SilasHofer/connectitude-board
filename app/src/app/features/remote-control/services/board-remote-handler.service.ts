@@ -126,7 +126,7 @@ export class BoardRemoteHandlerService {
   sendBoardState(snapshot?: Partial<BoardStateUpdate> | string): void {
     const snapshotUpdate: Partial<BoardStateUpdate> =
       typeof snapshot === 'string'
-        ? {currentLayoutId: snapshot, currentLayoutName: this.getLayoutName(snapshot), widgets: []}
+        ? {currentLayoutId: snapshot, currentLayoutName: this.getLayoutName(snapshot), isLoadingLayout: true, widgets: []}
         : snapshot ?? {};
 
     const layouts = this.registry.layoutIds();
@@ -139,6 +139,7 @@ export class BoardRemoteHandlerService {
         id: l.id,
         name: l.name,
       })),
+      isLoadingLayout: snapshotUpdate.isLoadingLayout ?? this.lastBoardSnapshot.isLoadingLayout ?? false,
       widgets: snapshotUpdate.widgets ?? this.lastBoardSnapshot.widgets ?? [],
     };
 

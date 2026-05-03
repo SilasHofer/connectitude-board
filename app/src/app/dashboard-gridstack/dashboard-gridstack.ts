@@ -1032,6 +1032,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.boardRemoteHandler.sendBoardState({
       currentLayoutId,
       currentLayoutName: this.getRemoteLayoutName(currentLayoutId),
+      isLoadingLayout: false,
       widgets: this.widgets.map(widget => this.toRemoteWidgetSummary(widget)),
     });
   }

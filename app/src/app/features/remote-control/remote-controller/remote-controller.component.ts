@@ -268,6 +268,10 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     return this.widgets().length > 0;
   }
 
+  isLayoutLoading(): boolean {
+    return this.boardState()?.isLoadingLayout === true;
+  }
+
   activeWidgetIndex(): number {
     const index = this.widgets().findIndex(widget => widget.id === this.activeWidgetId());
     return index >= 0 ? index : 0;

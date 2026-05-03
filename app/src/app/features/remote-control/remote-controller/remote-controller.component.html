@@ -39,10 +39,21 @@
             <span class="phone-eyebrow">Layout</span>
             <h2>{{ currentLayoutTitle() }}</h2>
           </div>
-          <span class="widget-count">{{ widgets().length }}</span>
+          <span class="widget-count" [class.widget-count--loading]="isLayoutLoading()">
+            @if (isLayoutLoading()) {
+              <span class="spinner spinner--small" aria-label="Loading widgets"></span>
+            } @else {
+              {{ widgets().length }}
+            }
+          </span>
         </div>
 
-        @if (hasWidgets()) {
+        @if (isLayoutLoading()) {
+          <div class="empty-state loading-state" role="status" aria-live="polite">
+            <div class="spinner"></div>
+            <p>Loading widgets...</p>
+          </div>
+        } @else if (hasWidgets()) {
           <div class="widget-pills-shell">
             <div #widgetPillRail class="widget-pills" aria-label="Widgets in current layout">
               @for (widget of widgets(); track widget.id; let index = $index) {
