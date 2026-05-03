@@ -17,6 +17,8 @@ export class LabelTextInput extends BaseWidget implements OnDestroy {
   @Input() label: string = 'Label';
   @Input() value: string = '';
   @Input() fontSize: number = 14;
+  @Input() widgetId: string = '';
+  @Input() boardId: string = '';
 
   isProduction = false;
   private lockSub?: Subscription;

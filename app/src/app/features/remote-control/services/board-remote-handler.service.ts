@@ -19,6 +19,10 @@ import { RemoteAiCommandService } from './remote-ai-command.service';
 export class BoardRemoteHandlerService {
   private subs: Subscription[] = [];
   private active = false;
+  private lastBoardSnapshot: BoardStateUpdate = {
+    availableLayouts: [],
+    widgets: [],
+  };
 
   // Accumulated cursor position (0–1 range), starts at center of screen
   private cursorX = 0.5;
@@ -119,26 +123,44 @@ export class BoardRemoteHandlerService {
   }
 
   /** Send current board state to the controller. */
-  sendBoardState(currentLayoutId?: string): void {
+  sendBoardState(snapshot?: Partial<BoardStateUpdate> | string): void {
+    const snapshotUpdate: Partial<BoardStateUpdate> =
+      typeof snapshot === 'string'
+        ? {currentLayoutId: snapshot, currentLayoutName: this.getLayoutName(snapshot), widgets: []}
+        : snapshot ?? {};
+
     const layouts = this.registry.layoutIds();
     const state: BoardStateUpdate = {
-      currentLayoutId: currentLayoutId ?? undefined,
-      availableLayouts: layouts.map((l) => ({
+      currentLayoutId: snapshotUpdate.currentLayoutId ?? this.lastBoardSnapshot.currentLayoutId,
+      currentLayoutName: snapshotUpdate.currentLayoutName
+        ?? this.getLayoutName(snapshotUpdate.currentLayoutId ?? this.lastBoardSnapshot.currentLayoutId)
+        ?? this.lastBoardSnapshot.currentLayoutName,
+      availableLayouts: snapshotUpdate.availableLayouts ?? layouts.map((l) => ({
         id: l.id,
         name: l.name,
       })),
-      widgets: [],
+      widgets: snapshotUpdate.widgets ?? this.lastBoardSnapshot.widgets ?? [],
     };
+
+    this.lastBoardSnapshot = state;
 
     this.session.sendBoardState(state).catch(() => {
     });
+  }
+
+  private getLayoutName(layoutId?: string): string | undefined {
+    if (!layoutId) {
+      return undefined;
+    }
+
+    return this.registry.layoutIds().find(layout => layout.id === layoutId)?.name;
   }
 
   private handleNavigate(payload?: Record<string, unknown>): void {
     const layoutId = payload?.['layoutId'] as string;
     if (layoutId) {
       this.router.navigate(['/dashboard', layoutId]);
-      setTimeout(() => this.sendBoardState(layoutId), 500);
+      this.sendBoardState(layoutId);
     }
   }
 
@@ -392,14 +414,21 @@ export class BoardRemoteHandlerService {
   private handleScroll(payload?: Record<string, unknown>): void {
     const direction = payload?.['direction'] as string;
     const amount = (payload?.['amount'] as number) ?? 200;
+    const target =
+      document.querySelector<HTMLElement>('.page-content')
+      ?? document.querySelector<HTMLElement>('.dashboard-content')
+      ?? document.querySelector<HTMLElement>('main')
+      ?? document.scrollingElement
+      ?? document.documentElement;
+
     if (direction === 'up') {
-      window.scrollBy({top: -amount, behavior: 'smooth'});
+      target.scrollBy({top: -amount, behavior: 'smooth'});
     } else if (direction === 'down') {
-      window.scrollBy({top: amount, behavior: 'smooth'});
+      target.scrollBy({top: amount, behavior: 'smooth'});
     } else if (direction === 'left') {
-      window.scrollBy({left: -amount, behavior: 'smooth'});
+      target.scrollBy({left: -amount, behavior: 'smooth'});
     } else if (direction === 'right') {
-      window.scrollBy({left: amount, behavior: 'smooth'});
+      target.scrollBy({left: amount, behavior: 'smooth'});
     }
   }
 
@@ -429,6 +458,9 @@ export class BoardRemoteHandlerService {
         el.scrollIntoView({behavior: 'smooth', block: 'center'});
         el.classList.add('rc-highlight');
         setTimeout(() => el.classList.remove('rc-highlight'), 2000);
+        this.session.sendBoardEvent('widget-focus-result', {widgetId, success: true}).catch(() => {});
+      } else {
+        this.session.sendBoardEvent('widget-focus-result', {widgetId, success: false}).catch(() => {});
       }
     }
   }

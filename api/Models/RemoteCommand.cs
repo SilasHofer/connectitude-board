@@ -31,4 +31,9 @@ public class WidgetSummary
     public string Id { get; set; } = string.Empty;
     public string? Type { get; set; }
     public string? Label { get; set; }
+    public Dictionary<string, object>? Inputs { get; set; }
+    public double? X { get; set; }
+    public double? Y { get; set; }
+    public double? W { get; set; }
+    public double? H { get; set; }
 }

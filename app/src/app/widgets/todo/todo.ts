@@ -51,6 +51,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
   readonly boardData = input<TodoBoard | null>(null);
   readonly availableUsersInput = input<User[] | null>(null);
   readonly boardId = input<string>('');
+  readonly widgetId = input<string | null>(null);
   readonly widgetInstanceId = input<string | null>(null);
 
   board: TodoBoard | null = null;
@@ -72,7 +73,7 @@ export class Todo extends BaseWidget implements OnInit, OnDestroy {
       const boardData = this.boardData();
       const users = this.availableUsersInput();
       const boardId = this.boardId();
-      const widgetInstanceId = this.widgetInstanceId();
+      const widgetInstanceId = this.widgetInstanceId() || this.widgetId();
 
       this.todoService.setPersistenceContext(boardId, widgetInstanceId, users);
       void this.todoService.loadBoard(boardData);

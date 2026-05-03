@@ -4,7 +4,6 @@
     <span class="session-badge">{{ sessionId() }}</span>
   </header>
 
-  <!-- Connection states -->
   @if (status() === 'connecting') {
     <div class="rc-status">
       <div class="spinner"></div>
@@ -16,201 +15,329 @@
       <button class="rc-btn" (click)="ngOnInit()">Retry</button>
     </div>
   } @else if (status() === 'connected') {
-
-    <!-- Compact toolbar -->
-    <div class="rc-toolbar">
-      <div class="tool-group tool-group--primary">
-        <button class="tool-btn" (click)="triggerAction('save')" title="Save">
-          <i class="pi pi-save"></i><small>Save</small>
-        </button>
-        <button class="tool-btn" (click)="triggerAction('lock')" title="Edit / Production">
-          <i class="pi pi-lock"></i><small>Mode</small>
-        </button>
-        <button class="tool-btn" (click)="triggerAction('refresh')" title="Refresh">
-          <i class="pi pi-refresh"></i><small>Refresh</small>
-        </button>
-        <button class="tool-btn tool-btn--ai" [class.tool-btn--active]="aiVisible()" (click)="toggleAi()" title="AI">
-          <i class="pi pi-star"></i><small>AI</small>
-        </button>
-      </div>
-
-      <div class="tool-group tool-group--secondary">
-        <button class="tool-btn" (click)="scrollBoard('up')" title="Scroll Up">
-          <i class="pi pi-chevron-up"></i><small>Up</small>
-        </button>
-        <button class="tool-btn" (click)="scrollBoard('down')" title="Scroll Down">
-          <i class="pi pi-chevron-down"></i><small>Down</small>
-        </button>
-        <button class="tool-btn" [class.tool-btn--active]="keyboardVisible()" (click)="toggleKeyboard()" title="Keyboard">
-          <i class="pi pi-pen-to-square"></i><small>Keys</small>
-        </button>
-      </div>
+    <div class="mode-tabs" role="tablist" aria-label="Phone remote mode">
+      <button
+        type="button"
+        class="mode-tab"
+        [class.mode-tab--active]="activeMode() === 'widgets'"
+        (click)="activeMode.set('widgets')">
+        Widgets
+      </button>
+      <button
+        type="button"
+        class="mode-tab"
+        [class.mode-tab--active]="activeMode() === 'remote'"
+        (click)="activeMode.set('remote')">
+        Remote
+      </button>
     </div>
 
-    @if (aiVisible()) {
-      <div class="ai-bar">
-        <input
-          type="text"
-          class="ai-input"
-          [(ngModel)]="aiCommand"
-          [disabled]="aiLoading() || voice.transcribing()"
-          (keyup.enter)="submitAiCommand()"
-          [placeholder]="voice.transcribing() ? 'Transcribing…' : 'Type an AI command for this board…'" />
-        <div class="ai-action-row">
-          <button class="ai-icon-btn" type="button"
-                  [class.ai-icon-btn--recording]="voice.recording()"
-                  [disabled]="aiLoading() || voice.transcribing()"
-                  (click)="toggleAiVoice()"
-                  [title]="voice.recording() ? 'Stop & transcribe' : 'Voice input'">
-            @if (voice.transcribing()) {
-              <i class="pi pi-spinner pi-spin"></i>
-            } @else if (voice.recording()) {
-              <i class="pi pi-stop"></i>
-            } @else {
-              <i class="pi pi-microphone"></i>
-            }
-          </button>
-          <button class="ai-icon-btn" type="button"
-                  [class.ai-icon-btn--active]="aiExamplesOpen()"
-                  [disabled]="aiLoading()"
-                  (click)="toggleAiExamples()"
-                  title="Example commands">
-            <i class="pi pi-list"></i>
-          </button>
-          <button class="ai-send-btn" (click)="submitAiCommand()"
-                  [disabled]="aiLoading() || !aiCommand.trim() || voice.transcribing()">
-            {{ aiLoading() ? 'Working…' : 'Send' }}
-          </button>
+    @if (activeMode() === 'widgets') {
+      <section class="phone-widgets">
+        <div class="phone-widgets-header">
+          <div>
+            <span class="phone-eyebrow">Layout</span>
+            <h2>{{ currentLayoutTitle() }}</h2>
+          </div>
+          <span class="widget-count">{{ widgets().length }}</span>
         </div>
-      </div>
 
-      @if (aiExamplesOpen()) {
-        <div class="ai-examples">
-          @for (cat of aiCategories; track cat.name) {
-            <div class="ai-ex-cat">
-              <div class="ai-ex-cat-name">{{ cat.name }}</div>
-              <div class="ai-ex-chips">
-                @for (preset of cat.presets; track preset.label) {
-                  <button class="ai-ex-chip" type="button"
-                          [disabled]="!preset.ready || aiLoading()"
-                          (click)="useAiPreset(preset)" [title]="preset.command">
-                    {{ preset.label }}
+        @if (hasWidgets()) {
+          <div class="widget-pills-shell">
+            <div #widgetPillRail class="widget-pills" aria-label="Widgets in current layout">
+              @for (widget of widgets(); track widget.id; let index = $index) {
+                <button
+                  #widgetPill
+                  type="button"
+                  class="widget-pill"
+                  [class.widget-pill--active]="activeWidgetId() === widget.id"
+                  (click)="selectPhoneWidget(widget, index)">
+                  {{ widget.label || widget.type || widget.id }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="current-widget-bar">
+            <span class="current-widget-index">{{ activeWidgetIndex() + 1 }} / {{ widgets().length }}</span>
+            <strong>{{ activeWidgetLabel() }}</strong>
+          </div>
+
+          <div class="widget-stepper">
+            <button
+              type="button"
+              class="stepper-btn"
+              aria-label="Previous widget"
+              (click)="previousWidget()"
+              [disabled]="activeWidgetIndex() === 0">
+              <i class="pi pi-chevron-left"></i>
+            </button>
+            <div class="carousel-dots" aria-hidden="true">
+              @for (widget of widgets(); track widget.id; let index = $index) {
+                <button
+                  type="button"
+                  class="carousel-dot"
+                  [class.carousel-dot--active]="activeWidgetId() === widget.id"
+                  tabindex="-1">
+                </button>
+              }
+            </div>
+            <button
+              type="button"
+              class="stepper-btn"
+              aria-label="Next widget"
+              (click)="nextWidget()"
+              [disabled]="activeWidgetIndex() >= widgets().length - 1">
+              <i class="pi pi-chevron-right"></i>
+            </button>
+            <button
+              type="button"
+              class="show-board-btn"
+              aria-label="Focus selected widget on board"
+              (click)="showActiveWidgetOnBoard()">
+              <i class="pi pi-eye"></i>
+              Focus
+            </button>
+          </div>
+
+          @if (focusFeedback()) {
+            <div class="focus-feedback" role="status">{{ focusFeedback() }}</div>
+          }
+
+          <div class="phone-widget-deck" (scroll)="onWidgetDeckScroll($event)">
+            @for (widget of widgets(); track widget.id; let index = $index) {
+              <article
+                #widgetPanel
+                class="phone-widget-panel"
+                [class.phone-widget-panel--active]="activeWidgetId() === widget.id">
+                <header class="phone-widget-panel-header">
+                  <span>{{ widget.label || widget.type || widget.id }}</span>
+                  <button
+                    type="button"
+                    class="panel-action"
+                    aria-label="Focus widget on board"
+                    (click)="triggerWidgetAction(widget, 'select')">
+                    <i class="pi pi-arrow-up-right"></i>
+                  </button>
+                </header>
+
+                <div class="phone-widget-body" [ngStyle]="getWidgetBodyStyle(widget)">
+                  @if (getWidgetComponent(widget); as widgetComponent) {
+                    <div class="phone-widget-render">
+                      <ng-container *ngComponentOutlet="widgetComponent; inputs: getWidgetInputs(widget)">
+                      </ng-container>
+                    </div>
+                  } @else {
+                    <div class="empty-widget">
+                      {{ widget.type || 'Unknown widget' }}
+                    </div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        } @else if (boardState()) {
+          <div class="empty-state">
+            <p>No widgets on this layout.</p>
+          </div>
+        } @else {
+          <div class="rc-status">
+            <p>Connected. Waiting for board state...</p>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="remote-panel">
+        <div class="rc-toolbar">
+          <div class="tool-group tool-group--primary">
+            <button class="tool-btn" (click)="triggerAction('save')" title="Save">
+              <i class="pi pi-save"></i><small>Save</small>
+            </button>
+            <button class="tool-btn" (click)="triggerAction('lock')" title="Edit / Production">
+              <i class="pi pi-lock"></i><small>Mode</small>
+            </button>
+            <button class="tool-btn" (click)="triggerAction('refresh')" title="Refresh">
+              <i class="pi pi-refresh"></i><small>Refresh</small>
+            </button>
+            <button class="tool-btn tool-btn--ai" [class.tool-btn--active]="aiVisible()" (click)="toggleAi()" title="AI">
+              <i class="pi pi-star"></i><small>AI</small>
+            </button>
+          </div>
+
+          <div class="tool-group tool-group--secondary">
+            <button class="tool-btn" (click)="scrollBoard('up')" title="Scroll Up">
+              <i class="pi pi-chevron-up"></i><small>Up</small>
+            </button>
+            <button class="tool-btn" (click)="scrollBoard('down')" title="Scroll Down">
+              <i class="pi pi-chevron-down"></i><small>Down</small>
+            </button>
+            <button class="tool-btn" [class.tool-btn--active]="keyboardVisible()" (click)="toggleKeyboard()" title="Keyboard">
+              <i class="pi pi-pen-to-square"></i><small>Keys</small>
+            </button>
+          </div>
+        </div>
+
+        @if (aiVisible()) {
+          <div class="ai-bar">
+            <input
+              type="text"
+              class="ai-input"
+              [(ngModel)]="aiCommand"
+              [disabled]="aiLoading() || voice.transcribing()"
+              (keyup.enter)="submitAiCommand()"
+              [placeholder]="voice.transcribing() ? 'Transcribing...' : 'Type an AI command for this board...'" />
+            <div class="ai-action-row">
+              <button class="ai-icon-btn" type="button"
+                      [class.ai-icon-btn--recording]="voice.recording()"
+                      [disabled]="aiLoading() || voice.transcribing()"
+                      (click)="toggleAiVoice()"
+                      [title]="voice.recording() ? 'Stop and transcribe' : 'Voice input'">
+                @if (voice.transcribing()) {
+                  <i class="pi pi-spinner pi-spin"></i>
+                } @else if (voice.recording()) {
+                  <i class="pi pi-stop"></i>
+                } @else {
+                  <i class="pi pi-microphone"></i>
+                }
+              </button>
+              <button class="ai-icon-btn" type="button"
+                      [class.ai-icon-btn--active]="aiExamplesOpen()"
+                      [disabled]="aiLoading()"
+                      (click)="toggleAiExamples()"
+                      title="Example commands">
+                <i class="pi pi-list"></i>
+              </button>
+              <button class="ai-send-btn" (click)="submitAiCommand()"
+                      [disabled]="aiLoading() || !aiCommand.trim() || voice.transcribing()">
+                {{ aiLoading() ? 'Working...' : 'Send' }}
+              </button>
+            </div>
+          </div>
+
+          @if (aiExamplesOpen()) {
+            <div class="ai-examples">
+              @for (cat of aiCategories; track cat.name) {
+                <div class="ai-ex-cat">
+                  <div class="ai-ex-cat-name">{{ cat.name }}</div>
+                  <div class="ai-ex-chips">
+                    @for (preset of cat.presets; track preset.label) {
+                      <button class="ai-ex-chip" type="button"
+                              [disabled]="!preset.ready || aiLoading()"
+                              (click)="useAiPreset(preset)" [title]="preset.command">
+                        {{ preset.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (aiResult()) {
+            <div class="ai-result" [class.ai-result--success]="aiResult()!.success" [class.ai-result--error]="!aiResult()!.success">
+              {{ aiResult()!.message }}
+            </div>
+          }
+        }
+
+        <div class="trackpad-wrap">
+          <div class="trackpad"
+               [class.trackpad--dragging]="isDragging()"
+               (touchstart)="onTrackpadTouchStart($event)"
+               (touchmove)="onTrackpadTouchMove($event)"
+               (touchend)="onTrackpadTouchEnd($event)"
+               (mousedown)="onTrackpadMouseDown($event)"
+               (mousemove)="onTrackpadMouseMove($event)"
+               (mouseup)="onTrackpadMouseUp()"
+               (click)="onTrackpadClick($event)">
+            <span class="trackpad-hint">
+              @if (isDragging()) {
+                Dragging
+              } @else {
+                Drag, tap, or hold
+              }
+            </span>
+          </div>
+
+          <div class="sensitivity-row">
+            <i class="pi pi-minus sens-icon"></i>
+            <input type="range" class="sensitivity-slider"
+                   min="0.5" max="1.5" step="0.1"
+                   [value]="sensitivity()"
+                   (input)="sensitivity.set(+$any($event.target).value)"/>
+            <i class="pi pi-plus sens-icon"></i>
+          </div>
+        </div>
+
+        @if (keyboardVisible()) {
+          <div class="keyboard-bar">
+            <input #keyboardInput
+                   type="text"
+                   class="keyboard-input"
+                   placeholder="Type here to send to board..."
+                   autocomplete="off"
+                   autocorrect="off"
+                   autocapitalize="off"
+                   spellcheck="false"
+                   (input)="onKeyboardInput($event)"
+                   (blur)="onKeyboardBlur()"/>
+          </div>
+        }
+
+        @if (boardState()?.availableLayouts?.length) {
+          <section class="rc-section">
+            <h2 class="section-toggle" (click)="showLayouts.set(!showLayouts())">
+              Layouts
+              <i class="pi toggle-arrow"
+                 [class.pi-chevron-up]="showLayouts()"
+                 [class.pi-chevron-down]="!showLayouts()"></i>
+            </h2>
+            @if (showLayouts()) {
+              <div class="layout-list">
+                @for (layout of boardState()!.availableLayouts; track layout.id) {
+                  <button
+                    class="rc-btn layout-btn"
+                    [class.active]="layout.id === boardState()!.currentLayoutId"
+                    (click)="navigateTo(layout)">
+                    {{ layout.name || ('Layout ' + layout.id) }}
                   </button>
                 }
               </div>
-            </div>
-          }
-        </div>
-      }
-
-      @if (aiResult()) {
-        <div class="ai-result" [class.ai-result--success]="aiResult()!.success" [class.ai-result--error]="!aiResult()!.success">
-          {{ aiResult()!.message }}
-        </div>
-      }
-    }
-
-    <!-- Trackpad -->
-    <div class="trackpad-wrap">
-      <div class="trackpad"
-           [class.trackpad--dragging]="isDragging()"
-           (touchstart)="onTrackpadTouchStart($event)"
-           (touchmove)="onTrackpadTouchMove($event)"
-           (touchend)="onTrackpadTouchEnd($event)"
-           (mousedown)="onTrackpadMouseDown($event)"
-           (mousemove)="onTrackpadMouseMove($event)"
-           (mouseup)="onTrackpadMouseUp()"
-           (click)="onTrackpadClick($event)">
-        <span class="trackpad-hint">
-          @if (isDragging()) {
-            Dragging — lift to drop
-          } @else {
-            Drag to move &nbsp;·&nbsp; Tap to click &nbsp;·&nbsp; Hold to drag
-          }
-        </span>
-      </div>
-
-      <div class="sensitivity-row">
-        <i class="pi pi-minus sens-icon"></i>
-        <input type="range" class="sensitivity-slider"
-               min="0.5" max="1.5" step="0.1"
-               [value]="sensitivity()"
-               (input)="sensitivity.set(+$any($event.target).value)"/>
-        <i class="pi pi-plus sens-icon"></i>
-      </div>
-    </div>
-
-    <!-- Scroll hint — separates trackpad from scrollable layout list -->
-    <div class="scroll-hint">
-      <i class="pi pi-chevron-down"></i>
-      Scroll down for layouts &amp; widgets
-      <i class="pi pi-chevron-down"></i>
-    </div>
-
-    <!-- Keyboard input bar -->
-    @if (keyboardVisible()) {
-      <div class="keyboard-bar">
-        <input #keyboardInput
-               type="text"
-               class="keyboard-input"
-               placeholder="Type here to send to board..."
-               autocomplete="off"
-               autocorrect="off"
-               autocapitalize="off"
-               spellcheck="false"
-               (input)="onKeyboardInput($event)"
-               (blur)="onKeyboardBlur()"/>
-      </div>
-    }
-
-    <!-- Layout navigation (collapsible) -->
-    @if (boardState()?.availableLayouts?.length) {
-      <section class="rc-section">
-        <h2 class="section-toggle" (click)="showLayouts.set(!showLayouts())">
-          Layouts <span class="toggle-arrow">{{ showLayouts() ? '▲' : '▼' }}</span>
-        </h2>
-        @if (showLayouts()) {
-          <div class="layout-list">
-            @for (layout of boardState()!.availableLayouts; track layout.id) {
-              <button
-                class="rc-btn layout-btn"
-                [class.active]="layout.id === boardState()!.currentLayoutId"
-                (click)="navigateTo(layout)">
-                {{ layout.name || ('Layout ' + layout.id) }}
-              </button>
             }
-          </div>
+          </section>
         }
-      </section>
-    }
 
-    <!-- Widgets on current layout (collapsible) -->
-    @if (boardState()?.widgets?.length) {
-      <section class="rc-section">
-        <h2 class="section-toggle" (click)="showWidgets.set(!showWidgets())">
-          Widgets <span class="toggle-arrow">{{ showWidgets() ? '▲' : '▼' }}</span>
-        </h2>
-        @if (showWidgets()) {
-          <div class="widget-list">
-            @for (widget of boardState()!.widgets; track widget.id) {
-              <div class="widget-card">
-                <span class="widget-label">{{ widget.label || widget.type || widget.id }}</span>
-                <button class="rc-btn widget-action-btn" (click)="triggerWidgetAction(widget, 'select')">
-                  Select
-                </button>
+        @if (boardState()?.widgets?.length) {
+          <section class="rc-section">
+            <h2 class="section-toggle" (click)="showWidgets.set(!showWidgets())">
+              Widgets
+              <i class="pi toggle-arrow"
+                 [class.pi-chevron-up]="showWidgets()"
+                 [class.pi-chevron-down]="!showWidgets()"></i>
+            </h2>
+            @if (showWidgets()) {
+              <div class="widget-list">
+                @for (widget of boardState()!.widgets; track widget.id) {
+                  <div class="widget-card">
+                    <span class="widget-label">{{ widget.label || widget.type || widget.id }}</span>
+                    <button class="rc-btn widget-action-btn" (click)="triggerWidgetAction(widget, 'select')">
+                      Select
+                    </button>
+                  </div>
+                }
               </div>
             }
+          </section>
+        }
+
+        @if (!boardState()) {
+          <div class="rc-status">
+            <p>Connected. Waiting for board state...</p>
           </div>
         }
+
+        <div class="rc-bottom-spacer"></div>
       </section>
     }
-
-    @if (!boardState()) {
-      <div class="rc-status">
-        <p>Connected. Waiting for board state...</p>
-      </div>
-    }
-
-    <div class="rc-bottom-spacer"></div>
   }
 </div>

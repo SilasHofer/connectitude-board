@@ -39,6 +39,11 @@ export interface WidgetSummary {
   id: string;
   type?: string;
   label?: string;
+  inputs?: Record<string, any>;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
 }
 
 /** Response from POST /api/remote-control/sessions */

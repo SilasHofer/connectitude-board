@@ -1,9 +1,20 @@
 /* ── Page shell ──────────────────────────────────────────── */
+:host {
+  display: block;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
 .rc-page {
+  height: 100dvh;
   min-height: 100dvh;
   background: #f0f4f8;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   padding-bottom: env(safe-area-inset-bottom, 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   /* Allow natural page scroll outside the trackpad */
   overscroll-behavior: contain;
 }
@@ -34,6 +45,350 @@
   border-radius: 10px;
   font-size: 0.75rem;
   font-family: monospace;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid #dbe6ee;
+  flex: 0 0 auto;
+}
+
+.mode-tab {
+  border: 1.5px solid #d7e3ec;
+  border-radius: 12px;
+  background: #f7fafc;
+  color: #526371;
+  min-height: 42px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &--active {
+    background: #4BAEE2;
+    border-color: #4BAEE2;
+    color: #fff;
+  }
+}
+
+.phone-widgets,
+.remote-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.phone-widgets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.phone-widgets-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  flex: 0 0 auto;
+
+  h2 {
+    margin: 2px 0 0;
+    color: #24313a;
+    font-size: 1.08rem;
+    line-height: 1.25;
+  }
+}
+
+.phone-eyebrow {
+  color: #778b99;
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.widget-count {
+  min-width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e4f3fb;
+  color: #1f719d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.widget-pills-shell {
+  flex: 0 0 auto;
+  margin-inline: -12px;
+  overflow: hidden;
+  padding-inline: 12px;
+  position: relative;
+
+  &::before,
+  &::after {
+    content: '';
+    inset-block: 0;
+    pointer-events: none;
+    position: absolute;
+    width: 34px;
+    z-index: 2;
+  }
+
+  &::before {
+    background: linear-gradient(90deg, #f0f4f8 20%, rgba(240, 244, 248, 0));
+    left: 0;
+  }
+
+  &::after {
+    background: linear-gradient(270deg, #f0f4f8 20%, rgba(240, 244, 248, 0));
+    right: 0;
+  }
+}
+
+.widget-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scroll-padding-inline: 44px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 0 0 36px;
+  }
+}
+
+.widget-pill {
+  border: 1.5px solid #d7e3ec;
+  border-radius: 999px;
+  background: #fff;
+  color: #526371;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  max-width: 180px;
+  min-height: 36px;
+  overflow: hidden;
+  padding: 0 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+
+  &--active {
+    background: #24313a;
+    border-color: #24313a;
+    color: #fff;
+  }
+}
+
+.current-widget-bar {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #dbe6ee;
+  border-radius: 12px;
+  color: #24313a;
+  display: grid;
+  flex: 0 0 auto;
+  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 44px;
+  padding: 8px 12px;
+
+  strong {
+    font-size: 0.96rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.current-widget-index {
+  background: #e4f3fb;
+  border-radius: 999px;
+  color: #1f719d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 9px;
+}
+
+.widget-stepper {
+  align-items: center;
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  grid-template-columns: 44px 1fr 44px auto;
+}
+
+.carousel-dots {
+  align-items: center;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.carousel-dot {
+  border: 0;
+  border-radius: 999px;
+  background: #c8d8e4;
+  flex: 0 1 16px;
+  height: 6px;
+  min-width: 6px;
+  padding: 0;
+  pointer-events: none;
+  transition: background 0.15s, flex-basis 0.15s;
+
+  &--active {
+    background: #4BAEE2;
+    flex-basis: 22px;
+  }
+}
+
+.stepper-btn,
+.show-board-btn,
+.panel-action {
+  border: 1.5px solid #d7e3ec;
+  background: #fff;
+  color: #355160;
+  cursor: pointer;
+  min-height: 42px;
+  -webkit-tap-highlight-color: transparent;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+.stepper-btn,
+.panel-action {
+  align-items: center;
+  border-radius: 12px;
+  display: inline-flex;
+  justify-content: center;
+}
+
+.stepper-label {
+  color: #6a7d89;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.show-board-btn {
+  align-items: center;
+  border-radius: 12px;
+  display: inline-flex;
+  font-weight: 800;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.focus-feedback {
+  background: #e8f5e9;
+  border: 1px solid #c9e8cc;
+  border-radius: 10px;
+  color: #2e7d32;
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 8px 10px;
+}
+
+.phone-widget-deck {
+  display: grid;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  flex: 1 1 auto;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.phone-widget-panel {
+  background: #fff;
+  border: 1px solid #dbe6ee;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+.phone-widget-panel-header {
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid #edf2f6;
+  color: #24313a;
+  display: flex;
+  flex: 0 0 auto;
+  font-size: 0.92rem;
+  font-weight: 800;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 10px 8px 14px;
+}
+
+.panel-action {
+  width: 40px;
+  min-height: 36px;
+}
+
+.phone-widget-body {
+  background: #f8fbfd;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.phone-widget-render {
+  display: block;
+  min-height: var(--remote-widget-min-height);
+  min-width: var(--remote-widget-min-width);
+}
+
+.phone-widget-render ::ng-deep > * {
+  display: block;
+  min-height: var(--remote-widget-min-height);
+  min-width: var(--remote-widget-min-width);
+}
+
+.empty-state,
+.empty-widget {
+  align-items: center;
+  color: #7b8e9c;
+  display: flex;
+  justify-content: center;
+  min-height: 220px;
+  text-align: center;
 }
 
 /* ── Compact toolbar ──────────────────────────────────────── */
@@ -257,7 +612,7 @@
 @media (max-width: 640px) {
   .rc-toolbar {
     position: sticky;
-    top: 57px;
+    top: 0;
     z-index: 95;
   }
 

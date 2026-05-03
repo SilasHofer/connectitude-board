@@ -16,6 +16,8 @@ export class ProducedUnits extends BaseWidget {
   readonly daysAgo = input<number>(0);
   readonly nodeId = input<number | undefined>(undefined);
   readonly target = input<number>(1000);
+  readonly widgetId = input<string>('');
+  readonly boardId = input<string>('');
 
   private kpiFacade = inject(KpiDataFacadeService);
   private kpiData = this.kpiFacade.getKpiData(this.metricKey, this.nodeId, this.daysAgo);
