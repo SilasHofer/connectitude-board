@@ -23,7 +23,7 @@
           <ng-template #content let-activateCallback="activateCallback">
             <div class="choice-grid">
 
-              @if (activeNewType === 'facility') {
+              @if (!selectionOnly && activeNewType === 'facility') {
                 <div class="inline-add-form">
                   <app-add-navigation-point
                     [type]="activeNewType"
@@ -47,7 +47,7 @@
                     [outlined]="selectedFacility?.id !== facility.id"
                     (onClick)="selectFacility(facility, activateCallback)"
                   ></p-button>
-                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
+                  @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
                     <p-button
                       label="Edit"
                       icon="pi pi-pencil"
@@ -57,7 +57,7 @@
                     ></p-button>
                   }
                 </div>
-                @if (this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
+                @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.facilityEdit)) {
                   <div class="add-choice-card">
                     <p-button
                       label="New Facility"
@@ -90,7 +90,7 @@
           <ng-template #content let-activateCallback="activateCallback">
             <div class="choice-grid">
 
-              @if (activeNewType === 'room') {
+              @if (!selectionOnly && activeNewType === 'room') {
                 <div class="inline-add-form">
                   <app-add-navigation-point
                     [type]="activeNewType"
@@ -115,7 +115,7 @@
                     [outlined]="selectedRoom?.id !== room.id"
                     (onClick)="selectRoom(room, activateCallback)"
                   ></p-button>
-                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
+                  @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
                     <p-button
                       label="Edit"
                       variant="text"
@@ -125,7 +125,7 @@
                     ></p-button>
                   }
                 </div>
-                @if (this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
+                @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.roomEdit)) {
                   <div class="add-choice-card">
                     <p-button
                       label="New Room"
@@ -163,7 +163,7 @@
           <ng-template #content let-activateCallback="activateCallback">
             <div class="choice-grid">
 
-              @if (activeNewType === 'board') {
+              @if (!selectionOnly && activeNewType === 'board') {
                 <div class="inline-add-form">
                   <app-add-navigation-point
                     [type]="activeNewType"
@@ -188,7 +188,7 @@
                     (onClick)="selectBoard(board, activateCallback)"
                   ></p-button>
 
-                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
+                  @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
                     <p-button
                       label="Edit"
                       icon="pi pi-pencil"
@@ -199,7 +199,7 @@
                   }
 
                 </div>
-                @if (this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
+                @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.boardEdit)) {
                   <div class="add-choice-card">
                     <p-button
                       label="New Board"
@@ -238,7 +238,7 @@
           <ng-template #content let-activateCallback="activateCallback">
             <div class="choice-grid">
 
-              @if (activeNewType === 'layout') {
+              @if (!selectionOnly && activeNewType === 'layout') {
                 <div class="inline-add-form">
                   <app-add-navigation-point
                     [type]="activeNewType"
@@ -265,7 +265,7 @@
                     (onClick)="selectLayout(layout)"
                   ></p-button>
 
-                  @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+                  @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
                     <p-button
                       label="Edit"
                       icon="pi pi-pencil"
@@ -275,7 +275,7 @@
                     ></p-button>
                   }
                 </div>
-                @if (this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
+                @if (!selectionOnly && this.permissionService.hasPermission(APP_PERMISSIONS.layoutEdit)) {
                   <div class="add-choice-card">
                     <p-button
                       label="New Layout"
