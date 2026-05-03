@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -19,6 +19,10 @@ import { AddNavigationPoint, LayoutStep } from '../add-navigation-point/add-navi
   styleUrl: './choose-layout.scss',
 })
 export class ChooseLayout implements OnInit, OnDestroy {
+  @Input() selectionOnly = false;
+  @Input() navigateOnLayoutSelect = true;
+  @Output() layoutSelected = new EventEmitter<{ id: string; name: string }>();
+
   isEditMode = false;
   selectedFacility: any = null;
   selectedRoom: any = null;
@@ -69,6 +73,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
   }
 
   showNewForm(type: LayoutStep): void {
+    if (this.selectionOnly) {
+      return;
+    }
     this.activeNewType = type;
     this.editingItem = null;
     this.isEditMode = false;
@@ -138,6 +145,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
   }
 
   startEdit(type: LayoutStep, item: any) {
+    if (this.selectionOnly) {
+      return;
+    }
     this.activeNewType = type;
     this.editingItem = item;
     this.isEditMode = true;
@@ -308,6 +318,9 @@ export class ChooseLayout implements OnInit, OnDestroy {
   }
 
   openBoardSettings(board: any): void {
+    if (this.selectionOnly) {
+      return;
+    }
     this.selectedBoard = board;
     this.selectedLayout = null;
 
@@ -320,7 +333,17 @@ export class ChooseLayout implements OnInit, OnDestroy {
   selectLayout(layout: any) {
     this.selectedLayout = layout;
     this.layoutSelectionService.setSelectedLayout(layout);
-    this.router.navigate([`/dashboard/${ layout.id }`]);
+    const selectedLayout = {
+      id: String(layout.id),
+      name: layout.name || ('Layout ' + layout.id),
+    };
+
+    if (this.navigateOnLayoutSelect) {
+      this.router.navigate([`/dashboard/${ layout.id }`]);
+      return;
+    }
+
+    this.layoutSelected.emit(selectedLayout);
   }
 
   private pendingSelection: { type: LayoutStep, name: string } | null = null;

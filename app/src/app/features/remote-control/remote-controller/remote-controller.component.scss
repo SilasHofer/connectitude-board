@@ -469,6 +469,23 @@
   }
 }
 
+.rc-section--menu {
+  margin: 12px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e0e8ef;
+  border-radius: 14px;
+}
+
+.section-title {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #55738a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .tool-btn--ai {
   border-color: #cfe7f6;
 }

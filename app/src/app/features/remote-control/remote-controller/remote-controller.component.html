@@ -165,6 +165,9 @@
           </div>
 
           <div class="tool-group tool-group--secondary">
+            <button class="tool-btn" [class.tool-btn--active]="showBoardChooser()" (click)="showBoardChooser.set(!showBoardChooser())" title="Facility / Room / Board">
+              <i class="pi pi-sitemap"></i><small>Menu</small>
+            </button>
             <button class="tool-btn" (click)="scrollBoard('up')" title="Scroll Up">
               <i class="pi pi-chevron-up"></i><small>Up</small>
             </button>
@@ -238,6 +241,17 @@
               {{ aiResult()!.message }}
             </div>
           }
+        }
+
+        @if (showBoardChooser()) {
+          <section class="rc-section rc-section--menu">
+            <h2 class="section-title">Facility / Room / Board / Layout</h2>
+            <app-choose-layout
+              [selectionOnly]="true"
+              [navigateOnLayoutSelect]="false"
+              (layoutSelected)="navigateToSelectedLayout($event)"
+            />
+          </section>
         }
 
         <div class="trackpad-wrap">
