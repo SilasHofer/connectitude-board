@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, signal, Type, ViewChild, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { ConnectionStatus, RemoteSessionService } from '../services/remote-session.service';
 import { BoardStateUpdate, LayoutSummary, RemoteCommand, WidgetSummary } from '../models/remote-control.models';
 import { AiCommandResponse } from '../../../services/api.service';
+import { LayoutRendererService } from '../../../services/layout-renderer.service';
 import { VoiceInputService } from '../../../services/voice-input.service';
 import { AI_PRESET_CATEGORIES, PresetCommand } from '../../../components/ai-presets';
 import { ChooseLayout } from '../../../choose-layout/choose-layout';
@@ -32,12 +33,21 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   readonly showBoardChooser = signal(false);
   readonly showLayouts = signal(true);
   readonly showWidgets = signal(false);
+  readonly activeMode = signal<'widgets' | 'remote'>('widgets');
+  readonly activePanel = signal(0);
+  readonly activeWidgetId = signal<string | null>(null);
+  readonly focusFeedback = signal('');
 
   @ViewChild('keyboardInput') keyboardInputRef!: ElementRef<HTMLInputElement>;
+  @ViewChildren('widgetPanel') widgetPanels?: QueryList<ElementRef<HTMLElement>>;
+  @ViewChildren('widgetPill') widgetPills?: QueryList<ElementRef<HTMLButtonElement>>;
 
   private subs: Subscription[] = [];
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private boardStateRequestTimer: ReturnType<typeof setTimeout> | null = null;
+  private focusFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private programmaticPanelScrollTimer: ReturnType<typeof setTimeout> | null = null;
+  private programmaticPanelIndex: number | null = null;
   private readonly RECONNECT_INTERVAL_MS = 3000;
   private readonly MAX_RECONNECT_ATTEMPTS = 20;
 
@@ -78,6 +88,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private session: RemoteSessionService,
+    private layoutRenderer: LayoutRendererService,
     public voice: VoiceInputService,
   ) {
   }
@@ -88,7 +99,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
     this.subs.push(
       this.session.boardState$.subscribe((state) => {
-        this.boardState.set(state);
+        this.applyBoardState(state);
         if (this.boardStateRequestTimer !== null) {
           clearTimeout(this.boardStateRequestTimer);
           this.boardStateRequestTimer = null;
@@ -106,6 +117,8 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
         } else if (evt.type === 'ai-result') {
           this.aiLoading.set(false);
           this.aiResult.set((evt.payload as AiCommandResponse) ?? null);
+        } else if (evt.type === 'widget-focus-result') {
+          this.handleWidgetFocusResult(evt.payload);
         }
       })
     );
@@ -234,6 +247,147 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   scrollBoard(direction: 'up' | 'down', amount = 250): void {
     this.sendCommand({type: 'scroll', payload: {direction, amount}});
+  }
+
+  currentLayoutTitle(): string {
+    const state = this.boardState();
+    if (!state) {
+      return 'Current layout';
+    }
+
+    return state.currentLayoutName
+      || state.availableLayouts.find(layout => layout.id === state.currentLayoutId)?.name
+      || (state.currentLayoutId ? `Layout ${ state.currentLayoutId }` : 'Current layout');
+  }
+
+  widgets(): WidgetSummary[] {
+    return this.boardState()?.widgets ?? [];
+  }
+
+  hasWidgets(): boolean {
+    return this.widgets().length > 0;
+  }
+
+  isLayoutLoading(): boolean {
+    return this.boardState()?.isLoadingLayout === true;
+  }
+
+  activeWidgetIndex(): number {
+    const index = this.widgets().findIndex(widget => widget.id === this.activeWidgetId());
+    return index >= 0 ? index : 0;
+  }
+
+  activeWidget(): WidgetSummary | null {
+    return this.widgets()[this.activeWidgetIndex()] ?? null;
+  }
+
+  activeWidgetLabel(): string {
+    const widget = this.activeWidget();
+    return widget?.label || widget?.type || widget?.id || 'Widget';
+  }
+
+  getWidgetComponent(widget: WidgetSummary): Type<any> | null {
+    let type = widget.type ?? '';
+    if (type.startsWith('calendar-')) {
+      type = 'calendar';
+    }
+
+    return this.layoutRenderer.componentMap[type] ?? null;
+  }
+
+  getWidgetInputs(widget: WidgetSummary): Record<string, any> {
+    return widget.inputs ?? {};
+  }
+
+  getWidgetBodyStyle(widget: WidgetSummary): Record<string, string> {
+    const width = Math.max(320, Math.round((widget.w ?? 6) * 64));
+    const height = Math.max(240, Math.round((widget.h ?? 5) * 54));
+
+    return {
+      '--remote-widget-min-width': `${ width }px`,
+      '--remote-widget-min-height': `${ height }px`,
+    };
+  }
+
+  selectPhoneWidget(widget: WidgetSummary, index?: number): void {
+    const widgetIndex = index ?? this.widgets().findIndex(item => item.id === widget.id);
+    if (widgetIndex < 0) {
+      return;
+    }
+
+    const changed = this.activeWidgetId() !== widget.id;
+    this.activePanel.set(widgetIndex);
+    this.activeWidgetId.set(widget.id);
+    if (changed) {
+      this.clearFocusFeedback();
+    }
+    this.scrollWidgetPanelIntoView(widgetIndex);
+    this.scrollWidgetPillIntoView(widgetIndex);
+  }
+
+  previousWidget(): void {
+    const widgets = this.widgets();
+    if (!widgets.length) {
+      return;
+    }
+
+    const nextIndex = Math.max(0, this.activeWidgetIndex() - 1);
+    this.selectPhoneWidget(widgets[nextIndex], nextIndex);
+  }
+
+  nextWidget(): void {
+    const widgets = this.widgets();
+    if (!widgets.length) {
+      return;
+    }
+
+    const nextIndex = Math.min(widgets.length - 1, this.activeWidgetIndex() + 1);
+    this.selectPhoneWidget(widgets[nextIndex], nextIndex);
+  }
+
+  showActiveWidgetOnBoard(): void {
+    const widget = this.activeWidget();
+    if (!widget) {
+      return;
+    }
+
+    this.setFocusFeedback(`Focusing ${ this.activeWidgetLabel() } on board...`);
+    this.triggerWidgetAction(widget, 'select');
+  }
+
+  onWidgetDeckScroll(event: Event): void {
+    if (this.programmaticPanelIndex !== null) {
+      return;
+    }
+
+    const scroller = event.currentTarget as HTMLElement;
+    const panels = this.widgetPanels?.toArray() ?? [];
+    if (!panels.length) {
+      return;
+    }
+
+    const scrollerLeft = scroller.getBoundingClientRect().left;
+    let nearestIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+
+    panels.forEach((panel, index) => {
+      const distance = Math.abs(panel.nativeElement.getBoundingClientRect().left - scrollerLeft);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+
+    const widget = this.widgets()[nearestIndex];
+    if (widget) {
+      const changed = this.activeWidgetId() !== widget.id;
+      this.activePanel.set(nearestIndex);
+      this.activeWidgetId.set(widget.id);
+      if (changed) {
+        this.clearFocusFeedback();
+        this.scrollWidgetPillIntoView(nearestIndex);
+      }
+    }
   }
 
   // ── Keyboard ───────────────────────────────────────────────
@@ -424,6 +578,92 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
     }
   }
 
+  private applyBoardState(state: BoardStateUpdate): void {
+    const previousWidgetId = this.activeWidgetId();
+    const widgets = state.widgets ?? [];
+    const previousIndex = widgets.findIndex(widget => widget.id === previousWidgetId);
+    const nextIndex = previousIndex >= 0 ? previousIndex : 0;
+    const nextWidgetId = widgets[nextIndex]?.id ?? null;
+
+    this.boardState.set(state);
+    this.activePanel.set(nextIndex);
+    this.activeWidgetId.set(nextWidgetId);
+
+    if (widgets.length && previousWidgetId !== nextWidgetId) {
+      this.clearFocusFeedback();
+      setTimeout(() => this.scrollWidgetPanelIntoView(nextIndex, false), 0);
+      setTimeout(() => this.scrollWidgetPillIntoView(nextIndex, false), 0);
+    }
+  }
+
+  private handleWidgetFocusResult(payload?: unknown): void {
+    const result = (payload ?? {}) as { widgetId?: string; success?: boolean };
+    const widget = this.widgets().find(item => item.id === result.widgetId);
+    const label = widget?.label || widget?.type || result.widgetId || 'Widget';
+
+    this.setFocusFeedback(
+      result.success
+        ? `Focused ${ label } on board.`
+        : `${ label } was not found on the board.`
+    );
+  }
+
+  private scrollWidgetPanelIntoView(index: number, smooth = true): void {
+    const panel = this.widgetPanels?.toArray()[index]?.nativeElement;
+    if (!panel) {
+      return;
+    }
+
+    this.programmaticPanelIndex = index;
+    if (this.programmaticPanelScrollTimer) {
+      clearTimeout(this.programmaticPanelScrollTimer);
+    }
+
+    this.programmaticPanelScrollTimer = setTimeout(() => {
+      this.programmaticPanelIndex = null;
+      this.programmaticPanelScrollTimer = null;
+    }, smooth ? 700 : 80);
+
+    panel.scrollIntoView({
+      behavior: smooth ? 'smooth' : 'auto',
+      block: 'nearest',
+      inline: 'start',
+    });
+  }
+
+  private scrollWidgetPillIntoView(index: number, smooth = true): void {
+    const pill = this.widgetPills?.toArray()[index]?.nativeElement;
+    if (!pill) {
+      return;
+    }
+
+    pill.scrollIntoView({
+      behavior: smooth ? 'smooth' : 'auto',
+      block: 'nearest',
+      inline: 'center',
+    });
+  }
+
+  private setFocusFeedback(message: string): void {
+    this.focusFeedback.set(message);
+    if (this.focusFeedbackTimer) {
+      clearTimeout(this.focusFeedbackTimer);
+    }
+
+    this.focusFeedbackTimer = setTimeout(() => {
+      this.focusFeedback.set('');
+      this.focusFeedbackTimer = null;
+    }, 2200);
+  }
+
+  private clearFocusFeedback(): void {
+    this.focusFeedback.set('');
+    if (this.focusFeedbackTimer) {
+      clearTimeout(this.focusFeedbackTimer);
+      this.focusFeedbackTimer = null;
+    }
+  }
+
   private requestBoardState(): void {
     this.sendCommand({type: 'request-board-state', payload: {}});
 
@@ -448,6 +688,8 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.pendingMove) clearTimeout(this.pendingMove);
     if (this.boardStateRequestTimer) clearTimeout(this.boardStateRequestTimer);
+    if (this.focusFeedbackTimer) clearTimeout(this.focusFeedbackTimer);
+    if (this.programmaticPanelScrollTimer) clearTimeout(this.programmaticPanelScrollTimer);
     this.clearLongPress();
     this.stopReconnect();
     this.subs.forEach((s) => s.unsubscribe());

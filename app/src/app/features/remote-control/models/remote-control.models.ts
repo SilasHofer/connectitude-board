@@ -27,6 +27,7 @@ export interface BoardStateUpdate {
   currentLayoutId?: string;
   currentLayoutName?: string;
   availableLayouts: LayoutSummary[];
+  isLoadingLayout?: boolean;
   widgets: WidgetSummary[];
 }
 
@@ -39,6 +40,11 @@ export interface WidgetSummary {
   id: string;
   type?: string;
   label?: string;
+  inputs?: Record<string, any>;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
 }
 
 /** Response from POST /api/remote-control/sessions */

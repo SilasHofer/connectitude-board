@@ -9,6 +9,8 @@ import { forkJoin, Observable, of, Subscription, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AiFloatingWidgetComponent } from '../components/ai-floating-widget/ai-floating-widget';
 import { WarningPopup } from '../components/warning-popup/warning-popup';
+import { WidgetSummary } from '../features/remote-control/models/remote-control.models';
+import { BoardRemoteHandlerService } from '../features/remote-control/services/board-remote-handler.service';
 import { RemoteAiCommandService } from '../features/remote-control/services/remote-ai-command.service';
 import { AiCommandResponse, ApiService, LayoutDto, LayoutWidgetDto, WidgetCalendarDataBatchDto } from '../services/api.service';
 import { GridReferenceService } from '../services/grid-reference.service';
@@ -64,6 +66,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private readonly requiredEditPermission = APP_PERMISSIONS.layoutEdit;
   private isRebuilding = false;
   private suppressNextLayoutUpdate = false;
+  private remoteStateTimer: ReturnType<typeof setTimeout> | null = null;
   editMode = true;
   showLayoutControls = false;
   aiLoading = false;
@@ -86,6 +89,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private layoutSelection: LayoutSelectionService,
     private openLayoutsService: OpenLayoutsService,
     private layoutLiveUpdates: LayoutLiveUpdatesService,
+    private boardRemoteHandler: BoardRemoteHandlerService,
     private remoteAiCommands: RemoteAiCommandService,
     private widgetState: WidgetStateService,
   ) {}
@@ -266,6 +270,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
           if (this.currentLayoutId && localStore[this.currentLayoutId]) {
             this.widgets = localStore[this.currentLayoutId].widgets ?? [];
             this.rebuildGridFromWidgets();
+            this.queueRemoteBoardState();
           }
           setTimeout(() => this.consumePendingWidgets(), 60);
         }
@@ -360,6 +365,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       });
 
       this.selectedWidgetId = null;
+      this.queueRemoteBoardState();
     });
 
     this.grid.on('dragstop', (event, el) => {
@@ -374,6 +380,10 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     this.remoteAiCommands.unregisterExecutor(this.remoteAiExecutor);
     this.gridRef.setGrid(null);
+    if (this.remoteStateTimer) {
+      clearTimeout(this.remoteStateTimer);
+      this.remoteStateTimer = null;
+    }
     if (this.grid) {
       this.grid.off('change');
       this.grid.off('removed');
@@ -395,6 +405,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         widget.h = item.h ?? widget.h;
       }
     });
+    this.queueRemoteBoardState();
   }
 
   private syncWidgetsFromGrid() {
@@ -429,6 +440,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.rebuildGridFromWidgets();
     this.registry.refresh()
+    this.queueRemoteBoardState();
   }
 
   openSaveDialog() {
@@ -459,6 +471,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   onFontSizeChange(widget: WidgetConfig, fontSize: number): void {
     if (!widget.inputs) widget.inputs = {};
     widget.inputs = {...widget.inputs, fontSize};
+    this.queueRemoteBoardState();
     this.cdr.detectChanges();  // 👈 add this line
   }
 
@@ -501,6 +514,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
 
     this.writeStore(store);
     this.registry.refresh();
+    this.queueRemoteBoardState();
     this.saveLayoutToApi(this.currentLayoutId, broadcast);
   }
 
@@ -925,6 +939,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     this.selectedWidgetId = null;
     this.updateWidgetCounter();
     this.rebuildGridFromWidgets();
+    this.queueRemoteBoardState();
   }
 
   private onRemoteLayoutUpdated(layout: LayoutDto): void {
@@ -995,7 +1010,57 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         }
       });
       this.isRebuilding = false;
+      this.queueRemoteBoardState();
     }, 50);
+  }
+
+  private queueRemoteBoardState(delayMs = 75): void {
+    if (this.remoteStateTimer) {
+      clearTimeout(this.remoteStateTimer);
+    }
+
+    this.remoteStateTimer = setTimeout(() => {
+      this.remoteStateTimer = null;
+      this.sendRemoteBoardState();
+    }, delayMs);
+  }
+
+  private sendRemoteBoardState(): void {
+    this.syncWidgetsFromGrid();
+
+    const currentLayoutId = this.currentLayoutId ?? undefined;
+    this.boardRemoteHandler.sendBoardState({
+      currentLayoutId,
+      currentLayoutName: this.getRemoteLayoutName(currentLayoutId),
+      isLoadingLayout: false,
+      widgets: this.widgets.map(widget => this.toRemoteWidgetSummary(widget)),
+    });
+  }
+
+  private toRemoteWidgetSummary(widget: WidgetConfig): WidgetSummary {
+    const type = widget.componentType ?? '';
+
+    return {
+      id: widget.id,
+      type,
+      label: this.widgetMetadata[type]?.label || type || widget.id,
+      inputs: this.getComponentInputs(widget),
+      x: widget.x,
+      y: widget.y,
+      w: widget.w,
+      h: widget.h,
+    };
+  }
+
+  private getRemoteLayoutName(layoutId?: string): string | undefined {
+    if (!layoutId) {
+      return undefined;
+    }
+
+    const store = this.readStore();
+    return store[layoutId]?.name
+      ?? this.registry.layoutIds().find(layout => layout.id === layoutId)?.name
+      ?? `Layout ${ layoutId }`;
   }
 
   updateWidgetCounter() {
