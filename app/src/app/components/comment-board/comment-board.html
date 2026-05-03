@@ -51,6 +51,8 @@
     [(visible)]="showCommentDialog"
     [modal]="true"
     [dismissableMask]="true"
+    styleClass="widget-action-dialog comment-action-dialog"
+    [style]="{ width: 'clamp(20rem, 30vw, 32rem)', maxWidth: 'calc(100vw - 2rem)' }"
     appendTo="body"
     (onHide)="closeCommentDialog()">
     <div class="comment-form p-fluid">

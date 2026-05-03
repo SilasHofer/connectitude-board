@@ -66,9 +66,10 @@
   (visibleChange)="showAddDialog = $event; showEditDialog = $event"
   [modal]="true"
   [closable]="true"
+  styleClass="widget-action-dialog todo-task-dialog"
   appendTo="body"
   [baseZIndex]="10000"
-  [style]="{ maxWidth: '1000px' }"
+  [style]="{ width: 'clamp(20rem, 30vw, 32rem)', maxWidth: 'calc(100vw - 2rem)' }"
   (onHide)="onEditDialogClose()"
 >
   <div class="p-fluid">

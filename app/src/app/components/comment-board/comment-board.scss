@@ -256,3 +256,34 @@
     }
   }
 }
+
+@media (max-width: 640px) {
+  .comment-form {
+    width: 100%;
+  }
+
+  .comment-form .p-field {
+    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  :host ::ng-deep .comment-action-dialog .p-select,
+  :host ::ng-deep .comment-action-dialog .p-inputtext {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+    width: 100%;
+
+    .add-task-btn,
+    .secondary-btn {
+      min-height: 44px;
+      width: 100%;
+    }
+  }
+}
