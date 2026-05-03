@@ -8,11 +8,12 @@ import { BoardStateUpdate, LayoutSummary, RemoteCommand, WidgetSummary } from '.
 import { AiCommandResponse } from '../../../services/api.service';
 import { VoiceInputService } from '../../../services/voice-input.service';
 import { AI_PRESET_CATEGORIES, PresetCommand } from '../../../components/ai-presets';
+import { ChooseLayout } from '../../../choose-layout/choose-layout';
 
 @Component({
   selector: 'app-remote-controller',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ChooseLayout],
   templateUrl: './remote-controller.component.html',
   styleUrls: ['./remote-controller.component.scss'],
 })
@@ -28,6 +29,7 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
   readonly aiExamplesOpen = signal(false);
   readonly aiCategories = AI_PRESET_CATEGORIES;
   readonly isDragging = signal(false);
+  readonly showBoardChooser = signal(false);
   readonly showLayouts = signal(true);
   readonly showWidgets = signal(false);
 
@@ -161,6 +163,11 @@ export class RemoteControllerComponent implements OnInit, OnDestroy {
 
   navigateTo(layout: LayoutSummary): void {
     this.sendCommand({type: 'navigate', payload: {layoutId: layout.id}});
+  }
+
+  navigateToSelectedLayout(layout: { id: string; name: string }): void {
+    this.sendCommand({type: 'navigate', payload: {layoutId: layout.id}});
+    this.showBoardChooser.set(false);
   }
 
   triggerAction(action: string): void {

@@ -25,6 +25,13 @@
         *ngFor="let template of templates"
         class="template-card"
         (click)="selectTemplate(template)">
+        <div class="template-preview">
+          <img
+            *ngIf="template.imageUrl"
+            [src]="template.imageUrl"
+            [alt]="template.name + ' preview'"
+            class="template-preview-image"/>
+        </div>
         <h4>{{ template.name }}</h4>
         <p>{{ template.description }}</p>
       </div>
