@@ -3,7 +3,14 @@
 api/models/
 .config/*
 .vscode/*
-
+/database/EFGetStarted/*.db
+/database/EFGetStarted/*.db-shm
+/database/EFGetStarted/*.db-wal
+/database/EFGetStarted/cboards
+/database/EFGetStarted/binDebug/*
+/database/**/bin/
+/database/**/obj/
+/api/appsettings.Development.json
 
 /Properties/launchSettings.json
 
