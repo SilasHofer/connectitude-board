@@ -8,8 +8,8 @@ api/models/
 /database/EFGetStarted/*.db-wal
 /database/EFGetStarted/cboards
 /database/EFGetStarted/binDebug/*
-/database/**/bin/
-/database/**/obj/
+/database/**/bin*/
+/database/**/obj*/
 /api/appsettings.Development.json
 
 /Properties/launchSettings.json
